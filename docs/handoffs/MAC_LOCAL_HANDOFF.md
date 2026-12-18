@@ -3476,5 +3476,19 @@ verdict: not met (crossing; doorway regression). Everything WP6-13 is for works:
 
 ---
 
+## MAC-69 — MAC-68 again with no hold before the first walk (WP6-13 fix)
+Status: `pending` · Deps: WP6-13 fix on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+
+MAC-68: `--hold-still 0.5:0.5` also held during the pre-mission settle, which changed the doorway's first turn and
+crossing's clearance. HoldStill now never holds before the first non-zero command. Same setup as MAC-68 with
+`--hold-still 0.5:0.5`, into `runs/mac69/`: the four fixed courses; `--tour 3 --tour-pause 4 --seeds 0:20`;
+static `--seeds 0:40`.
+
+**Acceptance:** fixed courses pass with doorway path < 3 m and crossing clearance ≥ 0.10 m (as MAC-63); tour 3
+≥ 18 / 20 with bias updates in ≥ 18 runs; static 40 / 40; 0 falls, 0 fault bits. Summary JSON under
+`docs/experiments/mac69/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

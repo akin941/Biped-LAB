@@ -100,6 +100,8 @@ impl Controller for Sit {
 /// `blend` s) from the inner controller's to the stand pose and hold it; once a
 /// non-zero command arrives they blend back. The inner controller runs every
 /// period (its history stays current) and sees, through `sent`, what went out.
+/// It never holds before the first non-zero command: the policy starts from
+/// its own settle (MAC-68: holding there changed the doorway's first turn).
 /// Opt-in (`--hold-still AFTER:BLEND`); it only chooses targets, the safety
 /// supervisor still filters them.
 pub struct HoldStill {
@@ -111,6 +113,7 @@ pub struct HoldStill {
     /// 0 = the inner controller's targets, 1 = the stand pose.
     w: f64,
     last_time: Option<f64>,
+    walked: bool,
 }
 
 impl HoldStill {
@@ -126,6 +129,7 @@ impl HoldStill {
             zero_since: None,
             w: 0.0,
             last_time: None,
+            walked: false,
         })
     }
 
@@ -144,10 +148,13 @@ impl Controller for HoldStill {
         let inner = self.inner.targets(state, cmd);
         let dt = self.last_time.map_or(0.0, |t| (state.time - t).max(0.0));
         self.last_time = Some(state.time);
-        let hold = if is_zero(cmd) {
+        let hold = if !self.walked && is_zero(cmd) {
+            false
+        } else if is_zero(cmd) {
             let since = *self.zero_since.get_or_insert(state.time);
             state.time - since >= self.after
         } else {
+            self.walked = true;
             self.zero_since = None;
             false
         };
@@ -299,6 +306,21 @@ mod tests {
             );
             prev = v;
         }
+    }
+
+    #[test]
+    fn hold_still_waits_for_the_first_walk() {
+        let h = hello();
+        let mut c = HoldStill::new(Box::new(Walker), &h, 0.5, 0.5).unwrap();
+        for k in 0..150 {
+            assert_eq!(c.targets(&state(0.02 * k as f64), ZERO), vec![0.5, 0.5]);
+        }
+        c.targets(&state(3.0), GO);
+        let mut last = vec![];
+        for k in 1..100 {
+            last = c.targets(&state(3.0 + 0.02 * k as f64), ZERO);
+        }
+        assert!((last[0] - 0.0).abs() < 1e-12, "{last:?}");
     }
 
     #[test]
