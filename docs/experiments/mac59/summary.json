@@ -1,0 +1,263 @@
+{
+  "task": "MAC-59",
+  "work_package": "WP6-03",
+  "env_label": "mac-m5",
+  "date": "2026-12-18",
+  "revision": "c19eb71",
+  "branch": "claude/project-thread-8tmecl",
+  "policy": {
+    "run": "mac54",
+    "file": "policy.bpml",
+    "sha256": "4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98"
+  },
+  "model": "biped_ds3218b_heavy",
+  "torque_limit": 1.96,
+  "motor_no_load_speed": 7.0,
+  "joint_feedback": "commanded",
+  "pose": "odometry",
+  "odom_vx_gain": 1.11,
+  "sensor": "tof3",
+  "courses": {
+    "square": {
+      "passed": true,
+      "reasons": [],
+      "steps_completed": 6,
+      "steps_total": 6,
+      "failed": null,
+      "time_s": 29.88,
+      "path_m": 4.748,
+      "final_pose_error_m": 0.0385,
+      "max_pose_error_m": 0.1009,
+      "final_heading_error_deg": 7.73,
+      "min_clearance_m": null,
+      "min_front_range_m": 1.2,
+      "obstacle_contact_periods": 0,
+      "fell": false,
+      "max_tilt_deg": 3.04,
+      "bits_seen": 0,
+      "events": [
+        "4.86s step 0 goal reached",
+        "11.06s step 1 goal reached",
+        "17.26s step 2 goal reached",
+        "23.56s step 3 goal reached",
+        "26.26s step 4 heading reached",
+        "27.36s step 5 stop done"
+      ],
+      "end_pose": {
+        "x": -0.0041,
+        "y": 0.1297,
+        "yaw_deg": -26.5516
+      },
+      "est_end_pose": {
+        "x": -0.0011,
+        "y": 0.0913,
+        "yaw_deg": -18.8189
+      },
+      "runtime": {
+        "deadline_misses": 0,
+        "latched": 0,
+        "gate_rejected": 0,
+        "periods": 1494
+      }
+    },
+    "obstacle": {
+      "passed": true,
+      "reasons": [],
+      "steps_completed": 2,
+      "steps_total": 2,
+      "failed": null,
+      "time_s": 16.56,
+      "path_m": 2.806,
+      "final_pose_error_m": 0.0825,
+      "max_pose_error_m": 0.1052,
+      "final_heading_error_deg": 6.83,
+      "min_clearance_m": 0.143,
+      "min_front_range_m": 0.707,
+      "obstacle_contact_periods": 0,
+      "fell": false,
+      "max_tilt_deg": 3.14,
+      "bits_seen": 0,
+      "events": [
+        "13.06s step 0 goal reached",
+        "14.06s step 1 stop done"
+      ],
+      "end_pose": {
+        "x": 2.0994,
+        "y": -0.1188,
+        "yaw_deg": 3.9815
+      },
+      "est_end_pose": {
+        "x": 2.1128,
+        "y": -0.0373,
+        "yaw_deg": 10.816
+      },
+      "runtime": {
+        "deadline_misses": 0,
+        "latched": 0,
+        "gate_rejected": 0,
+        "periods": 828
+      }
+    },
+    "doorway": {
+      "passed": false,
+      "reasons": [
+        "clearance 0.000 m < 0.1",
+        "odometry off by 0.573 m > 0.539"
+      ],
+      "steps_completed": 3,
+      "steps_total": 3,
+      "failed": null,
+      "time_s": 52.36,
+      "path_m": 5.387,
+      "final_pose_error_m": 0.5726,
+      "max_pose_error_m": 0.6049,
+      "final_heading_error_deg": 13.71,
+      "min_clearance_m": 0.0,
+      "min_front_range_m": 0.001,
+      "obstacle_contact_periods": 0,
+      "fell": false,
+      "max_tilt_deg": 2.74,
+      "bits_seen": 0,
+      "events": [
+        "45.16s step 0 goal reached",
+        "48.86s step 1 heading reached",
+        "49.86s step 2 stop done"
+      ],
+      "end_pose": {
+        "x": 2.1492,
+        "y": -0.5015,
+        "yaw_deg": 160.5086
+      },
+      "est_end_pose": {
+        "x": 1.9076,
+        "y": 0.0176,
+        "yaw_deg": 174.2216
+      },
+      "runtime": {
+        "deadline_misses": 0,
+        "latched": 0,
+        "gate_rejected": 0,
+        "periods": 2618
+      }
+    }
+  },
+  "diagnostics": {
+    "doorway_repeat_same_args": {
+      "passed": false,
+      "reasons": [
+        "clearance 0.000 m < 0.1",
+        "odometry off by 0.573 m > 0.539"
+      ],
+      "steps_completed": 3,
+      "steps_total": 3,
+      "failed": null,
+      "time_s": 52.36,
+      "path_m": 5.387,
+      "final_pose_error_m": 0.5726,
+      "max_pose_error_m": 0.6049,
+      "final_heading_error_deg": 13.71,
+      "min_clearance_m": 0.0,
+      "min_front_range_m": 0.001,
+      "obstacle_contact_periods": 0,
+      "fell": false,
+      "max_tilt_deg": 2.74,
+      "bits_seen": 0,
+      "events": [
+        "45.16s step 0 goal reached",
+        "48.86s step 1 heading reached",
+        "49.86s step 2 stop done"
+      ],
+      "end_pose": {
+        "x": 2.1492,
+        "y": -0.5015,
+        "yaw_deg": 160.5086
+      },
+      "est_end_pose": {
+        "x": 1.9076,
+        "y": 0.0176,
+        "yaw_deg": 174.2216
+      },
+      "runtime": {
+        "deadline_misses": 0,
+        "latched": 0,
+        "gate_rejected": 0,
+        "periods": 2618
+      }
+    },
+    "doorway_oracle_pose_tof3": {
+      "passed": true,
+      "reasons": [],
+      "steps_completed": 3,
+      "steps_total": 3,
+      "failed": null,
+      "time_s": 20.38,
+      "path_m": 2.983,
+      "final_pose_error_m": null,
+      "max_pose_error_m": null,
+      "final_heading_error_deg": null,
+      "min_clearance_m": 0.118,
+      "min_front_range_m": 0.108,
+      "obstacle_contact_periods": 0,
+      "fell": false,
+      "max_tilt_deg": 3.0,
+      "bits_seen": 0,
+      "events": [
+        "13.36s step 0 goal reached",
+        "16.76s step 1 heading reached",
+        "17.86s step 2 stop done"
+      ],
+      "end_pose": {
+        "x": 1.9199,
+        "y": 0.0194,
+        "yaw_deg": 174.7859
+      },
+      "est_end_pose": null,
+      "runtime": {
+        "deadline_misses": 0,
+        "latched": 0,
+        "gate_rejected": 0,
+        "periods": 1019
+      }
+    },
+    "doorway_kinematic_standin_odometry_tof3": {
+      "passed": false,
+      "reasons": [
+        "clearance 0.074 m < 0.1",
+        "odometry off by 0.407 m > 0.170"
+      ],
+      "steps_completed": 3,
+      "steps_total": 3,
+      "failed": null,
+      "time_s": 21.1,
+      "path_m": 1.7,
+      "final_pose_error_m": 0.4071,
+      "max_pose_error_m": 0.4228,
+      "final_heading_error_deg": 6.04,
+      "min_clearance_m": 0.074,
+      "min_front_range_m": 0.114,
+      "obstacle_contact_periods": null,
+      "fell": null,
+      "max_tilt_deg": null,
+      "bits_seen": null,
+      "events": [
+        "15.40s step 0 goal reached",
+        "20.00s step 1 heading reached",
+        "21.10s step 2 stop done"
+      ],
+      "end_pose": {
+        "x": 1.5185,
+        "y": 0.0018,
+        "yaw_deg": 173.9931
+      },
+      "est_end_pose": {
+        "x": 1.9222,
+        "y": 0.0543,
+        "yaw_deg": -179.9622
+      }
+    },
+    "doorway_trajectory": "deflects left to (0.61, 0.22) by 5 s, then vx = 0 and wz alternates +/-0.6 rad/s from 5 s to 40 s while the feet creep +x at ~1 cm/s; the gated vx is 0, so dead reckoning does not see the ~0.35 m creep; the trunk centre crosses x = 0.95...1.05 at y = 0.03...0.06, i.e. through the lower wall box (y -1.2...0.2), from 29.6 s to 39.6 s, then walks on to (2.15, -0.50).",
+    "obstacle_geoms_collide": false,
+    "obstacle_geoms_note": "world.add_obstacles leaves contype = conaffinity = 0 on the box geoms (the scene's default) and no robot geom collides with them (0 of 23), so the boxes are ghosts: obstacle_contact_periods is always 0 and the robot can walk through a wall. MAC-57 / MAC-58 '0 contacts' are therefore not evidence; only the trunk-centre clearance (>= 0.12 m there) is."
+  },
+  "acceptance_met": false
+}

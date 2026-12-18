@@ -3061,7 +3061,7 @@ verdict: met. All three courses pass on dead reckoning alone, final error <= 0.1
 ---
 
 ## MAC-59 — the courses with three ToF sensors and dead reckoning (WP6-03)
-Status: `ready` · Deps: MAC-58 (gain G = 1.11, same policy), WP6-03 (`--sensor tof3`)
+Status: `done (mac-m5, 2026-12-18): NOT met (doorway: dithers 35 s at the wall, walks through it — obstacle boxes do not collide)` · Deps: MAC-58 (gain G = 1.11, same policy), WP6-03 (`--sensor tof3`)
 
 MAC-58 used an idealised 31-beam, 2 m range fan. The robot would carry three VL53L0X (BOM item 12): −30 / 0 / +30°,
 25° cones, 1.2 m, each reporting only its nearest return. Same runs as MAC-58 with that sensor:
@@ -3076,6 +3076,30 @@ done
 Report as MAC-58 (passed, pose errors, clearance, contacts, falls, time). Do not tune the navigator.
 
 **Acceptance (WP6-03):** every course `passed` (MAC-58 bar). Summary JSON under `docs/experiments/mac59/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision c19eb71 on claude/project-thread-8tmecl): NOT met
+```
+--pose odometry --odom-vx-gain 1.11 --sensor tof3; MAC-54 policy, same model / limits; navigator untouched
+square:   passed; 6/6; 29.88 s; path 4.75 m; final pose error 0.039 m; max 0.101 m; heading 7.7 deg;
+  bits 0; deadline misses 0 (identical to MAC-58: no box in range)
+obstacle: passed; 2/2; 16.56 s; path 2.81 m; final 0.083 m (allowed 0.281); max 0.105 m; heading 6.8 deg;
+  min clearance 0.143 m; no fall; bits 0; deadline misses 0
+doorway:  FAILED; 3/3 steps but 52.36 s; path 5.39 m; min clearance 0.000 m; final pose error 0.573 m
+  (allowed 0.539); max 0.605 m; heading 13.7 deg; no fall; bits 0; deadline misses 0. Repeat run: identical.
+  trajectory: deflects left to (0.61, 0.22) by 5 s, then vx 0 and wz flips +/-0.6 rad/s for 35 s (5-40 s)
+  while the feet creep +x ~1 cm/s; gated vx is 0 so dead reckoning misses that ~0.35 m; the trunk centre
+  crosses x 0.95-1.05 at y 0.03-0.06, through the lower wall box (y -1.2...0.2), 29.6-39.6 s; then walks to
+  (2.15, -0.50) and turns. The go_to step took 44 s (60 s step timeout not hit).
+diagnostics (same revision):
+  oracle pose + tof3: passed, 20.38 s, min clearance 0.118 m -> the ToF cones alone get through;
+  kinematic stand-in + odometry + tof3: fails too (clearance 0.074 m, pose error 0.41 m) -> not Mac-specific.
+FINDING (affects WP6-01..03): world.add_obstacles leaves contype = conaffinity = 0 on the boxes and no robot
+  geom collides with them (0 of 23). The boxes are ghosts: obstacle_contact_periods is always 0 and a robot
+  can walk through a wall. MAC-57 / MAC-58 "0 contacts" is therefore no evidence; only trunk-centre clearance
+  (>= 0.12 m there, robot half-width 0.14 m) is, so feet may have overlapped a box unseen.
+verdict: not met. Needs (cloud): colliding obstacle geoms (and rerun MAC-57/58/59), and a navigator that does
+  not dither between ToF cones while stopped (or counts turn-in-place creep). Not tuned here. No hardware.
+```
 
 ---
 
