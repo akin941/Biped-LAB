@@ -52,3 +52,19 @@ def test_navigator_commands_reach_the_gate(tmp_path):
     assert np.all(np.diff(cmd[:, 0]) <= world.GATE_RATE[0] * 0.02 + 1e-9)
     # The robot stands, so the course is not finished.
     assert not r["done"] and "not finished" in r["failed"]
+
+
+def test_odometry_follows_the_gate_not_the_robot():
+    """With the stand controller the robot stays put, so dead reckoning (which trusts
+    the gate's output) runs ahead of the true pose: it shows the estimate is fed from
+    the gate mirror and the IMU, not from the simulator's pose."""
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    course = world.load_course(ROOT / "simulation/courses/obstacle.json")
+    r = runner.run_course_with_runtime(
+        course, bve.DS3218B_HEAVY_SCENE, ["--controller", "stand"], max_s=3.0, binary=BINARY,
+        odometry=DeadReckoning(),
+    )  # fmt: skip
+    assert r["exit_code"] == 0, r["stderr"]
+    assert r["pose_source"] == "odometry"
+    assert 0.2 < r["est_end_pose"]["x"] < 0.6 and abs(r["end_pose"]["x"]) < 0.02

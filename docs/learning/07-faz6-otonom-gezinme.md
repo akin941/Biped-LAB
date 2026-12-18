@@ -43,3 +43,11 @@ yavaşlar, tamamen kapalıysa yerinde döner. Her adımın süre sınırı var; 
 - Robotun nerede olduğunu simülasyon söylüyor. Gerçek robotta konum tahmini
   (odometri) ve bir mesafe sensörü (ör. ToF) gerekecek; ikisi de henüz BOM'da yok.
 - Kinematik test yürüme kanıtı değildir; asıl ölçüm MAC-57 (Mac, MAC-54 politikası).
+
+## Simülasyonun "sihirli" konumu olmadan (WP6-02)
+
+Gerçek robot nerede olduğunu bilmez. Bu yüzden ikinci adımda gezinme, robotun
+kendisinin bilebileceği şeylerle konum tahmin ediyor: jiroskoptan yön, komut
+kapısının verdiği ileri hızdan gidilen yol (ölü hesap / dead reckoning). Kinematik
+testte jiroskopta 0,005 rad/s hata ve %10 hız uyumsuzluğu varken bile üç parkur
+bitiyor, son konum hatası 11 cm'nin altında. Yürüyen politikayla ölçüm: MAC-58.

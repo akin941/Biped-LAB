@@ -192,3 +192,43 @@ def test_mujoco_range_sensor_matches_the_2d_geometry():
 def test_course_files_are_valid_json_objects():
     for p in COURSES:
         assert isinstance(json.loads(p.read_text()), dict)
+
+
+def test_gate_mirror_ramps_and_times_out():
+    from bipedlab.autonomy.odometry import GateMirror
+
+    g = GateMirror()
+    outs = []
+    for k in range(1, 40):
+        g.submit(0.02 * k, 1.0, 0.0)  # clamped to 0.3
+        outs.append(g.output(0.02 * k, 0.02)[0])
+    assert outs[0] == pytest.approx(world.GATE_RATE[0] * 0.02)
+    assert max(outs) == pytest.approx(world.GATE_MAX[0])
+    late = [g.output(1.4 + 0.02 * k, 0.02)[0] for k in range(60)]  # stale: back to zero
+    assert late[-1] == 0.0
+
+
+def test_dead_reckoning_straight_and_turn():
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    dr = DeadReckoning(vx_gain=1.0)
+    for _ in range(50):
+        dr.update(0.02, 0.2, 0.0)
+    assert dr.pose.x == pytest.approx(0.2) and dr.pose.y == pytest.approx(0.0)
+    for _ in range(50):
+        dr.update(0.02, 0.0, math.pi / 2)
+    assert dr.pose.yaw == pytest.approx(math.pi / 2) and dr.distance == pytest.approx(0.2)
+
+
+@pytest.mark.parametrize("course", COURSES, ids=lambda p: p.stem)
+def test_courses_finish_on_odometry_with_gyro_bias(course):
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    c = world.load_course(course)
+    r = runner.run_course_kinematic(
+        c, robot=world.KinematicRobot(wz_bias=0.06), odometry=DeadReckoning(vx_gain=0.9),
+        gyro_bias=0.005,
+    )  # fmt: skip
+    assert r["done"] and r["pose_source"] == "odometry"
+    assert r["final_pose_error_m"] <= max(0.15, 0.1 * r["path_m"])
+    assert r["min_clearance_m"] is None or r["min_clearance_m"] >= 0.10

@@ -23,6 +23,7 @@ import mujoco
 from bipedlab import command_channel as cc
 from bipedlab import runtime_bridge as rb
 from bipedlab.autonomy.navigator import Navigator, NavLimits, Pose2D, RangeFan
+from bipedlab.autonomy.odometry import DeadReckoning, GateMirror, pose_error
 from bipedlab.autonomy.world import (
     OBSTACLE_PREFIX,
     Course,
@@ -44,6 +45,8 @@ class Track:
     pose: list[Pose2D] = field(default_factory=list)
     cmd: list[tuple[float, float]] = field(default_factory=list)
     min_clearance: float = math.inf  # trunk centre to the nearest box, m
+    max_pose_error: float = 0.0  # odometry vs true position, m (0 with the oracle)
+    est: Pose2D | None = None  # last pose the navigator used
 
     def add(self, t: float, pose: Pose2D, cmd: tuple[float, float], clearance: float) -> None:
         self.t.append(t)
@@ -60,6 +63,19 @@ class Track:
 
 def summary(nav: Navigator, track: Track, course: Course, **extra: Any) -> dict[str, Any]:
     end = track.pose[-1] if track.pose else course.start
+    pose_info: dict[str, Any] = {}
+    if track.est is not None:
+        pos_err, yaw_err = pose_error(track.est, end)
+        pose_info = {
+            "final_pose_error_m": round(pos_err, 4),
+            "final_heading_error_deg": round(math.degrees(yaw_err), 2),
+            "max_pose_error_m": round(track.max_pose_error, 4),
+            "est_end_pose": {
+                "x": track.est.x,
+                "y": track.est.y,
+                "yaw_deg": math.degrees(track.est.yaw),
+            },  # fmt: skip
+        }
     return {
         "course": course.name,
         "done": nav.status.done,
@@ -72,6 +88,7 @@ def summary(nav: Navigator, track: Track, course: Course, **extra: Any) -> dict[
         "end_pose": {"x": end.x, "y": end.y, "yaw_deg": math.degrees(end.yaw)},
         "min_clearance_m": None if math.isinf(track.min_clearance) else track.min_clearance,
         "min_front_range_m": None if math.isinf(nav.min_front) else nav.min_front,
+        **pose_info,
         **extra,
     }
 
@@ -83,25 +100,39 @@ def run_course_kinematic(
     robot: KinematicRobot | None = None,
     limits: NavLimits | None = None,
     fan: RangeFan | None = None,
+    odometry: DeadReckoning | None = None,
+    gyro_bias: float = 0.0,
 ) -> dict[str, Any]:
-    """Navigator + gate mirror + unicycle; seconds of CPU, no policy needed."""
+    """Navigator + gate mirror + unicycle; seconds of CPU, no policy needed.
+
+    With ``odometry`` the navigator sees the dead-reckoned pose (gate output and a
+    gyro reading the true yaw rate plus ``gyro_bias``) instead of the true one."""
     fan = fan or RangeFan.default()
     nav = Navigator(course.mission, limits, fan)
     bot = robot or KinematicRobot(pose=course.start)
+    if odometry is not None:
+        odometry.pose = bot.pose
     track = Track()
     every = round(NAV_PERIOD_S / dt)
     k = 0
     cmd = (0.0, 0.0)
     while bot.t < max_s and not (nav.status.done or nav.status.failed):
+        seen = bot.pose if odometry is None else odometry.pose
+        if odometry is not None:
+            track.est = seen
+            track.max_pose_error = max(track.max_pose_error, pose_error(seen, bot.pose)[0])
         if k % every == 0:
-            cmd = nav.update(bot.t, bot.pose, bot.ranges(fan, course.obstacles))
+            cmd = nav.update(bot.t, seen, bot.ranges(fan, course.obstacles))
             bot.submit(*cmd)
         track.add(bot.t, bot.pose, cmd, box_clearance(bot.pose.x, bot.pose.y, course.obstacles))
         bot.step(dt)
+        if odometry is not None:
+            odometry.update(dt, bot._gate[0], bot._vel[1] + gyro_bias)
         k += 1
     if not (nav.status.done or nav.status.failed):
         nav.status.failed = f"course not finished in {max_s} s"
-    return summary(nav, track, course, mode="kinematic")
+    return summary(nav, track, course, mode="kinematic",
+                   pose_source="oracle" if odometry is None else "odometry")  # fmt: skip
 
 
 class MissionDriver:
@@ -116,6 +147,8 @@ class MissionDriver:
         fan: RangeFan | None = None,
         settle_s: float = 1.0,
         tail_s: float = 1.5,
+        odometry: DeadReckoning | None = None,
+        gyro_bias: float = 0.0,
     ) -> None:
         self.course = course
         self.fan = fan or RangeFan.default()
@@ -133,6 +166,15 @@ class MissionDriver:
             g for g in range(model.ngeom) if (model.geom(g).name or "").startswith(OBSTACLE_PREFIX)
         }
         self.contacts = 0  # periods with robot-obstacle contact
+        # WP6-02: without the oracle the navigator sees dead reckoning from the gate's
+        # output (mirrored here) and the IMU gyro, as the robot itself could.
+        self.odometry = odometry
+        self.gyro_bias = gyro_bias
+        self.gate = GateMirror()
+        self.gyro_adr = model.sensor_adr[model.sensor("gyro").id]
+        self.prev_t: float | None = None
+        self.gated_vx = 0.0
+        self.period = 0.02  # set from the bridge's control_dt by run_course_with_runtime
 
     def __call__(self, m: mujoco.MjModel, d: mujoco.MjData) -> bool:
         t = float(d.time)
@@ -141,6 +183,18 @@ class MissionDriver:
                 self.connected_at = t
             return False
         pose = pose_from_data(m, d)
+        seen = pose
+        if self.odometry is not None:
+            if self.prev_t is not None:
+                # The gate's output of the previous period drove the last interval.
+                gyro_z = float(d.sensordata[self.gyro_adr + 2]) + self.gyro_bias
+                self.odometry.update(t - self.prev_t, self.gated_vx, gyro_z)
+            else:
+                self.odometry.pose = pose  # starts where the robot stands
+            seen = self.odometry.pose
+            self.track.est = seen
+            self.track.max_pose_error = max(self.track.max_pose_error, pose_error(seen, pose)[0])
+        self.prev_t = t
         if any(
             d.contact[i].geom1 in self.obstacle_geoms or d.contact[i].geom2 in self.obstacle_geoms
             for i in range(d.ncon)
@@ -149,8 +203,11 @@ class MissionDriver:
         if t >= self.next_nav:
             self.next_nav = t + NAV_PERIOD_S - 1e-9
             if t >= self.settle_s:
-                self.cmd = self.nav.update(t - self.settle_s, pose, self.sensor.read(d))
+                self.cmd = self.nav.update(t - self.settle_s, seen, self.sensor.read(d))
             self.sender.send(self.cmd[0], 0.0, self.cmd[1])
+            self.gate.submit(t, *self.cmd)
+        if self.odometry is not None:
+            self.gated_vx, _ = self.gate.output(t, self.period)
         boxes = self.course.obstacles
         self.track.add(t, pose, self.cmd, box_clearance(pose.x, pose.y, boxes))
         if self.ended_at is None and (self.nav.status.done or self.nav.status.failed):
@@ -166,6 +223,8 @@ def run_course_with_runtime(
     binary: str | Path = rb.DEFAULT_BINARY,
     bridge: rb.BridgeConfig | None = None,
     limits: NavLimits | None = None,
+    odometry: DeadReckoning | None = None,
+    gyro_bias: float = 0.0,
 ) -> dict[str, Any]:
     """The full loop; ``runtime_args`` pick the controller (e.g. ``--controller policy:P``).
 
@@ -175,10 +234,11 @@ def run_course_with_runtime(
     model = add_obstacles(scene, course.obstacles)
     port = _free_udp_port()
     sender = cc.CommandSender("127.0.0.1", port)
-    driver = MissionDriver(course, model, sender, limits)
+    driver = MissionDriver(course, model, sender, limits, odometry=odometry, gyro_bias=gyro_bias)
     cfg = bridge or rb.BridgeConfig()
     cfg.seconds = max_s
     cfg.on_step = driver
+    driver.period = cfg.control_dt
     try:
         result = rb.run_with_runtime(
             binary, [*runtime_args, "--command-udp", f"127.0.0.1:{port}"], cfg, model=model
@@ -194,6 +254,7 @@ def run_course_with_runtime(
         driver.track,
         course,
         mode="runtime",
+        pose_source="oracle" if odometry is None else "odometry",
         connected_at_s=driver.connected_at,
         obstacle_contact_periods=driver.contacts,
         fell=sim.get("fell"),

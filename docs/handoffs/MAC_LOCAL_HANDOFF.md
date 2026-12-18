@@ -3011,5 +3011,36 @@ verdict: met. Every course passes with the MAC-54 policy through the runtime, tr
 
 ---
 
+## MAC-58 — the MAC-57 courses without the oracle: dead-reckoning pose (WP6-02)
+Status: `ready` · Deps: MAC-57 (same branch / policy), WP6-02 (`--pose odometry`)
+
+MAC-57 gave the navigator the simulator's true pose. The real robot only has its IMU and what it sent, so here
+the navigator sees dead reckoning: the gate's forward speed (mirrored in Python) × a tracking gain, along the
+gyro-integrated heading, with a 0.005 rad/s gyro bias left after the start-up calibration. Measure the gain
+first, then run the courses.
+
+```bash
+P=<mac54>/runs/mac54
+A="--model biped_ds3218b_heavy --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5"
+R="-- --controller policy:$P/policy.bpml --joint-feedback commanded"
+# 1. gain = walked / commanded: path_m / (0.2 * walking time) on a straight walk, oracle pose
+uv run python scripts/run_mission.py simulation/courses/square.json $A --out runs/mac58/square_oracle.json $R
+#    (or reuse runs/mac57/*.json: gain ≈ path_m of the obstacle-free square / distance the gate asked for;
+#     if unsure use 1.0, MAC-54 walked 0.161 / 0.245 m/s for 0.15 / 0.25)
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --pose odometry --odom-vx-gain G \
+      --out runs/mac58/$c.json $R
+done
+```
+Report per course: passed, final_pose_error_m, max_pose_error_m, final_heading_error_deg, path_m, min clearance,
+contacts, falls; and the gain G used and how it was found. Do not tune the navigator; one gain for all courses.
+
+**Acceptance (WP6-02):** every course `passed` with `--pose odometry` (MAC-57 rows plus final position error
+≤ max(0.15 m, 10 % of the path)). If it fails only on pose error, report the error growth per metre: that is the
+input for choosing a hardware odometry aid (foot contact / step counting, optical flow, markers). Summary JSON
+under `docs/experiments/mac58/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)
