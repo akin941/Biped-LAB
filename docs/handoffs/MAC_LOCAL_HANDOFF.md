@@ -3188,7 +3188,7 @@ verdict: met. Failures are all small clearance misses (worst 15 mm under the bar
 ---
 
 ## MAC-62 — MAC-61 again with obstacle memory (WP6-06)
-Status: `ready` · Deps: WP6-06 on the branch (navigator default `memory_s` = 5 s), MAC-54 policy, G = 1.11
+Status: `done` · Deps: WP6-06 on the branch (navigator default `memory_s` = 5 s), MAC-54 policy, G = 1.11
 
 MAC-61's three tof3 failures were trunk-clearance misses (0.085–0.099 m) where a box slipped between the ToF cones.
 The navigator now remembers hits for 5 s. Same commands as MAC-61 (seeds 0–39, tof3 + odometry, then fan31 +
@@ -3204,6 +3204,26 @@ Report as MAC-61 (pass rate, every failed seed and why) and the fixed-course row
 **Acceptance (WP6-06):** tof3 + odometry ≥ 95 % of the 40 random courses (MAC-61: 92.5 %), fan31 + oracle
 ≥ 95 %, the three fixed courses pass, no fall / supervisor bit / box contact anywhere. Summary JSON under
 `docs/experiments/mac62/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 8712549 on claude/project-thread-8tmecl): MET as written (doorway caveat)
+```
+MAC-54 policy through the runtime, seeds 0-39, navigator untouched (memory_s 5 s default)
+tof3 + odometry (G 1.11): 40/40 = 100 % (MAC-61: 92.5 %); falls 0, bits 0, contacts 0; min clearance 0.202 m
+  (MAC-61: 0.085); mean 21.3 s (MAC-61: 18.3), max 39.9 s (seed 32); worst final pose error 0.372 m (passed)
+fan31 + oracle: 40/40 = 100 % (MAC-61: 97.5 %); falls 0, bits 0, contacts 0; min clearance 0.135 m; mean 16.4 s
+failed seeds: none in either benchmark
+fixed courses, tof3 + odometry:
+  square:   passed; 29.88 s; path 4.75 m; pose error final 0.039 / max 0.101 m; heading 7.7 deg (= MAC-60)
+  obstacle: passed; 17.18 s; path 3.03 m; final 0.070 / max 0.106 m; heading 6.0 deg; min clearance 0.259 m
+  doorway:  passed; 41.26 s; path 7.76 m; final 0.173 / max 0.220 m; heading 9.4 deg; min clearance 0.323 m
+  all: contacts 0, no fall, bits 0, deadline misses 0
+CAVEAT doorway: it does not go through the doorway. It turns right at x 0.35, walks down the outside of the
+  lower wall to y -2.85, round the wall's end (y -2.5), and up the far side to the goal (MAC-60: 22.0 s /
+  3.09 m through the gap). Likely cause (not verified): remembered wall hits beside the 0.6 m gap make it look
+  blocked. The walls still end at y -2.5 / +2.5, so the course does not force the gap; it no longer tests one.
+verdict: met as written. Cloud: decide whether a doorway that must be passed (walls to the arena edge, or a
+  pass-through check) and a memory that still lets a 0.6 m gap through are needed. No hardware.
+```
 
 ---
 
