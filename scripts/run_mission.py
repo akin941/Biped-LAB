@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -69,8 +70,10 @@ def main() -> None:
     p.add_argument("--motor-no-load-speed", type=float, default=None, help="rad/s (WP4-28)")
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--env-label", default="unlabelled", help="cloud / gha-linux / mac-m5")
-    p.add_argument("runtime_args", nargs="*", help="biped-runtime arguments after --")
-    a = p.parse_args()
+    argv = sys.argv[1:]
+    cut = argv.index("--") if "--" in argv else len(argv)
+    a = p.parse_args(argv[:cut])
+    a.runtime_args = argv[cut + 1 :]  # biped-runtime arguments after --
     course = world.load_course(a.course)
     if a.kinematic:
         r = runner.run_course_kinematic(
