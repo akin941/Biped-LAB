@@ -3228,7 +3228,7 @@ verdict: met as written. Cloud: decide whether a doorway that must be passed (wa
 ---
 
 ## MAC-63 — MAC-62 again with see-through clearing of the memory (WP6-07)
-Status: `ready` · Deps: WP6-07 on the branch, MAC-54 policy, G = 1.11
+Status: `done` · Deps: WP6-07 on the branch, MAC-54 policy, G = 1.11
 
 MAC-62 passed but walked round the doorway wall: remembered ToF arcs closed the 0.6 m gap. Readings now erase
 remembered points they see through. Repeat MAC-62 exactly (40 random seeds tof3 + odometry, 40 fan31 + oracle,
@@ -3237,6 +3237,24 @@ the three fixed courses tof3 + odometry) into `runs/mac63/`, then the tof3 doorw
 **Acceptance (WP6-07):** the MAC-62 bars, plus the doorway passed through the door (path < 3 m) in both the
 lockstep and the realtime run. Report as MAC-62 (every failed seed and why). Summary JSON under
 `docs/experiments/mac63/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision a7c6463 on claude/project-thread-8tmecl): MET
+```
+MAC-54 policy through the runtime, seeds 0-39, navigator untouched
+tof3 + odometry (G 1.11): 40/40 = 100 %; falls 0, bits 0, contacts 0; min clearance 0.126 m; mean 17.4 s
+  (MAC-62: 21.3), max 34.0 s (seed 32); worst final pose error 0.316 m (passed)
+fan31 + oracle: 40/40 = 100 %; falls 0, bits 0, contacts 0; min clearance 0.131 m; mean 16.5 s
+failed seeds: none in either benchmark
+fixed courses, tof3 + odometry (all: contacts 0, no fall, bits 0, deadline misses 0):
+  square:   passed; 29.88 s; path 4.75 m; pose error final 0.039 / max 0.101 m; heading 7.7 deg
+  obstacle: passed; 15.46 s; path 2.73 m; final 0.073 / max 0.107 m; heading 4.9 deg; min clearance 0.171 m
+  doorway:  passed; 18.68 s; path 2.87 m (< 3 m: through the door; MAC-62 7.76 m round the wall);
+            final 0.137 / max 0.143 m; heading 5.7 deg; min clearance 0.146 m
+  doorway --realtime: passed; same trajectory (2.87 m, 18.68 s); deadline misses 0; worst period 25.4 ms with
+            the Mac's 1-min load average 68-87 (other workloads)
+verdict: met. Memory keeps the random-course gains of MAC-62 and the doorway is passed through the gap again.
+  No hardware.
+```
 
 ---
 
