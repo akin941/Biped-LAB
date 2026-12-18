@@ -35,6 +35,10 @@ from bipedlab.autonomy.world import (
 )
 
 NAV_PERIOD_S = 0.1  # 10 Hz; the gate's timeout is 0.5 s
+MIN_CLEARANCE_M = 0.10  # trunk centre to any box (robot fits in ~0.09 m)
+# WP6-02: dead reckoning may be off by 0.15 m or 10 % of the path, whichever is larger.
+POSE_ERROR_FLOOR_M = 0.15
+POSE_ERROR_PER_M = 0.10
 
 
 @dataclass
@@ -275,3 +279,26 @@ def _free_udp_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.bind(("127.0.0.1", 0))
         return int(s.getsockname()[1])
+
+
+def verdict(r: dict[str, Any]) -> tuple[bool, list[str]]:
+    why = []
+    if not r["done"]:
+        why.append(f"not done: {r['failed']}")
+    clearance = r["min_clearance_m"]
+    if clearance is not None and clearance < MIN_CLEARANCE_M:
+        why.append(f"clearance {clearance:.3f} m < {MIN_CLEARANCE_M}")
+    if r["pose_source"] == "odometry":
+        allowed = max(POSE_ERROR_FLOOR_M, POSE_ERROR_PER_M * r["path_m"])
+        if r["final_pose_error_m"] > allowed:
+            why.append(f"odometry off by {r['final_pose_error_m']:.3f} m > {allowed:.3f}")
+    if r["mode"] == "runtime":
+        if r["fell"]:
+            why.append("fell")
+        if r["bits_seen"]:
+            why.append(f"supervisor bits {r['bits_seen']:#x}")
+        if r["obstacle_contact_periods"]:
+            why.append(f"touched an obstacle in {r['obstacle_contact_periods']} periods")
+        if r["exit_code"] != 0:
+            why.append(f"runtime exit {r['exit_code']}")
+    return not why, why

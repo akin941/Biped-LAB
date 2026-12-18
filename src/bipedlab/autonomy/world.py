@@ -211,3 +211,58 @@ class KinematicRobot:
         return fan.apply_cones(
             [ray_boxes_2d(p.x, p.y, p.yaw + a, boxes, fan.max_range) for a in fan.angles]
         )
+
+
+def _free_path_exists(
+    boxes: Sequence[Box], goal: tuple[float, float], radius: float, cell: float = 0.05
+) -> bool:
+    """Grid search (4-connected) from the origin to ``goal`` for a disc of ``radius``
+    inside x in [-0.5, goal_x + 0.5], |y| <= 1.6."""
+    xs = np.arange(-0.5, goal[0] + 0.5 + 1e-9, cell)
+    ys = np.arange(-1.6, 1.6 + 1e-9, cell)
+    free = np.array([[box_clearance(x, y, boxes) > radius for y in ys] for x in xs])
+
+    def idx(px: float, py: float) -> tuple[int, int]:
+        return int(round((px - xs[0]) / cell)), int(round((py - ys[0]) / cell))
+
+    start, end = idx(0.0, 0.0), idx(*goal)
+    if not (free[start] and free[end]):
+        return False
+    seen = {start}
+    todo = [start]
+    while todo:
+        i, j = todo.pop()
+        if (i, j) == end:
+            return True
+        for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (i + di, j + dj)
+            if 0 <= n[0] < len(xs) and 0 <= n[1] < len(ys) and free[n] and n not in seen:
+                seen.add(n)
+                todo.append(n)
+    return False
+
+
+def random_course(seed: int, n_boxes: tuple[int, int] = (2, 5), passage: float = 0.2) -> Course:
+    """WP6-05: a seeded random course: go to (2-3 m, +-0.5 m), 2-5 boxes in between.
+
+    Boxes keep 0.4 m from the start and the goal, and a disc of radius ``passage``
+    (robot half width + margin) must fit through to the goal, so every course is
+    solvable for the navigator's robot width; the sensors still see only part of it."""
+    rng = np.random.default_rng([seed, 605])
+    for _ in range(200):
+        goal = (float(rng.uniform(2.0, 3.0)), float(rng.uniform(-0.5, 0.5)))
+        boxes = []
+        for _ in range(int(rng.integers(n_boxes[0], n_boxes[1] + 1))):
+            b = Box(
+                float(rng.uniform(0.5, goal[0] - 0.4)),
+                float(rng.uniform(-1.0, 1.0)),
+                float(rng.uniform(0.05, 0.3)),
+                float(rng.uniform(0.05, 0.4)),
+            )
+            if min(box_clearance(0.0, 0.0, [b]), box_clearance(*goal, [b])) < 0.4:
+                continue
+            boxes.append(b)
+        if boxes and _free_path_exists(boxes, goal, passage):
+            mission = parse_mission([{"go_to": {"x": goal[0], "y": goal[1]}}, {"stop": {}}])
+            return Course(mission, boxes, Pose2D(0.0, 0.0, 0.0), f"random_{seed}")
+    raise RuntimeError(f"no solvable course for seed {seed}")

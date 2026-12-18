@@ -51,3 +51,11 @@ kendisinin bilebileceği şeylerle konum tahmin ediyor: jiroskoptan yön, komut
 kapısının verdiği ileri hızdan gidilen yol (ölü hesap / dead reckoning). Kinematik
 testte jiroskopta 0,005 rad/s hata ve %10 hız uyumsuzluğu varken bile üç parkur
 bitiyor, son konum hatası 11 cm'nin altında. Yürüyen politikayla ölçüm: MAC-58.
+
+## Rastgele parkurlar (WP6-05)
+
+Elle çizilmiş üç parkuru geçmek yetmez. `scripts/nav_benchmark.py` her seferinde
+farklı engellerle (2–5 kutu, hedef 2–3 m ileride) yüzlerce parkur üretip başarı
+oranını ölçüyor. Bulutta kinematik testte 3 ToF sensörle 100 parkurdan 97'si geçti;
+kalanlar sensörlerin arasındaki boşluklardan kenara fazla yaklaşma ve kutu
+kümelerinde takılma. Yürüyen politikayla ölçüm: MAC-61.

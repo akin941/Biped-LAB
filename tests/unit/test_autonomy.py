@@ -291,3 +291,34 @@ def test_detour_side_has_hysteresis():
     left, _ = nv.choose_heading(0.0, 2.0, r, fan, lim, side=1.0)
     right, _ = nv.choose_heading(0.0, 2.0, r, fan, lim, side=-1.0)
     assert left is not None and right is not None and left > 0 > right
+
+
+def test_random_courses_are_seeded_and_solvable():
+    a, b = world.random_course(7), world.random_course(7)
+    assert a == b and a != world.random_course(8)
+    for s in range(20):
+        c = world.random_course(s)
+        goal = c.mission[0]
+        assert isinstance(goal, ms.GoTo) and 2.0 <= goal.x <= 3.0
+        assert 1 <= len(c.obstacles) <= 5
+        assert world._free_path_exists(c.obstacles, (goal.x, goal.y), 0.2)
+        assert world.box_clearance(0, 0, c.obstacles) >= 0.4
+
+
+def test_free_path_check_sees_a_closed_wall():
+    wall = [world.Box(1.0, 0.0, 0.05, 2.0)]
+    assert not world._free_path_exists(wall, (2.0, 0.0), 0.2)
+    assert world._free_path_exists([world.Box(1.0, 0.0, 0.05, 0.3)], (2.0, 0.0), 0.2)
+
+
+def test_random_courses_pass_on_the_kinematic_stand_in_most_of_the_time():
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    passed = 0
+    for s in range(30):
+        r = runner.run_course_kinematic(
+            world.random_course(s), max_s=90, robot=world.KinematicRobot(wz_bias=0.06),
+            fan=nv.RangeFan.tof(), odometry=DeadReckoning(vx_gain=0.9), gyro_bias=0.005,
+        )  # fmt: skip
+        passed += runner.verdict(r)[0]
+    assert passed >= 27  # 97 / 100 over seeds 0-99 (cloud, 2026-12-18)

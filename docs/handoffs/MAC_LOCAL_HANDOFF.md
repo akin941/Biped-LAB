@@ -3148,5 +3148,28 @@ verdict: met. WP6-01..04 accepted in simulation; pose from dead reckoning, range
 
 ---
 
+## MAC-61 — navigation success rate on 40 random courses with the walking policy (WP6-05)
+Status: `ready` · Deps: WP6-05 on main, MAC-54 policy, G = 1.11 (MAC-58)
+
+The three fixed courses pass (MAC-60); this measures how often navigation works on courses nobody tuned for.
+Seeds 0–39 (each a goal 2–3 m ahead and 2–5 random boxes), the robot's own sensors and pose:
+```bash
+P=<mac54>/runs/mac54
+A="--model biped_ds3218b_heavy --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5 --seeds 0:40"
+R="-- --controller policy:$P/policy.bpml --joint-feedback commanded"
+uv run python scripts/nav_benchmark.py $A --sensor tof3 --pose odometry --odom-vx-gain 1.11 \
+    --out runs/mac61/tof3_odometry.json $R
+uv run python scripts/nav_benchmark.py $A --out runs/mac61/fan31_oracle.json $R   # upper bound
+```
+Report for each: pass rate, failure kinds, and for every failed seed its reasons (fell? touched a box? timeout?
+clearance? pose error?). Compare with the cloud kinematic numbers in `docs/experiments/wp6-05/` (same seeds
+0–39). Do not tune the navigator.
+
+**Acceptance (WP6-05):** tof3 + odometry passes ≥ 90 % of the 40 courses with no fall and no supervisor bit in
+any run; fan31 + oracle ≥ 95 %. Failures are listed, not hidden. Summary JSON under `docs/experiments/mac61/`.
+No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)
