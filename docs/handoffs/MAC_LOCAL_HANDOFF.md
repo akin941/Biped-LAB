@@ -3259,7 +3259,7 @@ verdict: met. Memory keeps the random-course gains of MAC-62 and the doorway is 
 ---
 
 ## MAC-64 — moving obstacles with the walking policy (WP6-08)
-Status: `pending` · Deps: WP6-08 on the branch, MAC-54 policy, G = 1.11
+Status: `done (mac-m5, 2026-12-18): NOT met (the WP6-08 ZUPT drops real yaw of the walking robot: static seeds 4/40; with ZUPT off 40/40)` · Deps: WP6-08 on the branch, MAC-54 policy, G = 1.11
 
 Course boxes can now move (mocap bodies that push the robot). Using the MAC-63 setup (MAC-54 policy,
 `--torque-limit 1.96 --motor-no-load-speed 7.0 --joint-feedback commanded`, model `biped_ds3218b_heavy`,
@@ -3274,6 +3274,38 @@ tof3 + odometry G 1.11 unless noted), into `runs/mac64/`:
 pass as in MAC-63; 0 falls and 0 bits everywhere. Moving-course verdicts use clearance while approaching and ignore
 contacts (see WP6-08); report every failed seed with its reasons and the number of contacts anyway. Summary JSON under
 `docs/experiments/mac64/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision cf74d62 on claude/project-thread-8tmecl): NOT met
+```
+MAC-54 policy through the runtime, tof3 + odometry G 1.11, navigator untouched; full per-seed lists in summary.json
+AS WRITTEN (ZUPT on):
+crossing lockstep:  FAILED; 22.88 s; clearance while approaching 0.057 m; odometry off 0.551 m (> 0.373);
+                    heading error 24.3 deg; contacts 321; no fall; bits 0; deadline misses 0
+crossing realtime:  FAILED; identical trajectory and reasons; deadline misses 0; worst period 25.0 ms
+movers 1: 4/40 (need 34); passed seeds 1 3 13 15; kinds: odometry 34, clearance 8; 28 fail on odometry only;
+          falls 0; bits 0; contacts 529 periods in 6 runs
+movers 2: 7/40 (need 30); passed 1 3 5 8 13 15 21; kinds: clearance 18, odometry 28, supervisor 2, fell 1,
+          timeout 1; seed 18 fell (timeout, bits 0x3 tilt+overspeed, 1216 contact periods); seed 39 bit 0x400
+          (slew-limit event, legs shoved by a box); contacts 2896 periods in 14 runs
+movers 0 (static regression): 4/40 (need 39; MAC-63 40/40); passed 1 3 11 15; all 36 failures odometry only
+fixed: square passed (heading error 30.7 deg, MAC-63 7.7); obstacle FAILED odometry 0.347 m > 0.260;
+       doorway passed but 36.1 s / 6.78 m (MAC-63 18.7 s / 2.87 m); contacts 0, falls 0, bits 0, misses 0
+CAUSE (diagnosed, not tuned): the ZUPT holds the heading whenever the gate output is (0, 0). The walking
+  robot does not stand then: on the square its trunk still turns 20.4 deg net (24.8 total, up to 38 deg/s)
+  over 3.5 s of zero gate output (it finishes turns / keeps stepping), and the ZUPT throws that away. The
+  kinematic stand-in stops at once, so the cloud could not see it.
+DIAGNOSTIC, ZUPT off (DeadReckoning.update without wz_gated, runs/mac64/nozupt.py; nothing else changed):
+  movers 0: 40/40; square / obstacle / doorway identical to MAC-63 (doorway 2.87 m)
+  crossing: passed; 16.16 s; clearance while approaching 0.110 m; odometry 0.110 m; contacts 0
+  movers 1: 34/40 (= 85 %, meets the bar); failed seeds 4 7 30 clearance 0.075-0.079 m (0 contacts),
+            12 clearance 0.053 (33 contacts), 21 and 37 clearance 0.055 + odometry 1.10 / 0.98 m (366 / 233
+            contacts); falls 0; bits 0
+  movers 2: 25/40 (< 75 %); 15 failed seeds, all clearance while approaching (0.010-0.077 m), 4 with odometry
+            > bar after being shoved, seeds 14 and 25 bit 0x400; falls 0; contacts 2135 periods
+verdict: not met. Needs (cloud): drop or gate the ZUPT for the walking robot (e.g. only after the measured
+  yaw rate has settled, or a longer still time), then rerun; movers 2 stays below 75 % even without the ZUPT
+  (the navigator does not predict motion). No hardware.
+```
 
 ---
 
