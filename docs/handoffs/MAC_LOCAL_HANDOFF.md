@@ -2962,5 +2962,36 @@ verdict: not met. The gentler mix (ramp 600 it, 70 % flat, 1500 it) again fixes 
 
 ---
 
+## MAC-57 — the MAC-54 policy runs the WP6-01 navigation courses through the runtime (WP6-01)
+Status: `ready` · Deps: WP6-01 on main (`scripts/run_mission.py`, `simulation/courses/`), MAC-54 (`runs/mac54/policy.bpml`)
+
+First Phase 6 step in simulation: a bounded mission (go_to / turn_to / walk / stop, `bipedlab.autonomy.mission`)
+is turned into velocity requests by the navigator (follow-the-gap on a 31-beam range fan, 10 Hz), sent over the
+authenticated UDP channel to `biped-runtime`, and only the runtime's gate, policy and supervisor move the joints.
+Pose = the simulator's trunk pose (oracle; the robot has no position estimate yet). Cloud checked the navigator on
+a kinematic stand-in and the plumbing with the stand controller; walking needs the policy, which lives only here.
+
+```bash
+(cd runtime && cargo build --locked --release)
+P=<mac54>/runs/mac54
+test -f $P/policy.bpml || uv run python scripts/export_mlp.py $P/policy.onnx --out $P/policy.bpml \
+    --rust-bin runtime/target/release/mlp-eval
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json --model biped_ds3218b_heavy \
+      --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5 --out runs/mac57/$c.json -- \
+      --controller policy:$P/policy.bpml --joint-feedback commanded
+done
+# if all three pass: the doorway course once more with --realtime (VM load noted)
+```
+Report per course: passed, time_s, path_m, min_clearance_m, obstacle_contact_periods, fell, bits_seen, events,
+runtime deadline misses (realtime run). If one fails, say which step and why (timeout, contact, fall) and keep
+the JSON; do not tune the navigator on the Mac.
+
+**Acceptance (WP6-01):** every course `passed` (all steps done, no fall, no supervisor bit, no obstacle contact,
+trunk ≥ 0.10 m from every box); the realtime doorway run also passes with ≤ 10 deadline misses. Summary JSON under
+`docs/experiments/mac57/` (no ONNX, no runs/). No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

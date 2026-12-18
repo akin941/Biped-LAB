@@ -1,0 +1,194 @@
+"""WP6-01: bounded missions, navigator, range sensing and the kinematic stand-in."""
+
+import json
+import math
+import re
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import pytest
+
+from bipedlab import command_channel as cc
+from bipedlab.autonomy import mission as ms
+from bipedlab.autonomy import navigator as nv
+from bipedlab.autonomy import runner, world
+from bipedlab.rl import biped_velocity_env as bve
+
+ROOT = Path(__file__).resolve().parents[2]
+COURSES = sorted((ROOT / "simulation/courses").glob("*.json"))
+
+
+def test_parse_valid_mission():
+    steps = ms.parse_mission_json(
+        '[{"go_to": {"x": 1, "y": -0.5}}, {"turn_to": {"heading_deg": 90}},'
+        ' {"walk": {"vx": 0.15, "wz": 0, "seconds": 2}}, {"stop": {}}]'
+    )
+    assert steps == [ms.GoTo(1.0, -0.5), ms.TurnTo(90.0), ms.Walk(0.15, 0.0, 2.0), ms.Stop()]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "{}",
+        "[]",
+        '[{"fly": {}}]',
+        '[{"go_to": {"x": 1}}]',  # missing y
+        '[{"go_to": {"x": 1, "y": 0, "speed": 3}}]',  # unknown field
+        '[{"go_to": {"x": true, "y": 0}}]',  # bool is not a number
+        '[{"go_to": {"x": "1", "y": 0}}]',
+        '[{"go_to": {"x": NaN, "y": 0}}]',
+        '[{"go_to": {"x": Infinity, "y": 0}}]',
+        '[{"go_to": {"x": 21, "y": 0}}]',
+        '[{"walk": {"vx": 0.4, "wz": 0, "seconds": 1}}]',  # faster than the schema allows
+        '[{"walk": {"vx": 0.1, "wz": 0, "seconds": -1}}]',
+        '[{"stop": {}, "walk": {}}]',
+        '[{"joint_targets": {"knee": 1.0}}]',
+        "not json",
+    ],
+)
+def test_parse_refuses_anything_outside_the_schema(text):
+    with pytest.raises(ms.MissionError):
+        ms.parse_mission_json(text)
+
+
+def test_parse_refuses_long_missions():
+    with pytest.raises(ms.MissionError, match="at most"):
+        ms.parse_mission([{"stop": {}}] * (ms.MAX_STEPS + 1))
+
+
+def test_schema_walk_limits_sit_inside_the_gate():
+    assert world.GATE_MAX[0] > ms.MAX_WALK_VX and world.GATE_MAX[2] > ms.MAX_WALK_WZ
+
+
+def test_gate_mirror_matches_runtime_gate():
+    src = (ROOT / "runtime/src/gate.rs").read_text()
+    block = src[src.index("impl Default for GateLimits") :]
+
+    def fields(name):
+        sub = block[block.index(f"{name}: Command") :]
+        return tuple(float(re.search(rf"{k}: ([0-9.]+)", sub).group(1)) for k in ("vx", "vy", "wz"))
+
+    assert fields("max") == world.GATE_MAX == cc.MAX
+    assert fields("rate") == world.GATE_RATE
+    assert float(re.search(r"timeout_s: ([0-9.]+)", block).group(1)) == world.GATE_TIMEOUT_S
+
+
+def test_wrap():
+    assert nv.wrap(3 * math.pi / 2) == pytest.approx(-math.pi / 2)
+    assert nv.wrap(-0.1) == pytest.approx(-0.1)
+
+
+def test_corridor_clearance_sees_only_what_is_in_the_robot_width():
+    angles = np.radians([-30.0, 0.0, 30.0])
+    ranges = np.array([0.5, 2.0, 2.0])  # one hit 0.25 m to the right, 0.43 m ahead
+    assert nv.corridor_clearance(0.0, ranges, angles, 2.0, 0.14) == 2.0
+    assert nv.corridor_clearance(0.0, ranges, angles, 2.0, 0.3) == pytest.approx(
+        0.5 * math.cos(math.radians(30))
+    )
+
+
+def test_turn_to_turns_the_short_way_and_finishes():
+    nav = nv.Navigator([ms.TurnTo(-90.0)])
+    vx, wz = nav.update(0.0, nv.Pose2D(0, 0, 0), None)
+    assert vx == 0 and wz < 0
+    assert nav.update(0.1, nv.Pose2D(0, 0, math.radians(-88)), None) == (0.0, 0.0)
+    assert nav.status.done
+
+
+def test_go_to_slows_near_the_goal_and_stops_inside_tolerance():
+    nav = nv.Navigator([ms.GoTo(1.0, 0.0, 0.1)])
+    far = nav.update(0.0, nv.Pose2D(0, 0, 0), None)
+    near = nav.update(0.1, nv.Pose2D(0.8, 0, 0), None)
+    assert far[0] == pytest.approx(nav.lim.vx_max) and 0 < near[0] < far[0]
+    assert nav.update(0.2, nv.Pose2D(0.95, 0, 0), None) == (0.0, 0.0) and nav.status.done
+
+
+def test_go_to_turns_in_place_when_the_goal_is_behind():
+    nav = nv.Navigator([ms.GoTo(-1.0, 0.0)])
+    vx, wz = nav.update(0.0, nv.Pose2D(0, 0, 0), None)
+    assert vx == 0 and abs(wz) == nav.lim.wz_max
+
+
+def test_walk_refuses_to_walk_into_a_wall():
+    fan = nv.RangeFan.default()
+    nav = nv.Navigator([ms.Walk(0.15, 0.0, 5.0)], fan=fan)
+    blocked = [world.ray_boxes_2d(0, 0, a, [world.Box(0.3, 0, 0.05, 0.5)], 2.0) for a in fan.angles]
+    assert nav.update(0.0, nv.Pose2D(0, 0, 0), blocked) == (0.0, 0.0)
+    assert nav.status.failed and "blocked" in nav.status.failed
+
+
+def test_go_to_times_out_instead_of_wandering_forever():
+    nav = nv.Navigator([ms.GoTo(1.0, 0.0)], step_timeout_s=1.0)
+    nav.update(0.0, nv.Pose2D(0, 0, 0), None)
+    assert nav.update(1.5, nv.Pose2D(0, 0, 0), None) == (0.0, 0.0)
+    assert "timeout" in (nav.status.failed or "")
+
+
+def test_ray_boxes_2d_and_clearance():
+    box = world.Box(1.0, 0.0, 0.1, 0.2)
+    assert world.ray_boxes_2d(0, 0, 0.0, [box], 2.0) == pytest.approx(0.9)
+    assert world.ray_boxes_2d(0, 0, math.pi, [box], 2.0) == 2.0
+    assert world.ray_boxes_2d(0, 0.5, 0.0, [box], 2.0) == 2.0
+    assert world.box_clearance(0.5, 0.0, [box]) == pytest.approx(0.4)
+    assert world.box_clearance(1.0, 0.0, [box]) == 0.0
+
+
+def test_kinematic_robot_stops_when_commands_stop():
+    bot = world.KinematicRobot(wz_bias=0.0)
+    bot.submit(0.2, 0.0)
+    for _ in range(100):  # 2 s; the command went stale after 0.5 s
+        bot.step(0.02)
+    assert bot._gate == [0.0, 0.0]
+    assert bot.pose.x > 0
+
+
+@pytest.mark.parametrize("course", COURSES, ids=lambda p: p.stem)
+@pytest.mark.parametrize("bias", [0.0, 0.06, -0.06])
+def test_courses_finish_on_the_kinematic_stand_in(course, bias):
+    c = world.load_course(course)
+    r = runner.run_course_kinematic(c, robot=world.KinematicRobot(pose=c.start, wz_bias=bias))
+    assert r["done"], r
+    assert r["min_clearance_m"] is None or r["min_clearance_m"] >= 0.10
+    end = r["end_pose"]
+    last_goal = [s for s in c.mission if isinstance(s, ms.GoTo)][-1]
+    assert math.hypot(end["x"] - last_goal.x, end["y"] - last_goal.y) <= last_goal.tolerance + 0.05
+
+
+def test_courses_start_at_the_bridge_keyframe_pose():
+    for p in COURSES:
+        assert world.load_course(p).start == nv.Pose2D(0.0, 0.0, 0.0), p.name
+
+
+def test_course_rejects_bad_obstacles():
+    with pytest.raises(ms.MissionError):
+        world.parse_course(
+            {"mission": [{"stop": {}}], "obstacles": [{"x": 0, "y": 0, "hx": 0, "hy": 1}]}
+        )
+    with pytest.raises(ms.MissionError):
+        world.parse_course({"mission": [{"stop": {}}], "robot": "x"})
+
+
+def test_mujoco_range_sensor_matches_the_2d_geometry():
+    c = world.load_course(ROOT / "simulation/courses/doorway.json")
+    m = world.add_obstacles(bve.DS3218B_HEAVY_SCENE, c.obstacles)
+    assert (
+        sum((m.geom(g).name or "").startswith(world.OBSTACLE_PREFIX) for g in range(m.ngeom)) == 2
+    )
+    d = mujoco.MjData(m)
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    mujoco.mj_forward(m, d)
+    fan = nv.RangeFan.default()
+    got = world.MjRangeSensor(m, fan).read(d)
+    pose = world.pose_from_data(m, d)
+    want = [
+        world.ray_boxes_2d(pose.x, pose.y, pose.yaw + a, c.obstacles, fan.max_range)
+        for a in fan.angles
+    ]
+    np.testing.assert_allclose(got, want, atol=2e-3)
+    assert min(got) < fan.max_range  # the wall is seen
+
+
+def test_course_files_are_valid_json_objects():
+    for p in COURSES:
+        assert isinstance(json.loads(p.read_text()), dict)

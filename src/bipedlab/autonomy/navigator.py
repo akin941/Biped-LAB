@@ -1,0 +1,200 @@
+"""Mission navigator (WP6-01): mission steps + pose + range readings -> (vx, wz).
+
+Runs off the real-time path (10 Hz here); its output is a request that still goes
+through the runtime's command gate (``runtime/src/gate.rs``: clamp, slew limit,
+0.5 s timeout to zero). Obstacle avoidance is a follow-the-gap rule on a fan of
+horizontal range beams: among beam directions that are clear for the robot's width,
+steer to the one nearest the goal bearing; slow down as the way ahead closes; turn
+in place when nothing is clear.
+
+The pose is an input. In simulation it is the trunk's true pose (an oracle); the
+real robot has no position estimate yet, so ``go_to`` / ``turn_to`` on hardware wait
+for odometry or a localisation source (Phase 6 gate, after Phase 5).
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from bipedlab.autonomy.mission import GoTo, Step, Stop, TurnTo, Walk
+
+
+def wrap(a: float) -> float:
+    """Angle to (-pi, pi]."""
+    return math.atan2(math.sin(a), math.cos(a))
+
+
+@dataclass(frozen=True)
+class Pose2D:
+    x: float
+    y: float
+    yaw: float
+
+
+@dataclass(frozen=True)
+class NavLimits:
+    vx_max: float = 0.2  # m/s; the reference policy walks 0.15-0.25
+    wz_max: float = 0.6  # rad/s
+    k_heading: float = 1.5  # wz per rad of heading error
+    slow_radius: float = 0.3  # m, vx ramps down inside this distance to a goal
+    turn_in_place: float = math.radians(50)  # |heading error| above which vx = 0
+    # Obstacles (all m): robot half width incl. margin, stop / slow distances.
+    half_width: float = 0.14  # trunk+legs fit in ~0.09 m (bounding spheres)
+    stop_dist: float = 0.25
+    slow_dist: float = 0.6
+    clear_dist: float = 0.8  # a beam is "clear" if free this far (or past the goal)
+
+
+@dataclass(frozen=True)
+class RangeFan:
+    """Beam angles (rad, body frame, + = left) and their maximum range (m)."""
+
+    angles: tuple[float, ...]
+    max_range: float
+
+    @staticmethod
+    def default() -> RangeFan:
+        return RangeFan(tuple(np.radians(np.linspace(-75, 75, 31)).tolist()), 2.0)
+
+
+@dataclass
+class Status:
+    step: int  # index of the step being run; == len(mission) when done
+    done: bool = False
+    failed: str | None = None
+    events: list[str] = field(default_factory=list)
+
+
+def corridor_clearance(
+    heading: float, ranges: np.ndarray, angles: np.ndarray, max_range: float, half_width: float
+) -> float:
+    """Free distance along ``heading`` (body frame) for a robot ``2 * half_width`` wide:
+    the nearest beam hit whose lateral offset from that line is under ``half_width``."""
+    hit = ranges < max_range - 1e-9
+    rel = angles[hit] - heading
+    lon = ranges[hit] * np.cos(rel)
+    lat = ranges[hit] * np.sin(rel)
+    inside = (np.abs(lat) < half_width) & (lon > 0)
+    return float(lon[inside].min()) if inside.any() else max_range
+
+
+def choose_heading(
+    goal_bearing: float,
+    goal_dist: float,
+    ranges: Sequence[float],
+    fan: RangeFan,
+    lim: NavLimits,
+) -> tuple[float | None, float]:
+    """Follow-the-gap on robot-wide corridors: (body-frame heading to steer to, or
+    None if no direction is clear; free distance along that heading, or straight
+    ahead when blocked)."""
+    r = np.asarray(ranges, dtype=float)
+    a = np.asarray(fan.angles, dtype=float)
+    need = min(lim.clear_dist, goal_dist + lim.half_width)
+    # The goal direction itself is a candidate; when it lies outside the fan the robot
+    # turns towards it if the way out of the fan's edge is clear.
+    lo, hi = float(a.min()), float(a.max())
+    candidates = [min(max(goal_bearing, lo), hi), *a.tolist()]
+    best: float | None = None
+    best_free = 0.0
+    best_cost = math.inf
+    for h in candidates:
+        free = corridor_clearance(h, r, a, fan.max_range, lim.half_width)
+        if free < need:
+            continue
+        cost = abs(wrap(h - goal_bearing))
+        if cost < best_cost - 1e-9:
+            best, best_free, best_cost = h, free, cost
+    if best is None:
+        return None, corridor_clearance(0.0, r, a, fan.max_range, lim.half_width)
+    if best in (lo, hi) and abs(goal_bearing) > abs(best):
+        best = goal_bearing  # beyond the fan's edge: turn towards the goal itself
+    return best, best_free
+
+
+class Navigator:
+    """Steps through a mission; call :meth:`update` at a fixed rate."""
+
+    def __init__(
+        self,
+        mission: Sequence[Step],
+        limits: NavLimits | None = None,
+        fan: RangeFan | None = None,
+        step_timeout_s: float = 60.0,
+    ) -> None:
+        self.mission = list(mission)
+        self.lim = limits or NavLimits()
+        self.fan = fan or RangeFan.default()
+        self.step_timeout_s = step_timeout_s
+        self.status = Status(step=0)
+        self._step_t0: float | None = None
+        self.min_front = math.inf
+
+    def _advance(self, t: float, why: str) -> None:
+        self.status.events.append(f"{t:.2f}s step {self.status.step} {why}")
+        self.status.step += 1
+        self._step_t0 = None
+        if self.status.step >= len(self.mission):
+            self.status.done = True
+
+    def update(self, t: float, pose: Pose2D, ranges: Sequence[float] | None) -> tuple[float, float]:
+        """Velocity request (vx m/s, wz rad/s) for time ``t``; (0, 0) once done or failed."""
+        if self.status.done or self.status.failed:
+            return 0.0, 0.0
+        if self._step_t0 is None:
+            self._step_t0 = t
+        elapsed = t - self._step_t0
+        step = self.mission[self.status.step]
+        lim = self.lim
+        if isinstance(step, Stop):
+            if elapsed >= step.seconds:
+                self._advance(t, "stop done")
+            return 0.0, 0.0
+        if isinstance(step, Walk):
+            if elapsed >= step.seconds:
+                self._advance(t, "walk done")
+                return self.update(t, pose, ranges)
+            vx = step.vx
+            if ranges is not None and vx > 0:
+                front = corridor_clearance(0.0, np.asarray(ranges, dtype=float),
+                                           np.asarray(self.fan.angles), self.fan.max_range,
+                                           lim.half_width)  # fmt: skip
+                self.min_front = min(self.min_front, front)
+                if front < lim.stop_dist:
+                    self.status.failed = f"step {self.status.step}: walk blocked at {front:.2f} m"
+                    return 0.0, 0.0
+            return vx, step.wz
+        if elapsed > self.step_timeout_s:
+            self.status.failed = f"step {self.status.step}: timeout after {self.step_timeout_s} s"
+            return 0.0, 0.0
+        if isinstance(step, TurnTo):
+            err = wrap(math.radians(step.heading_deg) - pose.yaw)
+            if abs(err) <= math.radians(step.tolerance_deg):
+                self._advance(t, "heading reached")
+                return self.update(t, pose, ranges)
+            return 0.0, float(np.clip(lim.k_heading * err, -lim.wz_max, lim.wz_max))
+        assert isinstance(step, GoTo)
+        dx, dy = step.x - pose.x, step.y - pose.y
+        dist = math.hypot(dx, dy)
+        if dist <= step.tolerance:
+            self._advance(t, "goal reached")
+            return self.update(t, pose, ranges)
+        bearing = wrap(math.atan2(dy, dx) - pose.yaw)
+        heading: float | None = bearing
+        speed_scale = 1.0
+        if ranges is not None:
+            heading, front = choose_heading(bearing, dist, ranges, self.fan, lim)
+            self.min_front = min(self.min_front, front)
+            if front < lim.slow_dist:
+                speed_scale = max(0.0, (front - lim.stop_dist) / (lim.slow_dist - lim.stop_dist))
+        if heading is None:  # boxed in ahead: turn on the spot towards the goal side
+            return 0.0, math.copysign(lim.wz_max, bearing if bearing != 0 else 1.0)
+        wz = float(np.clip(lim.k_heading * heading, -lim.wz_max, lim.wz_max))
+        if abs(heading) > lim.turn_in_place:
+            return 0.0, wz
+        vx = lim.vx_max * min(1.0, dist / lim.slow_radius) * math.cos(heading) ** 2 * speed_scale
+        return float(vx), wz
