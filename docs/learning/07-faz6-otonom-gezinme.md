@@ -51,3 +51,60 @@ kendisinin bilebileceği şeylerle konum tahmin ediyor: jiroskoptan yön, komut
 kapısının verdiği ileri hızdan gidilen yol (ölü hesap / dead reckoning). Kinematik
 testte jiroskopta 0,005 rad/s hata ve %10 hız uyumsuzluğu varken bile üç parkur
 bitiyor, son konum hatası 11 cm'nin altında. Yürüyen politikayla ölçüm: MAC-58.
+
+## Rastgele parkurlar (WP6-05)
+
+Elle çizilmiş üç parkuru geçmek yetmez. `scripts/nav_benchmark.py` her seferinde
+farklı engellerle (2–5 kutu, hedef 2–3 m ileride) yüzlerce parkur üretip başarı
+oranını ölçüyor. Bulutta kinematik testte 3 ToF sensörle 100 parkurdan 97'si geçti;
+kalanlar sensörlerin arasındaki boşluklardan kenara fazla yaklaşma ve kutu
+kümelerinde takılma. Yürüyen politikayla ölçüm: MAC-61.
+
+## Hareket eden engeller (WP6-08)
+
+Gerçek bir odada insanlar ve eşyalar yer değiştirir. Parkurdaki kutular artık iki
+nokta arasında gidip gelebiliyor (en fazla 0,5 m/s) ve robota çarpınca onu
+itebiliyor. Gezinme kodu değişmedi: engel hafızası, bir sensör kutunun artık orada
+olmadığını görünce eski noktaları siliyor. Ölçüt şöyle: robot kutuya doğru
+giderken 10 cm'den fazla yaklaşırsa hata; robot dururken kutu ona çarparsa bu
+gezinmenin hatası sayılmaz (ama düşerse yine başarısız). Bulutta kinematik testte
+1 hareketli kutuyla 100 parkurdan 92'si, 2 kutuyla 83'ü geçti (3 ToF sensör). Bu bir
+başlangıç çizgisi: gezinme kodu kutunun nereye gideceğini henüz tahmin etmiyor.
+Yürüyen politikayla ölçüm: MAC-64.
+
+## Uzun görevler ve jiroskop sapması (WP6-09)
+
+Tek hedef yerine artık "tur" var: 4 × 3,2 m'lik bir odada 3–5 durak, sonra başlangıç
+noktasına dönüş (10 m civarı yol). Bu turlar gizli bir sorunu gösterdi: başlangıçta
+kalibre edilse bile jiroskopta kalan küçük hata (0,005 rad/s) 1–2 dakikada robotun
+yönünü ortalama 22° kaydırıyor ve robot eve dönemiyor. Çözüm: robot her durakta 2 saniye
+duruyor; dururken jiroskobun gösterdiği şey sadece kendi hatası olduğu için bu hata
+yeniden ölçülüp çıkarılıyor. Bulutta kinematik testte yön hatası 22°'den 8°'ye indi,
+3 duraklı turlarda başarı 87/100'den 95/100'e çıktı. Yürüyen politikayla ölçüm: MAC-65.
+
+**Mac'teki deneme bunu çürüttü (MAC-64/65).** Yürüyen robot, "dur" komutundan sonra da
+birkaç saniye adım atıp dönmeye devam ediyor. Kod bu dönüşü jiroskop hatası sandı ve
+konum tahmini bozuldu. Düzeltme (WP6-10): jiroskop her zaman hesaba katılıyor; hata
+yalnızca jiroskop gerçekten sakin olduğunda yeniden ölçülüyor. Robot durduğunda adım
+atmayı sürdürdüğü sürece eski (WP6-02) hesap kullanılıyor. Bulut modeli de artık durduktan
+sonra sallanıyor; böylece bu tür hatalar Mac'e gitmeden görülebiliyor.
+
+## Yazıyla komut vermek (WP6-12)
+
+Robota artık düz cümleyle görev verilebiliyor: "2 metre ileri git, sola dön, 1 metre
+ileri, 3 saniye bekle, eve dön" (İngilizce de olur). Cümle, güvenlik sınırları olan görev
+formatına çevriliyor. Anlaşılmayan tek bir parça varsa ("dans et" gibi) ya da sınır aşılıyorsa
+(5 m'den uzun tek hamle, geri geri yürüme) komutun tamamı reddediliyor ve robot hiç
+kıpırdamıyor. İleride sesli komut ya da bir yapay zekâ asistanı da sadece bu cümleyi
+üretecek; motorlara asla doğrudan erişmeyecek. Deneme:
+`uv run python scripts/say_mission.py "2 metre ileri git, eve dön" --kinematic`.
+
+## Duraklarda gerçekten durmak (WP6-13)
+
+Yürüme politikası "dur" komutunda yerinde adım atmaya devam ediyor. Bu yüzden jiroskop
+hiç sakin kalmıyor ve hatası ölçülemiyordu. Yeni bir runtime seçeneği (`--hold-still`)
+komut yarım saniye sıfır kalınca eklemleri yavaşça ayakta duruş pozuna götürüyor;
+yürüme yeniden başlayınca yavaşça geri bırakıyor. Güvenlik denetleyicisi yine her
+komutu süzüyor, ona dokunulmadı. Bulut modelinde 3 duraklı turlarda başarı 78'den 96'ya
+çıktı, yön hatası 27°'den 6°'ye indi. Asıl soru, yürüyen politikanın duruştan sonra düzgün
+yeniden yürüyüp yürüyemeyeceği; bunu Mac'teki MAC-68 gösterecek.

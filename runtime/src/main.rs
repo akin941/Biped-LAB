@@ -6,6 +6,7 @@
 //!                  [--map FILE (sts)] --imu upright|mpu6050:I2C_DEV[:MOUNT]|mpu6050:sim
 //!                  --torque-fraction F [--seconds S])
 //!               [--controller stand|sit:AT:SECONDS:KNEE|policy:MLP_FILE|nan-at:T|jump-at:T:JOINT:DELTA]
+//!               [--hold-still AFTER:BLEND]  (WP6-13: stand pose after AFTER s of zero command)
 //!               [--command START:END:VX:VY:WZ]... [--state-timeout-ms 500] [--realtime]
 //!               [--torque-fraction F] [--action-scale 0.5] [--no-joint-vel-lag]
 //!               [--joint-feedback measured|commanded] [--log FILE]
@@ -43,7 +44,7 @@ use std::time::{Duration, Instant};
 
 use biped_runtime::auth::random_u64;
 use biped_runtime::channel::{load_key, ChannelStats, CommandChannel};
-use biped_runtime::controller::{Controller, FaultInjector, Injected, Sit, Stand};
+use biped_runtime::controller::{Controller, FaultInjector, HoldStill, Injected, Sit, Stand};
 use biped_runtime::gate::{Command, CommandGate, GateLimits};
 use biped_runtime::hwstate::{HwSource, Imu, UprightImu};
 use biped_runtime::jointmap::{JointMap, BIPED_V1_JOINTS};
@@ -84,6 +85,7 @@ struct Args {
     imu: Option<String>,
     seconds: Option<f64>,
     pwm: bool,
+    hold_still: Option<(f64, f64)>,
 }
 
 fn floats(s: &str, n: usize) -> Result<Vec<f64>, String> {
@@ -115,6 +117,7 @@ fn parse_args() -> Result<Args, String> {
         imu: None,
         seconds: None,
         pwm: false,
+        hold_still: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -122,6 +125,10 @@ fn parse_args() -> Result<Args, String> {
         match flag.as_str() {
             "--connect" => a.connect = value()?,
             "--controller" => a.controller = value()?,
+            "--hold-still" => {
+                let v = floats(&value()?, 2)?;
+                a.hold_still = Some((v[0], v[1]));
+            }
             "--command" => {
                 let v = floats(&value()?, 5)?;
                 a.commands.push(Scheduled {
@@ -558,6 +565,9 @@ fn run(args: &Args) -> Result<ExitCode, String> {
         args.joint_vel_lag,
         args.joint_feedback,
     )?;
+    if let Some((after, blend)) = args.hold_still {
+        controller = Box::new(HoldStill::new(controller, &hello, after, blend)?);
+    }
     let mut gate = CommandGate::new(GateLimits::default());
     let mut sup = Supervisor::new(
         &hello,

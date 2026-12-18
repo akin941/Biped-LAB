@@ -68,3 +68,21 @@ def test_odometry_follows_the_gate_not_the_robot():
     assert r["exit_code"] == 0, r["stderr"]
     assert r["pose_source"] == "odometry"
     assert 0.2 < r["est_end_pose"]["x"] < 0.6 and abs(r["end_pose"]["x"]) < 0.02
+
+
+def test_standing_robot_lets_odometry_measure_the_gyro_bias():
+    """WP6-13: on a robot that really stands (here the stand controller, behind
+    --hold-still) the MuJoCo gyro is quiet, so the bias is re-estimated."""
+    from bipedlab.autonomy import mission as ms
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    steps = [{"stop": {"seconds": 3}}, {"walk": {"vx": 0.1, "wz": 0, "seconds": 0.5}}]
+    course = world.Course(ms.parse_mission(steps), [])
+    odo = DeadReckoning()
+    r = runner.run_course_with_runtime(
+        course, bve.DS3218B_HEAVY_SCENE, ["--controller", "stand", "--hold-still", "0.5:0.5"],
+        max_s=5.0, binary=BINARY, odometry=odo, gyro_bias=0.005,
+    )  # fmt: skip
+    assert r["exit_code"] == 0, r["stderr"]
+    assert r["gyro_bias_updates"] >= 1
+    assert r["gyro_bias_est"] == pytest.approx(0.005, abs=0.002)

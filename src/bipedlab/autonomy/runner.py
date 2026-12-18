@@ -26,15 +26,22 @@ from bipedlab.autonomy.navigator import Navigator, NavLimits, Pose2D, RangeFan
 from bipedlab.autonomy.odometry import DeadReckoning, GateMirror, pose_error
 from bipedlab.autonomy.world import (
     OBSTACLE_PREFIX,
+    Box,
     Course,
     KinematicRobot,
     MjRangeSensor,
     add_obstacles,
     box_clearance,
+    boxes_at,
     pose_from_data,
+    set_moving_obstacles,
 )
 
 NAV_PERIOD_S = 0.1  # 10 Hz; the gate's timeout is 0.5 s
+MIN_CLEARANCE_M = 0.10  # trunk centre to any box (robot fits in ~0.09 m)
+# WP6-02: dead reckoning may be off by 0.15 m or 10 % of the path, whichever is larger.
+POSE_ERROR_FLOOR_M = 0.15
+POSE_ERROR_PER_M = 0.10
 
 
 @dataclass
@@ -47,12 +54,33 @@ class Track:
     min_clearance: float = math.inf  # trunk centre to the nearest box, m
     max_pose_error: float = 0.0  # odometry vs true position, m (0 with the oracle)
     est: Pose2D | None = None  # last pose the navigator used
+    # WP6-08: the same, counted only while the robot itself moves towards that box
+    # (> 0.01 m/s): a moving box that runs into a robot standing still is not the
+    # robot's fault, the robot walking into one is.
+    min_clearance_at_fault: float = math.inf
+    moving_boxes: bool = False
 
-    def add(self, t: float, pose: Pose2D, cmd: tuple[float, float], clearance: float) -> None:
+    def add(self, t: float, pose: Pose2D, cmd: tuple[float, float], boxes: Sequence[Box]) -> None:
+        clearance, near = math.inf, None
+        for b in boxes:
+            c = box_clearance(pose.x, pose.y, [b])
+            if c < clearance:
+                clearance, near = c, b
+        self.min_clearance = min(self.min_clearance, clearance)
+        if near is not None and self.pose and t > self.t[-1]:
+            p0 = self.pose[-1]
+            dt = t - self.t[-1]
+            vx, vy = (pose.x - p0.x) / dt, (pose.y - p0.y) / dt
+            # Direction to the nearest point of that box.
+            nx = min(max(pose.x, near.x - near.hx), near.x + near.hx) - pose.x
+            ny = min(max(pose.y, near.y - near.hy), near.y + near.hy) - pose.y
+            norm = math.hypot(nx, ny)
+            # Inside the box (norm 0) says nothing about who moved; the way in was judged.
+            if norm > 1e-9 and (vx * nx + vy * ny) / norm > 0.01:
+                self.min_clearance_at_fault = min(self.min_clearance_at_fault, clearance)
         self.t.append(t)
         self.pose.append(pose)
         self.cmd.append(cmd)
-        self.min_clearance = min(self.min_clearance, clearance)
 
     def path_length(self) -> float:
         return sum(
@@ -87,6 +115,10 @@ def summary(nav: Navigator, track: Track, course: Course, **extra: Any) -> dict[
         "path_m": round(track.path_length(), 3),
         "end_pose": {"x": end.x, "y": end.y, "yaw_deg": math.degrees(end.yaw)},
         "min_clearance_m": None if math.isinf(track.min_clearance) else track.min_clearance,
+        "moving_obstacles": any(b.moving for b in course.obstacles),
+        "min_clearance_at_fault_m": None
+        if math.isinf(track.min_clearance_at_fault)
+        else track.min_clearance_at_fault,
         "min_front_range_m": None if math.isinf(nav.min_front) else nav.min_front,
         **pose_info,
         **extra,
@@ -122,17 +154,25 @@ def run_course_kinematic(
             track.est = seen
             track.max_pose_error = max(track.max_pose_error, pose_error(seen, bot.pose)[0])
         if k % every == 0:
-            cmd = nav.update(bot.t, seen, bot.ranges(fan, course.obstacles))
+            cmd = nav.update(bot.t, seen, bot.ranges(fan, boxes_at(course.obstacles, bot.t)))
             bot.submit(*cmd)
-        track.add(bot.t, bot.pose, cmd, box_clearance(bot.pose.x, bot.pose.y, course.obstacles))
+        track.add(bot.t, bot.pose, cmd, boxes_at(course.obstacles, bot.t))
         bot.step(dt)
         if odometry is not None:
-            odometry.update(dt, bot._gate[0], bot._vel[1] + gyro_bias)
+            odometry.update(dt, bot._gate[0], bot.yaw_rate + gyro_bias, bot._gate[1])
         k += 1
     if not (nav.status.done or nav.status.failed):
         nav.status.failed = f"course not finished in {max_s} s"
     return summary(nav, track, course, mode="kinematic",
-                   pose_source="oracle" if odometry is None else "odometry")  # fmt: skip
+                   pose_source="oracle" if odometry is None else "odometry",
+                   **_bias_fields(odometry))  # fmt: skip
+
+
+def _bias_fields(odometry: DeadReckoning | None) -> dict[str, Any]:
+    if odometry is None:
+        return {}
+    return {"gyro_bias_updates": odometry.bias_updates,
+            "gyro_bias_est": round(odometry.gyro_bias_est, 5)}  # fmt: skip
 
 
 class MissionDriver:
@@ -174,10 +214,12 @@ class MissionDriver:
         self.gyro_adr = model.sensor_adr[model.sensor("gyro").id]
         self.prev_t: float | None = None
         self.gated_vx = 0.0
+        self.gated_wz = 0.0
         self.period = 0.02  # set from the bridge's control_dt by run_course_with_runtime
 
     def __call__(self, m: mujoco.MjModel, d: mujoco.MjData) -> bool:
         t = float(d.time)
+        set_moving_obstacles(m, d, self.course.obstacles, t)
         if self.connected_at is None:
             if self.sender.poll_connect():
                 self.connected_at = t
@@ -188,7 +230,7 @@ class MissionDriver:
             if self.prev_t is not None:
                 # The gate's output of the previous period drove the last interval.
                 gyro_z = float(d.sensordata[self.gyro_adr + 2]) + self.gyro_bias
-                self.odometry.update(t - self.prev_t, self.gated_vx, gyro_z)
+                self.odometry.update(t - self.prev_t, self.gated_vx, gyro_z, self.gated_wz)
             else:
                 self.odometry.pose = pose  # starts where the robot stands
             seen = self.odometry.pose
@@ -207,9 +249,8 @@ class MissionDriver:
             self.sender.send(self.cmd[0], 0.0, self.cmd[1])
             self.gate.submit(t, *self.cmd)
         if self.odometry is not None:
-            self.gated_vx, _ = self.gate.output(t, self.period)
-        boxes = self.course.obstacles
-        self.track.add(t, pose, self.cmd, box_clearance(pose.x, pose.y, boxes))
+            self.gated_vx, self.gated_wz = self.gate.output(t, self.period)
+        self.track.add(t, pose, self.cmd, boxes_at(self.course.obstacles, t))
         if self.ended_at is None and (self.nav.status.done or self.nav.status.failed):
             self.ended_at = t
         return self.ended_at is not None and t - self.ended_at >= self.tail_s
@@ -258,6 +299,7 @@ def run_course_with_runtime(
         course,
         mode="runtime",
         pose_source="oracle" if odometry is None else "odometry",
+        **_bias_fields(odometry),
         connected_at_s=driver.connected_at,
         obstacle_contact_periods=driver.contacts,
         fell=sim.get("fell"),
@@ -275,3 +317,30 @@ def _free_udp_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.bind(("127.0.0.1", 0))
         return int(s.getsockname()[1])
+
+
+def verdict(r: dict[str, Any]) -> tuple[bool, list[str]]:
+    why = []
+    if not r["done"]:
+        why.append(f"not done: {r['failed']}")
+    # With moving boxes (WP6-08) only the robot's own approach counts; a box that
+    # runs into it while it stands or backs off is reported, not failed (a fall is).
+    moving = r.get("moving_obstacles", False)
+    clearance = r["min_clearance_at_fault_m"] if moving else r["min_clearance_m"]
+    if clearance is not None and clearance < MIN_CLEARANCE_M:
+        what = "clearance while approaching" if moving else "clearance"
+        why.append(f"{what} {clearance:.3f} m < {MIN_CLEARANCE_M}")
+    if r["pose_source"] == "odometry":
+        allowed = max(POSE_ERROR_FLOOR_M, POSE_ERROR_PER_M * r["path_m"])
+        if r["final_pose_error_m"] > allowed:
+            why.append(f"odometry off by {r['final_pose_error_m']:.3f} m > {allowed:.3f}")
+    if r["mode"] == "runtime":
+        if r["fell"]:
+            why.append("fell")
+        if r["bits_seen"]:
+            why.append(f"supervisor bits {r['bits_seen']:#x}")
+        if r["obstacle_contact_periods"] and not moving:
+            why.append(f"touched an obstacle in {r['obstacle_contact_periods']} periods")
+        if r["exit_code"] != 0:
+            why.append(f"runtime exit {r['exit_code']}")
+    return not why, why
