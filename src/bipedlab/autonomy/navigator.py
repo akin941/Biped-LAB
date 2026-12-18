@@ -55,6 +55,11 @@ class NavLimits:
     # sensor range): rad of extra cost per metre short. Without it a heading that is
     # free for clear_dist but then meets a wall ties with an open doorway.
     shortfall_cost: float = 1.0
+    # WP6-06: remember range hits (world frame, from the pose the navigator is given)
+    # for this many seconds, so a box that left a narrow sensor cone still blocks;
+    # 0 = off. Hits on a 2 cm grid, at most memory_points of them.
+    memory_s: float = 5.0
+    memory_points: int = 300
 
 
 @dataclass(frozen=True)
@@ -126,6 +131,7 @@ def choose_heading(
     fan: RangeFan,
     lim: NavLimits,
     side: float = 0.0,
+    remembered: tuple[np.ndarray, np.ndarray] | None = None,
 ) -> tuple[float | None, float]:
     """Follow-the-gap on robot-wide corridors (``side`` > 0 / < 0: the detour so far
     passes left / right of the goal bearing; a detour on the other side costs
@@ -134,6 +140,12 @@ def choose_heading(
     ahead when blocked)."""
     r = np.asarray(ranges, dtype=float)
     a = np.asarray(fan.angles, dtype=float)
+    # WP6-06: hits remembered from earlier scans (body-frame range, bearing) block
+    # corridors like current ones, but are not candidate headings.
+    rr, aa = r, a
+    if remembered is not None and len(remembered[0]):
+        rr = np.concatenate([r, remembered[0]])
+        aa = np.concatenate([a, remembered[1]])
     need = min(lim.clear_dist, goal_dist + lim.half_width)
     # The goal direction itself is a candidate; when it lies outside the fan the robot
     # turns towards it if the way out of the fan's edge is clear.
@@ -143,7 +155,7 @@ def choose_heading(
     best_free = 0.0
     best_cost = math.inf
     for h in candidates:
-        free = corridor_clearance(h, r, a, fan.max_range, lim.half_width)
+        free = corridor_clearance(h, rr, aa, fan.max_range, lim.half_width)
         if free < need:
             continue
         dev = wrap(h - goal_bearing)
@@ -153,7 +165,7 @@ def choose_heading(
         if cost < best_cost - 1e-9:
             best, best_free, best_cost = h, free, cost
     if best is None:
-        return None, corridor_clearance(0.0, r, a, fan.max_range, lim.half_width)
+        return None, corridor_clearance(0.0, rr, aa, fan.max_range, lim.half_width)
     if best in (lo, hi) and abs(goal_bearing) > abs(best):
         best = goal_bearing  # beyond the fan's edge: turn towards the goal itself
     return best, best_free
@@ -177,6 +189,7 @@ class Navigator:
         self._step_t0: float | None = None
         self.min_front = math.inf
         self._side = 0.0  # side of the current detour around an obstacle, for hysteresis
+        self._memory: dict[tuple[int, int], tuple[float, float, float]] = {}  # cell -> x, y, t
 
     def _advance(self, t: float, why: str) -> None:
         self.status.events.append(f"{t:.2f}s step {self.status.step} {why}")
@@ -185,6 +198,30 @@ class Navigator:
         self._side = 0.0
         if self.status.step >= len(self.mission):
             self.status.done = True
+
+    def _remember(
+        self, t: float, pose: Pose2D, ranges: Sequence[float]
+    ) -> tuple[np.ndarray, np.ndarray] | None:
+        """Store this scan's hits; return the older remembered ones in the body frame."""
+        lim = self.lim
+        if lim.memory_s <= 0:
+            return None
+        mem = self._memory
+        for k in [k for k, v in mem.items() if t - v[2] > lim.memory_s]:
+            del mem[k]
+        old = list(mem.values())
+        for r, a in zip(ranges, self.fan.angles, strict=True):
+            if r < self.fan.max_range - 1e-9:
+                x = pose.x + r * math.cos(pose.yaw + a)
+                y = pose.y + r * math.sin(pose.yaw + a)
+                mem[(round(x / 0.02), round(y / 0.02))] = (x, y, t)
+        while len(mem) > lim.memory_points:
+            del mem[min(mem, key=lambda k: mem[k][2])]
+        if not old:
+            return None
+        pts = np.array([(x, y) for x, y, _ in old])
+        dx, dy = pts[:, 0] - pose.x, pts[:, 1] - pose.y
+        return np.hypot(dx, dy), np.arctan2(dy, dx) - pose.yaw
 
     def update(self, t: float, pose: Pose2D, ranges: Sequence[float] | None) -> tuple[float, float]:
         """Velocity request (vx m/s, wz rad/s) for time ``t``; (0, 0) once done or failed."""
@@ -232,7 +269,10 @@ class Navigator:
         heading: float | None = bearing
         speed_scale = 1.0
         if ranges is not None:
-            heading, front = choose_heading(bearing, dist, ranges, self.fan, lim, self._side)
+            remembered = self._remember(t, pose, ranges)
+            heading, front = choose_heading(
+                bearing, dist, ranges, self.fan, lim, self._side, remembered
+            )
             self.min_front = min(self.min_front, front)
             if front < lim.slow_dist:
                 speed_scale = max(0.0, (front - lim.stop_dist) / (lim.slow_dist - lim.stop_dist))

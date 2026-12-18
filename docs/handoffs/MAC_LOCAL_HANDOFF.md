@@ -3187,5 +3187,25 @@ verdict: met. Failures are all small clearance misses (worst 15 mm under the bar
 
 ---
 
+## MAC-62 — MAC-61 again with obstacle memory (WP6-06)
+Status: `ready` · Deps: WP6-06 on the branch (navigator default `memory_s` = 5 s), MAC-54 policy, G = 1.11
+
+MAC-61's three tof3 failures were trunk-clearance misses (0.085–0.099 m) where a box slipped between the ToF cones.
+The navigator now remembers hits for 5 s. Same commands as MAC-61 (seeds 0–39, tof3 + odometry, then fan31 +
+oracle) into `runs/mac62/`; also run the three fixed courses once with tof3 + odometry to show nothing regressed:
+```bash
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A_WITHOUT_SEEDS --pose odometry \
+      --odom-vx-gain 1.11 --sensor tof3 --out runs/mac62/course_$c.json $R
+done
+```
+Report as MAC-61 (pass rate, every failed seed and why) and the fixed-course rows. Do not tune.
+
+**Acceptance (WP6-06):** tof3 + odometry ≥ 95 % of the 40 random courses (MAC-61: 92.5 %), fan31 + oracle
+≥ 95 %, the three fixed courses pass, no fall / supervisor bit / box contact anywhere. Summary JSON under
+`docs/experiments/mac62/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

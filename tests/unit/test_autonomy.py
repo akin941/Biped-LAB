@@ -322,3 +322,22 @@ def test_random_courses_pass_on_the_kinematic_stand_in_most_of_the_time():
         )  # fmt: skip
         passed += runner.verdict(r)[0]
     assert passed >= 27  # 97 / 100 over seeds 0-99 (cloud, 2026-12-18)
+
+
+def test_remembered_hits_keep_blocking_after_they_leave_the_cones():
+    """WP6-06: a box seen once still blocks the corridor while out of sensor view."""
+    fan = nv.RangeFan.tof()
+    seen = np.full(len(fan.angles), fan.max_range)
+    seen[list(fan.cones[1])] = 0.35  # box straight ahead
+    blind = np.full(len(fan.angles), fan.max_range)  # e.g. it slipped between cones
+    pose = nv.Pose2D(0, 0, 0)
+    out = {}
+    for mem in (0.0, 5.0):
+        nav = nv.Navigator([ms.GoTo(2.0, 0.0)], nv.NavLimits(memory_s=mem), fan)
+        nav.update(0.0, pose, seen)
+        out[mem] = nav.update(0.1, pose, blind)
+    assert out[0.0] == pytest.approx((nav.lim.vx_max, 0.0))  # forgot it: straight on
+    assert out[5.0][0] < nav.lim.vx_max and out[5.0][1] != 0.0  # still steers around
+    nav = nv.Navigator([ms.GoTo(2.0, 0.0)], nv.NavLimits(memory_s=5.0), fan)
+    nav.update(0.0, pose, seen)
+    assert nav.update(6.0, pose, blind) == pytest.approx((nav.lim.vx_max, 0.0))  # expired
