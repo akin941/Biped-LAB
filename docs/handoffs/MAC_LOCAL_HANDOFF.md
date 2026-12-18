@@ -3012,7 +3012,7 @@ verdict: met. Every course passes with the MAC-54 policy through the runtime, tr
 ---
 
 ## MAC-58 — the MAC-57 courses without the oracle: dead-reckoning pose (WP6-02)
-Status: `ready` · Deps: MAC-57 (same branch / policy), WP6-02 (`--pose odometry`)
+Status: `done` · Deps: MAC-57 (same branch / policy), WP6-02 (`--pose odometry`)
 
 MAC-57 gave the navigator the simulator's true pose. The real robot only has its IMU and what it sent, so here
 the navigator sees dead reckoning: the gate's forward speed (mirrored in Python) × a tracking gain, along the
@@ -3039,6 +3039,24 @@ contacts, falls; and the gain G used and how it was found. Do not tune the navig
 ≤ max(0.15 m, 10 % of the path)). If it fails only on pose error, report the error growth per metre: that is the
 input for choosing a hardware odometry aid (foot contact / step counting, optical flow, markers). Summary JSON
 under `docs/experiments/mac58/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 25e79a7 on claude/project-thread-8tmecl): MET
+```
+policy: runs/mac54/policy.bpml sha256 4a32b010...3dd3b98; same model / limits as MAC-57; navigator untouched
+gain G = 1.11, measured once before any odometry run: oracle square (path 4.924 m, same trajectory as MAC-57),
+  trunk displacement per period projected on its heading summed = 3.912 m over the gate mirror's vx output
+  integrated = 3.511 m -> 1.114 (periods with gated vx > 0.05 m/s only: 1.074). One gain for all courses.
+--pose odometry --odom-vx-gain 1.11 (gyro bias 0.005 rad/s):
+square:   passed; 6/6; 29.88 s; path 4.75 m; final pose error 0.039 m (allowed 0.475); max 0.101 m;
+  heading error 7.7 deg; contacts 0; no fall; bits 0; deadline misses 0
+obstacle: passed; 2/2; 15.86 s; path 2.76 m; final 0.052 m (allowed 0.276); max 0.096 m; heading 3.2 deg;
+  min clearance 0.128 m; contacts 0; no fall; bits 0; deadline misses 0
+doorway:  passed; 3/3; 18.08 s; path 2.82 m; final 0.136 m (allowed 0.281); max 0.141 m; heading 4.9 deg;
+  min clearance 0.143 m; contacts 0; no fall; bits 0; deadline misses 0
+error per metre walked: 0.008 / 0.019 / 0.048 m/m; worst on the doorway, where the 180 deg turn in place adds
+  heading error (4.9 deg) and sideways creep that gated vx cannot see
+verdict: met. All three courses pass on dead reckoning alone, final error <= 0.14 m. No hardware.
+```
 
 ---
 
