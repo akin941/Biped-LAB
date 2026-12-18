@@ -3104,7 +3104,7 @@ verdict: not met. Needs (cloud): colliding obstacle geoms (and rerun MAC-57/58/5
 ---
 
 ## MAC-60 — re-run MAC-57, MAC-58 and MAC-59 with colliding obstacles and the hysteresis fix (WP6-04)
-Status: `ready` · Deps: WP6-04 on the branch, MAC-54 policy, G = 1.11 (MAC-58)
+Status: `done` · Deps: WP6-04 on the branch, MAC-54 policy, G = 1.11 (MAC-58)
 
 MAC-59 found the boxes never collided and the navigator dithered between ToF cones. Both are fixed (WP6-04); the
 doorway course's walls are also longer now. Same commands as before, all three courses each:
@@ -3126,6 +3126,25 @@ Report per run as MAC-58 (passed, pose errors, clearance, obstacle_contact_perio
 
 **Acceptance (WP6-01…04):** all nine runs `passed` (now with real contacts counted) and the realtime run with
 ≤ 10 deadline misses. Summary JSON under `docs/experiments/mac60/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 2a5c6c7 on claude/project-thread-8tmecl): MET
+```
+pytest tests/unit/test_autonomy.py -k collide: 1 passed. MAC-54 policy, same model / limits; G = 1.11; no tuning.
+run                  passed  time    path   final/max pose err  heading  min clear  contacts  fall  bits  dl miss
+oracle   square      yes     30.98   4.92   -                   -        n/a        0         no    0     0
+oracle   obstacle    yes     15.66   2.78   -                   -        0.135      0         no    0     0
+oracle   doorway     yes     17.88   2.82   -                   -        0.150      0         no    0     0
+odom     square      yes     29.88   4.75   0.039 / 0.101       7.7      n/a        0         no    0     0
+odom     obstacle    yes     15.26   2.69   0.058 / 0.110       3.9      0.135      0         no    0     0
+odom     doorway     yes     17.48   2.74   0.110 / 0.112       4.3      0.150      0         no    0     0
+tof3     square      yes     29.88   4.75   0.039 / 0.101       7.7      n/a        0         no    0     0
+tof3     obstacle    yes     16.56   2.79   0.076 / 0.112       5.9      0.143      0         no    0     0
+tof3     doorway     yes     21.98   3.09   0.057 / 0.087       4.7      0.105      0         no    0     0
+tof3 doorway --realtime: yes; same trajectory and numbers; deadline misses 2 (limit 10); worst period 97.0 ms
+  with the Mac's 1-min load average 26-30 (other workloads)
+contacts are now real (boxes collide); no run touched a box. tof3 doorway: no dithering, 22 s (MAC-59: 52 s).
+verdict: met. WP6-01..04 accepted in simulation; pose from dead reckoning, ranges from three ToF cones. No hardware.
+```
 
 ---
 
