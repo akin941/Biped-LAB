@@ -1,0 +1,162 @@
+{
+  "task": "MAC-67",
+  "work_package": "WP6-12",
+  "env_label": "mac-m5",
+  "date": "2026-12-18",
+  "revision": "da08d54",
+  "branch": "claude/project-thread-8tmecl",
+  "policy": {
+    "run": "mac54",
+    "file": "policy.bpml",
+    "sha256": "4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98"
+  },
+  "model": "biped_ds3218b_heavy",
+  "torque_limit": 1.96,
+  "motor_no_load_speed": 7.0,
+  "joint_feedback": "commanded",
+  "sensor": "tof3",
+  "pose": "odometry",
+  "odom_vx_gain": 1.11,
+  "cmd1_tr_obstacle_course": {
+    "planned": {
+      "text": "2 metre ileri git, sola dön, 1 metre ileri, 3 saniye bekle, eve dön",
+      "mission": [
+        {
+          "go_to": {
+            "x": 2.0,
+            "y": 0.0
+          }
+        },
+        {
+          "turn_to": {
+            "heading_deg": 90.0
+          }
+        },
+        {
+          "go_to": {
+            "x": 2.0,
+            "y": 1.0
+          }
+        },
+        {
+          "stop": {
+            "seconds": 3.0
+          }
+        },
+        {
+          "go_to": {
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "stop": {}
+        }
+      ]
+    },
+    "passed": true,
+    "reasons": [],
+    "steps_completed": 6,
+    "steps_total": 6,
+    "path_m": 6.301,
+    "final_pose_error_m": 0.3968,
+    "max_pose_error_m": 0.4011,
+    "final_heading_error_deg": 12.63,
+    "obstacle_contact_periods": 0,
+    "fell": false,
+    "bits_seen": 0,
+    "gyro_bias_updates": 0,
+    "gyro_bias_est": 0.0,
+    "events": [
+      "11.26s step 0 goal reached",
+      "12.96s step 1 heading reached",
+      "18.06s step 2 goal reached",
+      "21.16s step 3 stop done",
+      "34.26s step 4 goal reached",
+      "34.26s step 5 stop done"
+    ],
+    "end_pose": {
+      "x": 0.14,
+      "y": 0.4328,
+      "yaw_deg": -176.3606
+    },
+    "est_end_pose": {
+      "x": 0.0827,
+      "y": 0.0401,
+      "yaw_deg": -163.7277
+    },
+    "time_s": 36.76,
+    "min_clearance_m": 0.154,
+    "min_clearance_at_fault_m": 0.155,
+    "allowed_final_error_m": 0.63,
+    "deadline_misses": 0
+  },
+  "cmd2_en_no_boxes": {
+    "planned": {
+      "text": "go forward 1.5 m then turn right 45 degrees and go to 2, 1",
+      "mission": [
+        {
+          "go_to": {
+            "x": 1.5,
+            "y": 0.0
+          }
+        },
+        {
+          "turn_to": {
+            "heading_deg": -45.0
+          }
+        },
+        {
+          "go_to": {
+            "x": 2.0,
+            "y": 1.0
+          }
+        },
+        {
+          "stop": {}
+        }
+      ]
+    },
+    "passed": true,
+    "reasons": [],
+    "steps_completed": 4,
+    "steps_total": 4,
+    "path_m": 3.052,
+    "final_pose_error_m": 0.1121,
+    "max_pose_error_m": 0.1437,
+    "final_heading_error_deg": 6.33,
+    "obstacle_contact_periods": 0,
+    "fell": false,
+    "bits_seen": 0,
+    "gyro_bias_updates": 0,
+    "gyro_bias_est": 0.0,
+    "events": [
+      "7.16s step 0 goal reached",
+      "8.26s step 1 heading reached",
+      "15.76s step 2 goal reached",
+      "15.76s step 3 stop done"
+    ],
+    "end_pose": {
+      "x": 1.9876,
+      "y": 0.8057,
+      "yaw_deg": 49.7476
+    },
+    "est_end_pose": {
+      "x": 1.9612,
+      "y": 0.9146,
+      "yaw_deg": 56.08
+    },
+    "time_s": 18.28,
+    "min_clearance_m": null,
+    "min_clearance_at_fault_m": null,
+    "allowed_final_error_m": 0.305,
+    "deadline_misses": 0
+  },
+  "cmd3_refused": {
+    "text": "geri git 1 metre",
+    "exit_code": 2,
+    "stderr": "refused: 'geri git 1 metre': walking backwards is not supported",
+    "ran": false
+  },
+  "acceptance_met": true
+}

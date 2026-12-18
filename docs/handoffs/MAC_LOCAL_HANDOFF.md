@@ -3397,7 +3397,7 @@ verdict: every pass-rate line, the fixed courses and "0 falls" are met; read str
 ---
 
 ## MAC-67 — a spoken-style command with the walking policy (WP6-12)
-Status: `pending` · Deps: WP6-12 on the branch, MAC-54 policy, G = 1.11
+Status: `done` · Deps: WP6-12 on the branch, MAC-54 policy, G = 1.11
 
 Same setup as MAC-66 (tof3 + odometry G 1.11), into `runs/mac67/`:
 1. `scripts/say_mission.py "2 metre ileri git, sola dön, 1 metre ileri, 3 saniye bekle, eve dön" --course simulation/courses/obstacle.json`
@@ -3406,6 +3406,23 @@ Same setup as MAC-66 (tof3 + odometry G 1.11), into `runs/mac67/`:
 
 **Acceptance (WP6-12):** 1 and 2 pass as in `run_mission.py` (0 falls / bits, clearance, odometry bar); 3 refused.
 Report planned JSON, time, path, final pose / heading error. Summary JSON under `docs/experiments/mac67/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision da08d54 on claude/project-thread-8tmecl): MET
+```
+MAC-54 policy through the runtime, tof3 + odometry G 1.11, navigator untouched
+1 "2 metre ileri git, sola dön, 1 metre ileri, 3 saniye bekle, eve dön" on obstacle.json
+  planned: go_to (2, 0); turn_to 90; go_to (2, 1); stop 3 s; go_to (0, 0); stop
+  passed; 6/6 steps; 36.76 s; path 6.30 m; final pose error 0.397 m (allowed 0.630), max 0.401 m;
+  heading error 12.6 deg; min clearance 0.154 m (at fault 0.155); contacts 0; no fall; bits 0;
+  deadline misses 0; gyro bias updates 0. True end (0.14, 0.43): "home" is reached by dead reckoning,
+  0.45 m from the true start
+2 "go forward 1.5 m then turn right 45 degrees and go to 2, 1" (no boxes)
+  planned: go_to (1.5, 0); turn_to -45; go_to (2, 1); stop
+  passed; 4/4 steps; 18.28 s; path 3.05 m; final pose error 0.112 m (allowed 0.305), max 0.144 m;
+  heading error 6.3 deg; contacts 0; no fall; bits 0; deadline misses 0; gyro bias updates 0
+3 "geri git 1 metre": refused, exit 2, nothing ran ("walking backwards is not supported")
+verdict: met. No hardware.
+```
 
 ---
 
