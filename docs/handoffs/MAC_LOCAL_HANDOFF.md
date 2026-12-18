@@ -3427,7 +3427,7 @@ verdict: met. No hardware.
 ---
 
 ## MAC-68 — stand still at waypoint stops (WP6-13)
-Status: `pending` · Deps: WP6-13 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+Status: `done (mac-m5, 2026-12-18): NOT met (tours and bias all met; crossing fails 0.096 m and doorway walks round the wall, 6.96 m — the hold engages in the pre-mission settle)` · Deps: WP6-13 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
 
 Runtime flag `--hold-still AFTER:BLEND` blends the policy's targets to the stand pose after AFTER s of zero
 command and back when walking resumes. Same setup as MAC-66 (tof3 + odometry G 1.11), runtime args plus
@@ -3443,6 +3443,36 @@ command and back when walking resumes. Same setup as MAC-66 (tof3 + odometry G 1
 ≥ 1 in at least 18 of the 20 tour-3 runs with estimates within 0.003 rad/s of the 0.005 set; tour 3 ≥ 18 / 20 with mean
 heading error below MAC-66's 17.0°; tour 5 ≥ 8 / 10; static 40 / 40, movers 1 ≥ 34 / 40, fixed courses pass. Summary
 JSON under `docs/experiments/mac68/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision a1d7c3c on claude/project-thread-8tmecl): NOT met
+```
+MAC-54 policy, runtime --hold-still 0.5:0.5, tof3 + odometry G 1.11, gyro bias set 0.005; navigator untouched
+1 transitions ("1 metre ileri, 4 saniye bekle, 1 metre ileri, 4 saniye bekle, eve dön"): passed; 33.26 s;
+  pose error 0.070 m; heading 1.4 deg; no fall; bits 0; slew-limit events 0; max tilt 3.1 deg; trunk height
+  0.259-0.265 m throughout; per stop (4 s): tilt <= 2.5 deg standing, <= 2.9 deg in 1.5 s after restart;
+  true gyro once settled -0.0002 / -0.0005 rad/s, spread 0.018 / 0.003 rad/s; 2 bias updates, est 0.00493
+2 tour 3 (pause 4) hold:  20/20 (need 18); pos err 0.148 / 0.294 m; heading 4.0 / 9.0 deg (MAC-66 17.0);
+                          bias updated in 20/20 runs, est 0.00483-0.00495 (all within 0.003 of 0.005)
+  tour 5 (pause 4) hold:  10/10 (need 8); pos err 0.131 / 0.319 m; heading 5.8 / 11.1 deg; 10/10 updated,
+                          est 0.00486-0.00495
+3 tour 3 without hold:    17/20; pos err 0.378 / 0.652 m; heading 17.3 / 37.1 deg; 0 bias updates;
+                          failed 4 7 (timeout step 4), 11 (timeout step 6)
+4 regression with hold:   static 40/40 (heading 4.8 / 8.0 deg); movers 1 35/40 (need 34): 7 30 clearance
+                          while approaching 0.060 / 0.059 m, 12 0.078 m (17 contacts), 21 37 0.054 / 0.060 m +
+                          odometry 1.06 / 1.08 m (360 / 218 contacts)
+  fixed: square passed (heading 10.2 deg); obstacle passed; doorway passed BUT 37.46 s / 6.96 m round the
+         wall's end (WP6-07 bar < 3 m); crossing FAILED: clearance while approaching 0.096 m < 0.1 (0 contacts)
+all runs: 0 falls, 0 fault bits, 0 slew-limit (0x400) events, 0 deadline misses
+CAUSE (diagnosed, not tuned): 0.5 s hold delay < the 1 s settle before the mission, so the robot blends to the
+  stand pose at t 0.5-1.0 s and starts walking out of that blend. On doorway it then turns right at x 0.2
+  instead of left into the gap and the detour hysteresis keeps it going round; crossing passes the box 4 mm
+  closer. Diagnostic --hold-still 1.5:0.5 (no hold at the start): doorway 2.83 m / 18.68 s, crossing 0.110 m,
+  square 7.97 deg = MAC-63. The doorway side choice is sensitive to the start state, which the kinematic
+  regression test does not catch.
+verdict: not met (crossing; doorway regression). Everything WP6-13 is for works: clean stand / restart, bias
+  re-measured to 0.0002 rad/s in every tour, tour heading error 17 -> 4 deg. Needs (cloud): no hold during
+  the pre-mission settle (or hold only after a mission step has started), then rerun. No hardware.
+```
 
 ---
 
