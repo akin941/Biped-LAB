@@ -2963,7 +2963,7 @@ verdict: not met. The gentler mix (ramp 600 it, 70 % flat, 1500 it) again fixes 
 ---
 
 ## MAC-57 — the MAC-54 policy runs the WP6-01 navigation courses through the runtime (WP6-01)
-Status: `ready` · Deps: WP6-01 on main (`scripts/run_mission.py`, `simulation/courses/`), MAC-54 (`runs/mac54/policy.bpml`)
+Status: `done` · Deps: WP6-01 on main (`scripts/run_mission.py`, `simulation/courses/`), MAC-54 (`runs/mac54/policy.bpml`)
 
 First Phase 6 step in simulation: a bounded mission (go_to / turn_to / walk / stop, `bipedlab.autonomy.mission`)
 is turned into velocity requests by the navigator (follow-the-gap on a 31-beam range fan, 10 Hz), sent over the
@@ -2990,6 +2990,24 @@ the JSON; do not tune the navigator on the Mac.
 **Acceptance (WP6-01):** every course `passed` (all steps done, no fall, no supervisor bit, no obstacle contact,
 trunk ≥ 0.10 m from every box); the realtime doorway run also passes with ≤ 10 deadline misses. Summary JSON under
 `docs/experiments/mac57/` (no ONNX, no runs/). No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 24977d5 on claude/project-thread-8tmecl): MET
+```
+policy: runs/mac54/policy.bpml sha256 4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98;
+  biped_ds3218b_heavy, torque limit 1.96, no-load speed 7.0, --joint-feedback commanded; navigator untouched
+square   (lockstep): passed; 6/6 steps; 30.98 s; path 4.92 m; min clearance n/a (no boxes); contacts 0; no fall;
+  max tilt 3.0 deg; bits 0; 310 commands accepted; deadline misses 0; compute mean 88 us / max 3.8 ms
+obstacle (lockstep): passed; 2/2 steps; 16.16 s; path 2.84 m; min clearance 0.121 m; contacts 0; no fall;
+  max tilt 2.6 deg; bits 0; 161 commands accepted; deadline misses 0
+doorway  (lockstep): passed; 3/3 steps; 17.88 s; path 2.83 m; min clearance 0.142 m; contacts 0; no fall;
+  max tilt 2.6 deg; bits 0; 179 commands accepted; deadline misses 0
+doorway  (--realtime): passed; same trajectory and numbers as lockstep (17.88 s, 0.142 m, 0 contacts, no fall,
+  bits 0); deadline misses 0 (limit 10); compute mean 152 us / max 4.5 ms; worst period 30.3 ms with the Mac's
+  1-min load average at 49-52 (other workloads running), still no miss counted
+gate/supervisor: no clamps, slew-limit, derate or latch events in any run; gate_rejected 0
+verdict: met. Every course passes with the MAC-54 policy through the runtime, trunk >= 0.12 m from every box,
+  and the realtime doorway run has 0 deadline misses. Pose is still the sim's oracle. No hardware.
+```
 
 ---
 
