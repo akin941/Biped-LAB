@@ -3477,7 +3477,7 @@ verdict: not met (crossing; doorway regression). Everything WP6-13 is for works:
 ---
 
 ## MAC-69 — MAC-68 again with no hold before the first walk (WP6-13 fix)
-Status: `pending` · Deps: WP6-13 fix on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+Status: `done` · Deps: WP6-13 fix on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
 
 MAC-68: `--hold-still 0.5:0.5` also held during the pre-mission settle, which changed the doorway's first turn and
 crossing's clearance. HoldStill now never holds before the first non-zero command. Same setup as MAC-68 with
@@ -3487,6 +3487,22 @@ static `--seeds 0:40`.
 **Acceptance:** fixed courses pass with doorway path < 3 m and crossing clearance ≥ 0.10 m (as MAC-63); tour 3
 ≥ 18 / 20 with bias updates in ≥ 18 runs; static 40 / 40; 0 falls, 0 fault bits. Summary JSON under
 `docs/experiments/mac69/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 6ca16cb on claude/project-thread-8tmecl): MET
+```
+MAC-54 policy, runtime --hold-still 0.5:0.5 (rebuilt), tof3 + odometry G 1.11, gyro bias set 0.005; no tuning
+fixed courses (all: contacts 0, no fall, bits 0, slew events 0, deadline misses 0):
+  square:   passed; 29.88 s; path 4.65 m; pose error 0.047 m; heading 7.8 deg
+  obstacle: passed; 15.46 s; path 2.64 m; 0.087 m; heading 4.8 deg; min clearance 0.171 m
+  doorway:  passed; 18.68 s; path 2.77 m (< 3 m, through the gap; MAC-68 6.96 m); 0.137 m; heading 6.1 deg
+  crossing: passed; 16.16 s; path 2.78 m; 0.125 m; clearance while approaching 0.110 m (MAC-68 0.096)
+tour 3 (pause 4) hold: 19/20 (need 18); pos err 0.126 / 0.286 m; heading 3.6 / 7.9 deg; bias updated in
+  20/20 runs, est 0.00482-0.00495; failed: seed 17 clearance 0.094 m (0 contacts, no fall)
+static 0:40 hold: 40/40; pos err 0.127 / 0.326 m; heading 4.7 / 9.4 deg
+0 falls, 0 fault bits, 0 contacts anywhere
+verdict: met. The hold no longer touches the pre-mission settle; fixed courses are back to MAC-63 and the
+  stops still re-measure the bias. No hardware.
+```
 
 ---
 
