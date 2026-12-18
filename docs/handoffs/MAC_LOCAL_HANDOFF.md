@@ -3149,7 +3149,7 @@ verdict: met. WP6-01..04 accepted in simulation; pose from dead reckoning, range
 ---
 
 ## MAC-61 — navigation success rate on 40 random courses with the walking policy (WP6-05)
-Status: `ready` · Deps: WP6-05 on main, MAC-54 policy, G = 1.11 (MAC-58)
+Status: `done` · Deps: WP6-05 on main, MAC-54 policy, G = 1.11 (MAC-58)
 
 The three fixed courses pass (MAC-60); this measures how often navigation works on courses nobody tuned for.
 Seeds 0–39 (each a goal 2–3 m ahead and 2–5 random boxes), the robot's own sensors and pose:
@@ -3168,6 +3168,22 @@ clearance? pose error?). Compare with the cloud kinematic numbers in `docs/exper
 **Acceptance (WP6-05):** tof3 + odometry passes ≥ 90 % of the 40 courses with no fall and no supervisor bit in
 any run; fan31 + oracle ≥ 95 %. Failures are listed, not hidden. Summary JSON under `docs/experiments/mac61/`.
 No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 7434711 on claude/project-thread-8tmecl): MET
+```
+MAC-54 policy through the runtime, seeds 0-39, navigator untouched (each benchmark ~21 s wall, lockstep)
+tof3 + odometry (G 1.11): 37/40 = 92.5 % (>= 90 %); falls 0, supervisor bits 0, box contacts 0 in all 40;
+  mean 18.3 s, max 47.6 s (seed 31, passed); worst final pose error 0.287 m (passed, within 10 % of path)
+  failed (all on the 0.10 m trunk clearance bar, no contact, no fall, no timeout):
+    seed 8:  clearance 0.085 m (22.1 s, pose error 0.113 m)
+    seed 15: clearance 0.099 m (21.7 s, pose error 0.170 m)
+    seed 39: clearance 0.095 m (25.7 s, pose error 0.171 m)
+fan31 + oracle (upper bound): 39/40 = 97.5 % (>= 95 %); falls 0, bits 0, contacts 0; mean 16.6 s
+  failed: seed 39: clearance 0.0999 m (28.3 s) - 0.1 mm under the bar
+cloud kinematic, same seeds 0-39: tof3 + odometry 39/40 (seed 39 timeout), fan31 + oracle 40/40. Walking
+  loses seeds 8 and 15 to clearance (pose error + gait sway near a box); seed 39 is the hard course in both.
+verdict: met. Failures are all small clearance misses (worst 15 mm under the bar). No hardware.
+```
 
 ---
 
