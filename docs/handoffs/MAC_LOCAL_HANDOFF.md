@@ -3396,5 +3396,18 @@ verdict: every pass-rate line, the fixed courses and "0 falls" are met; read str
 
 ---
 
+## MAC-67 — a spoken-style command with the walking policy (WP6-12)
+Status: `pending` · Deps: WP6-12 on the branch, MAC-54 policy, G = 1.11
+
+Same setup as MAC-66 (tof3 + odometry G 1.11), into `runs/mac67/`:
+1. `scripts/say_mission.py "2 metre ileri git, sola dön, 1 metre ileri, 3 saniye bekle, eve dön" --course simulation/courses/obstacle.json`
+2. `scripts/say_mission.py "go forward 1.5 m then turn right 45 degrees and go to 2, 1"` (no boxes).
+3. `scripts/say_mission.py "geri git 1 metre"` must be refused (exit 2, nothing runs).
+
+**Acceptance (WP6-12):** 1 and 2 pass as in `run_mission.py` (0 falls / bits, clearance, odometry bar); 3 refused.
+Report planned JSON, time, path, final pose / heading error. Summary JSON under `docs/experiments/mac67/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

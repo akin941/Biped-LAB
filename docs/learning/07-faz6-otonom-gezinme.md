@@ -88,3 +88,13 @@ konum tahmini bozuldu. Düzeltme (WP6-10): jiroskop her zaman hesaba katılıyor
 yalnızca jiroskop gerçekten sakin olduğunda yeniden ölçülüyor. Robot durduğunda adım
 atmayı sürdürdüğü sürece eski (WP6-02) hesap kullanılıyor. Bulut modeli de artık durduktan
 sonra sallanıyor; böylece bu tür hatalar Mac'e gitmeden görülebiliyor.
+
+## Yazıyla komut vermek (WP6-12)
+
+Robota artık düz cümleyle görev verilebiliyor: "2 metre ileri git, sola dön, 1 metre
+ileri, 3 saniye bekle, eve dön" (İngilizce de olur). Cümle, güvenlik sınırları olan görev
+formatına çevriliyor. Anlaşılmayan tek bir parça varsa ("dans et" gibi) ya da sınır aşılıyorsa
+(5 m'den uzun tek hamle, geri geri yürüme) komutun tamamı reddediliyor ve robot hiç
+kıpırdamıyor. İleride sesli komut ya da bir yapay zekâ asistanı da sadece bu cümleyi
+üretecek; motorlara asla doğrudan erişmeyecek. Deneme:
+`uv run python scripts/say_mission.py "2 metre ileri git, eve dön" --kinematic`.
