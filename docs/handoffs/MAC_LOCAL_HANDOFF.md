@@ -3258,5 +3258,24 @@ verdict: met. Memory keeps the random-course gains of MAC-62 and the doorway is 
 
 ---
 
+## MAC-64 — moving obstacles with the walking policy (WP6-08)
+Status: `pending` · Deps: WP6-08 on the branch, MAC-54 policy, G = 1.11
+
+Course boxes can now move (mocap bodies that push the robot). Using the MAC-63 setup (MAC-54 policy,
+`--torque-limit 1.96 --motor-no-load-speed 7.0 --joint-feedback commanded`, model `biped_ds3218b_heavy`,
+tof3 + odometry G 1.11 unless noted), into `runs/mac64/`:
+1. `scripts/run_mission.py simulation/courses/crossing.json` with tof3 + odometry, lockstep, then once `--realtime`.
+2. `scripts/nav_benchmark.py --seeds 0:40 --movers 1` and `--movers 2`, tof3 + odometry.
+3. Regression for the new odometry zero-velocity update: `--seeds 0:40 --movers 0` tof3 + odometry, and the three
+   static fixed courses (square / obstacle / doorway) tof3 + odometry.
+
+**Acceptance (WP6-08):** crossing passes (lockstep and realtime, 0 deadline misses or report them); movers 1 ≥ 34 / 40
+(85 %), movers 2 ≥ 30 / 40 (75 %) (cloud kinematic: 92 % / 83 %); static seeds ≥ 39 / 40 and the three fixed courses
+pass as in MAC-63; 0 falls and 0 bits everywhere. Moving-course verdicts use clearance while approaching and ignore
+contacts (see WP6-08); report every failed seed with its reasons and the number of contacts anyway. Summary JSON under
+`docs/experiments/mac64/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

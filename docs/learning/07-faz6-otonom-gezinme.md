@@ -59,3 +59,15 @@ farklı engellerle (2–5 kutu, hedef 2–3 m ileride) yüzlerce parkur üretip 
 oranını ölçüyor. Bulutta kinematik testte 3 ToF sensörle 100 parkurdan 97'si geçti;
 kalanlar sensörlerin arasındaki boşluklardan kenara fazla yaklaşma ve kutu
 kümelerinde takılma. Yürüyen politikayla ölçüm: MAC-61.
+
+## Hareket eden engeller (WP6-08)
+
+Gerçek bir odada insanlar ve eşyalar yer değiştirir. Parkurdaki kutular artık iki
+nokta arasında gidip gelebiliyor (en fazla 0,5 m/s) ve robota çarpınca onu
+itebiliyor. Gezinme kodu değişmedi: engel hafızası, bir sensör kutunun artık orada
+olmadığını görünce eski noktaları siliyor. Ölçüt şöyle: robot kutuya doğru
+giderken 10 cm'den fazla yaklaşırsa hata; robot dururken kutu ona çarparsa bu
+gezinmenin hatası sayılmaz (ama düşerse yine başarısız). Bulutta kinematik testte
+1 hareketli kutuyla 100 parkurdan 92'si, 2 kutuyla 83'ü geçti (3 ToF sensör). Bu bir
+başlangıç çizgisi: gezinme kodu kutunun nereye gideceğini henüz tahmin etmiyor.
+Yürüyen politikayla ölçüm: MAC-64.

@@ -19,6 +19,12 @@ ROOT = Path(__file__).resolve().parents[2]
 COURSES = sorted((ROOT / "simulation/courses").glob("*.json"))
 
 
+def _clearance_ok(r: dict) -> bool:
+    """Static courses: plain clearance; moving obstacles: clearance while approaching."""
+    key = "min_clearance_at_fault_m" if r["moving_obstacles"] else "min_clearance_m"
+    return r[key] is None or r[key] >= 0.10
+
+
 def test_parse_valid_mission():
     steps = ms.parse_mission_json(
         '[{"go_to": {"x": 1, "y": -0.5}}, {"turn_to": {"heading_deg": 90}},'
@@ -149,7 +155,7 @@ def test_courses_finish_on_the_kinematic_stand_in(course, bias):
     c = world.load_course(course)
     r = runner.run_course_kinematic(c, robot=world.KinematicRobot(pose=c.start, wz_bias=bias))
     assert r["done"], r
-    assert r["min_clearance_m"] is None or r["min_clearance_m"] >= 0.10
+    assert _clearance_ok(r), r
     end = r["end_pose"]
     last_goal = [s for s in c.mission if isinstance(s, ms.GoTo)][-1]
     assert math.hypot(end["x"] - last_goal.x, end["y"] - last_goal.y) <= last_goal.tolerance + 0.05
@@ -231,7 +237,7 @@ def test_courses_finish_on_odometry_with_gyro_bias(course):
     )  # fmt: skip
     assert r["done"] and r["pose_source"] == "odometry"
     assert r["final_pose_error_m"] <= max(0.15, 0.1 * r["path_m"])
-    assert r["min_clearance_m"] is None or r["min_clearance_m"] >= 0.10
+    assert _clearance_ok(r), r
 
 
 def test_tof_cones_report_the_nearest_return():
@@ -252,7 +258,7 @@ def test_courses_finish_with_three_tof_sensors_and_odometry(course, bias):
         odometry=DeadReckoning(vx_gain=0.9), gyro_bias=0.005,
     )  # fmt: skip
     assert r["done"], r
-    assert r["min_clearance_m"] is None or r["min_clearance_m"] >= 0.10
+    assert _clearance_ok(r), r
     assert r["final_pose_error_m"] <= max(0.15, 0.1 * r["path_m"])
 
 
@@ -374,3 +380,63 @@ def test_memory_forgets_points_a_reading_sees_through():
     assert nav._memory
     nav._remember(0.1, pose, np.full(len(fan.angles), fan.max_range))  # now clear
     assert not nav._memory
+
+
+def test_moving_box_goes_back_and_forth():
+    b = world.Box(1.0, -1.0, 0.1, 0.1, 0.3, to_x=1.0, to_y=1.0, speed=0.5)
+    assert b.at(0.0).y == pytest.approx(-1.0)
+    assert b.at(2.0).y == pytest.approx(0.0)
+    assert b.at(4.0).y == pytest.approx(1.0)
+    assert b.at(6.0).y == pytest.approx(0.0)  # on its way back
+    assert world.Box(0, 0, 0.1, 0.1).at(5.0) == world.Box(0, 0, 0.1, 0.1)
+    with pytest.raises(ms.MissionError):
+        world.parse_course(
+            {
+                "mission": [{"stop": {}}],
+                "obstacles": [{"x": 0, "y": 0, "hx": 1, "hy": 1, "speed": 1}],
+            }
+        )
+
+
+def test_moving_obstacle_is_a_colliding_mocap_body_that_follows_its_path():
+    c = world.load_course(ROOT / "simulation/courses/crossing.json")
+    m = world.add_obstacles(bve.DS3218B_HEAVY_SCENE, c.obstacles)
+    d = mujoco.MjData(m)
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    world.set_moving_obstacles(m, d, c.obstacles, 10.0)
+    mujoco.mj_forward(m, d)
+    g = m.geom(f"{world.OBSTACLE_PREFIX}0")
+    want = c.obstacles[0].at(10.0)
+    np.testing.assert_allclose(d.geom_xpos[g.id][:2], [want.x, want.y], atol=1e-9)
+    assert m.geom_contype[g.id] == 3 and m.geom_conaffinity[g.id] == 3
+    # The range sensor sees it where it is now.
+    bot = world.KinematicRobot(pose=world.pose_from_data(m, d))
+    fan = nv.RangeFan.default()
+    np.testing.assert_allclose(
+        world.MjRangeSensor(m, fan).read(d),
+        bot.ranges(fan, world.boxes_at(c.obstacles, 10.0)),
+        atol=2e-3,
+    )
+
+
+def test_at_fault_clearance_ignores_a_box_running_into_a_standing_robot():
+    track = runner.Track()
+    box = world.Box(0.0, 0.5, 0.1, 0.1, 0.3, to_x=0.0, to_y=-0.5, speed=0.2)
+    for k in range(40):  # robot stands at the origin, the box passes over it
+        track.add(0.1 * k, nv.Pose2D(0, 0, 0), (0.0, 0.0), world.boxes_at([box], 0.1 * k))
+    assert track.min_clearance == 0.0 and math.isinf(track.min_clearance_at_fault)
+    walk = runner.Track()
+    for k in range(40):  # robot walks into a static box
+        walk.add(0.1 * k, nv.Pose2D(0.02 * k, 0, 0), (0.2, 0.0), [world.Box(1.0, 0, 0.1, 0.1)])
+    assert walk.min_clearance_at_fault == pytest.approx(walk.min_clearance)
+
+
+def test_zero_velocity_update_holds_the_heading_while_standing():
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    dr = DeadReckoning()
+    for _ in range(100):
+        dr.update(0.02, 0.0, 0.01, wz_gated=0.0)
+    assert dr.pose.yaw == 0.0
+    dr.update(0.02, 0.0, 0.01)  # without the gate's wz: integrated as before
+    assert dr.pose.yaw == pytest.approx(0.0002)

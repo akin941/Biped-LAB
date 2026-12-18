@@ -30,13 +30,42 @@ OBSTACLE_PREFIX = "obstacle_"
 
 @dataclass(frozen=True)
 class Box:
-    """Axis-aligned box on the floor: centre (x, y), half sizes (hx, hy), height h (m)."""
+    """Axis-aligned box on the floor: centre (x, y), half sizes (hx, hy), height h (m).
+
+    WP6-08: with ``speed`` > 0 the box moves back and forth between (x, y) and
+    (to_x, to_y) at that speed (m/s), starting ``phase`` metres along the way; a
+    stand-in for a person or a pet crossing the robot's path."""
 
     x: float
     y: float
     hx: float
     hy: float
     h: float = 0.3
+    to_x: float | None = None
+    to_y: float | None = None
+    speed: float = 0.0
+    phase: float = 0.0
+
+    @property
+    def moving(self) -> bool:
+        return self.speed > 0 and self.to_x is not None and self.to_y is not None
+
+    def at(self, t: float) -> Box:
+        """The box where it is at time ``t`` (a static copy)."""
+        if not self.moving:
+            return self
+        assert self.to_x is not None and self.to_y is not None
+        dx, dy = self.to_x - self.x, self.to_y - self.y
+        length = math.hypot(dx, dy)
+        if length < 1e-9:
+            return Box(self.x, self.y, self.hx, self.hy, self.h)
+        d = (self.speed * t + self.phase) % (2 * length)
+        f = (d if d <= length else 2 * length - d) / length
+        return Box(self.x + f * dx, self.y + f * dy, self.hx, self.hy, self.h)
+
+
+def boxes_at(boxes: Sequence[Box], t: float) -> list[Box]:
+    return [b.at(t) for b in boxes]
 
 
 @dataclass(frozen=True)
@@ -52,11 +81,14 @@ def parse_course(data: Any, name: str = "") -> Course:
         raise MissionError("a course is {mission, obstacles?, start?}")
     boxes = []
     for i, b in enumerate(data.get("obstacles", [])):
-        if not isinstance(b, dict) or set(b) - {"x", "y", "hx", "hy", "h"}:
-            raise MissionError(f"obstacle {i}: fields x, y, hx, hy, h")
+        allowed = {"x", "y", "hx", "hy", "h", "to_x", "to_y", "speed", "phase"}
+        if not isinstance(b, dict) or set(b) - allowed:
+            raise MissionError(f"obstacle {i}: fields {sorted(allowed)}")
         box = Box(**{k: float(v) for k, v in b.items()})
         if min(box.hx, box.hy, box.h) <= 0:
             raise MissionError(f"obstacle {i}: sizes must be > 0")
+        if box.speed < 0 or box.speed > 0.5 or (box.speed > 0 and not box.moving):
+            raise MissionError(f"obstacle {i}: speed in [0, 0.5] m/s, with to_x and to_y")
         boxes.append(box)
     s = data.get("start", {})
     start = Pose2D(float(s.get("x", 0.0)), float(s.get("y", 0.0)),
@@ -73,6 +105,19 @@ def add_obstacles(xml_path: str | Path, boxes: Sequence[Box]) -> mujoco.MjModel:
     """The robot scene at ``xml_path`` with static boxes added to the world."""
     spec = mujoco.MjSpec.from_file(str(xml_path))
     for i, b in enumerate(boxes):
+        if b.moving:  # a mocap body: moved by set_moving_obstacles, still collides
+            body = spec.worldbody.add_body()
+            body.name = f"{OBSTACLE_PREFIX}body_{i}"
+            body.mocap = True
+            body.pos = [b.x, b.y, b.h / 2]
+            g = body.add_geom()
+            g.name = f"{OBSTACLE_PREFIX}{i}"
+            g.type = mujoco.mjtGeom.mjGEOM_BOX
+            g.size = [b.hx, b.hy, b.h / 2]
+            g.rgba = [0.85, 0.2, 0.2, 1.0]
+            g.contype = 3
+            g.conaffinity = 3
+            continue
         g = spec.worldbody.add_geom()
         g.name = f"{OBSTACLE_PREFIX}{i}"
         g.type = mujoco.mjtGeom.mjGEOM_BOX
@@ -84,6 +129,17 @@ def add_obstacles(xml_path: str | Path, boxes: Sequence[Box]) -> mujoco.MjModel:
         g.contype = 3
         g.conaffinity = 3
     return spec.compile()
+
+
+def set_moving_obstacles(
+    m: mujoco.MjModel, d: mujoco.MjData, boxes: Sequence[Box], t: float
+) -> None:
+    """Puts every moving box of :func:`add_obstacles` where it is at time ``t``."""
+    for i, b in enumerate(boxes):
+        if b.moving:
+            mid = m.body_mocapid[m.body(f"{OBSTACLE_PREFIX}body_{i}").id]
+            now = b.at(t)
+            d.mocap_pos[mid] = [now.x, now.y, b.h / 2]
 
 
 def pose_from_data(m: mujoco.MjModel, d: mujoco.MjData) -> Pose2D:
@@ -242,7 +298,9 @@ def _free_path_exists(
     return False
 
 
-def random_course(seed: int, n_boxes: tuple[int, int] = (2, 5), passage: float = 0.2) -> Course:
+def random_course(
+    seed: int, n_boxes: tuple[int, int] = (2, 5), passage: float = 0.2, movers: int = 0
+) -> Course:
     """WP6-05: a seeded random course: go to (2-3 m, +-0.5 m), 2-5 boxes in between.
 
     Boxes keep 0.4 m from the start and the goal, and a disc of radius ``passage``
@@ -263,6 +321,17 @@ def random_course(seed: int, n_boxes: tuple[int, int] = (2, 5), passage: float =
                 continue
             boxes.append(b)
         if boxes and _free_path_exists(boxes, goal, passage):
+            # WP6-08: movers cross the start-goal line back and forth (not part of
+            # the solvability check: they only block for a while).
+            mrng = np.random.default_rng([seed, 608])
+            for _ in range(movers):
+                x = float(mrng.uniform(0.8, goal[0] - 0.5))
+                y0, y1 = (-1.0, 1.0) if mrng.random() < 0.5 else (1.0, -1.0)
+                size = float(mrng.uniform(0.08, 0.15))
+                boxes.append(Box(x, y0, size, size, 0.3, to_x=x, to_y=y1,
+                                 speed=float(mrng.uniform(0.06, 0.15)),
+                                 phase=float(mrng.uniform(0.0, 4.0))))  # fmt: skip
             mission = parse_mission([{"go_to": {"x": goal[0], "y": goal[1]}}, {"stop": {}}])
-            return Course(mission, boxes, Pose2D(0.0, 0.0, 0.0), f"random_{seed}")
+            name = f"random_{seed}" + (f"_m{movers}" if movers else "")
+            return Course(mission, boxes, Pose2D(0.0, 0.0, 0.0), name)
     raise RuntimeError(f"no solvable course for seed {seed}")

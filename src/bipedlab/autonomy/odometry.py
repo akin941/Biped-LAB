@@ -46,8 +46,15 @@ class DeadReckoning:
     vx_gain: float = 1.0
     distance: float = 0.0
 
-    def update(self, dt: float, vx_gated: float, gyro_z: float) -> Pose2D:
+    def update(
+        self, dt: float, vx_gated: float, gyro_z: float, wz_gated: float | None = None
+    ) -> Pose2D:
+        """``wz_gated`` (WP6-08): when the gate passes no motion at all, the robot
+        stands and the gyro reading is bias, so the heading is held (a zero-velocity
+        update); without it the gyro is always integrated."""
         p = self.pose
+        if wz_gated is not None and abs(vx_gated) < 1e-3 and abs(wz_gated) < 1e-3:
+            gyro_z = 0.0
         yaw = wrap(p.yaw + gyro_z * dt)
         v = self.vx_gain * vx_gated
         mid = wrap(p.yaw + 0.5 * gyro_z * dt)

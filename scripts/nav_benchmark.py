@@ -37,13 +37,15 @@ def seeds(text: str) -> range:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--seeds", type=seeds, default=range(0, 50))
+    p.add_argument("--movers", type=int, default=0, help="boxes crossing the path (WP6-08)")
     cli.add_arguments(p)
     p.set_defaults(max_s=90.0)
     a = cli.parse(p)
     runs = []
     for s in a.seeds:
-        r = cli.run(world.random_course(s), a)
+        r = cli.run(world.random_course(s, movers=a.movers), a)
         keep = ("course", "passed", "reasons", "time_s", "path_m", "min_clearance_m",
+                "min_clearance_at_fault_m",
                 "final_pose_error_m", "obstacle_contact_periods", "fell", "bits_seen")  # fmt: skip
         runs.append({k: r.get(k) for k in keep})
         print(json.dumps(runs[-1]), flush=True)
@@ -55,6 +57,7 @@ def main() -> None:
         "sensor": a.sensor,
         "pose": a.pose,
         "seeds": f"{a.seeds.start}:{a.seeds.stop}",
+        "movers": a.movers,
         "passed": passed,
         "total": len(runs),
         "pass_rate": round(passed / len(runs), 3),
