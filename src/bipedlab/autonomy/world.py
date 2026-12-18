@@ -270,18 +270,24 @@ class KinematicRobot:
 
 
 def _free_path_exists(
-    boxes: Sequence[Box], goal: tuple[float, float], radius: float, cell: float = 0.05
+    boxes: Sequence[Box],
+    goal: tuple[float, float],
+    radius: float,
+    cell: float = 0.05,
+    start_xy: tuple[float, float] = (0.0, 0.0),
+    bounds: tuple[float, float, float, float] | None = None,
 ) -> bool:
-    """Grid search (4-connected) from the origin to ``goal`` for a disc of ``radius``
-    inside x in [-0.5, goal_x + 0.5], |y| <= 1.6."""
-    xs = np.arange(-0.5, goal[0] + 0.5 + 1e-9, cell)
-    ys = np.arange(-1.6, 1.6 + 1e-9, cell)
+    """Grid search (4-connected) from ``start_xy`` to ``goal`` for a disc of ``radius``
+    inside ``bounds`` (x0, x1, y0, y1); default x in [-0.5, goal_x + 0.5], |y| <= 1.6."""
+    x0, x1, y0, y1 = bounds or (-0.5, goal[0] + 0.5, -1.6, 1.6)
+    xs = np.arange(x0, x1 + 1e-9, cell)
+    ys = np.arange(y0, y1 + 1e-9, cell)
     free = np.array([[box_clearance(x, y, boxes) > radius for y in ys] for x in xs])
 
     def idx(px: float, py: float) -> tuple[int, int]:
         return int(round((px - xs[0]) / cell)), int(round((py - ys[0]) / cell))
 
-    start, end = idx(0.0, 0.0), idx(*goal)
+    start, end = idx(*start_xy), idx(*goal)
     if not (free[start] and free[end]):
         return False
     seen = {start}
@@ -335,3 +341,56 @@ def random_course(
             name = f"random_{seed}" + (f"_m{movers}" if movers else "")
             return Course(mission, boxes, Pose2D(0.0, 0.0, 0.0), name)
     raise RuntimeError(f"no solvable course for seed {seed}")
+
+
+TOUR_ROOM = (-0.5, 3.5, -1.6, 1.6)  # x0, x1, y0, y1: a 4 m x 3.2 m room
+
+
+def random_tour(
+    seed: int,
+    legs: int = 3,
+    n_boxes: tuple[int, int] = (4, 8),
+    passage: float = 0.2,
+    pause_s: float = 2.0,
+) -> Course:
+    """WP6-09: a longer mission: ``legs`` random waypoints in a 4 m x 3.2 m room, each
+    at least 1.5 m from the one before, then back to the start (so odometry error shows
+    as the distance from home), with 4-8 random boxes. After each waypoint the robot
+    stands ``pause_s``.
+
+    Boxes keep 0.4 m from every waypoint and the start; every leg must be passable for
+    a disc of ``passage``, inside the room (grid search)."""
+    if legs < 1:
+        raise ValueError("legs >= 1")
+    rng = np.random.default_rng([seed, 609])
+    x0, x1, y0, y1 = TOUR_ROOM
+    for _ in range(200):
+        points: list[tuple[float, float]] = [(0.0, 0.0)]
+        while len(points) <= legs:
+            p = (float(rng.uniform(0.5, x1 - 0.5)), float(rng.uniform(y0 + 0.4, y1 - 0.4)))
+            if math.hypot(p[0] - points[-1][0], p[1] - points[-1][1]) >= 1.5:
+                points.append(p)
+        points.append((0.0, 0.0))
+        boxes = []
+        for _ in range(int(rng.integers(n_boxes[0], n_boxes[1] + 1))):
+            b = Box(
+                float(rng.uniform(x0 + 0.3, x1 - 0.3)),
+                float(rng.uniform(y0 + 0.3, y1 - 0.3)),
+                float(rng.uniform(0.05, 0.3)),
+                float(rng.uniform(0.05, 0.3)),
+            )
+            if min(box_clearance(px, py, [b]) for px, py in points) < 0.4:
+                continue
+            boxes.append(b)
+        if len(boxes) >= n_boxes[0] and all(
+            _free_path_exists(boxes, b, passage, start_xy=a, bounds=TOUR_ROOM)
+            for a, b in zip(points, points[1:], strict=False)
+        ):
+            steps: list[dict[str, Any]] = []
+            for px, py in points[1:]:
+                steps.append({"go_to": {"x": px, "y": py}})
+                if pause_s > 0:  # stand still: lets odometry re-estimate the gyro bias
+                    steps.append({"walk": {"vx": 0.0, "wz": 0.0, "seconds": pause_s}})
+            mission = parse_mission([*steps, {"stop": {}}])
+            return Course(mission, boxes, Pose2D(0.0, 0.0, 0.0), f"tour_{seed}_l{legs}")
+    raise RuntimeError(f"no solvable tour for seed {seed}")
