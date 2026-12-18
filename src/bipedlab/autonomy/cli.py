@@ -25,6 +25,13 @@ SENSORS = {
 }
 
 
+def _pair(text: str | None) -> tuple[float, float] | None:
+    if text is None:
+        return None
+    after, blend = (float(v) for v in text.split(":"))
+    return after, blend
+
+
 def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--kinematic", action="store_true", help="no runtime, unicycle stand-in")
     p.add_argument("--wz-bias", type=float, default=0.06, help="kinematic yaw drift, rad/s")
@@ -33,6 +40,11 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
         type=float,
         default=0.6,
         help="kinematic: yaw sway after stopping, rad/s (MAC-64: the policy keeps stepping)",
+    )
+    p.add_argument(
+        "--stop-hold",
+        default=None,
+        help="kinematic: AFTER:BLEND, the stand-in stands still like runtime --hold-still",
     )
     p.add_argument(
         "--stop-drift", type=float, default=0.1, help="kinematic: net yaw rate after stopping"
@@ -93,6 +105,7 @@ def run(course: world.Course, a: argparse.Namespace) -> dict[str, Any]:
                 wz_bias=a.wz_bias,
                 stop_sway=a.stop_sway,
                 stop_drift=a.stop_drift,
+                hold_still=_pair(a.stop_hold),
             ),
             odometry=odo,
             gyro_bias=bias,

@@ -240,6 +240,9 @@ class KinematicRobot:
     # (rad/s, decaying with 1 s); both 0 = the robot stops dead.
     stop_sway: float = 0.0
     stop_drift: float = 0.0
+    # WP6-13 runtime --hold-still AFTER:BLEND: the sway fades out over BLEND once the
+    # robot has been stopped AFTER s (None = keeps stepping).
+    hold_still: tuple[float, float] | None = None
     t: float = 0.0
     yaw_rate: float = 0.0  # what the gyro measures (bias not included)
     _stopped_s: float = -1.0  # < 0: has not walked yet
@@ -275,6 +278,8 @@ class KinematicRobot:
             if ts > 0
             else 0.0
         )
+        if self.hold_still is not None and ts > self.hold_still[0]:
+            after *= max(0.0, 1.0 - (ts - self.hold_still[0]) / self.hold_still[1])
         self.yaw_rate = self._vel[1] + after
         p = self.pose
         yaw = wrap(p.yaw + self.yaw_rate * dt)

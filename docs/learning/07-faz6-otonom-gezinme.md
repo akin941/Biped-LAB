@@ -98,3 +98,13 @@ formatına çevriliyor. Anlaşılmayan tek bir parça varsa ("dans et" gibi) ya 
 kıpırdamıyor. İleride sesli komut ya da bir yapay zekâ asistanı da sadece bu cümleyi
 üretecek; motorlara asla doğrudan erişmeyecek. Deneme:
 `uv run python scripts/say_mission.py "2 metre ileri git, eve dön" --kinematic`.
+
+## Duraklarda gerçekten durmak (WP6-13)
+
+Yürüme politikası "dur" komutunda yerinde adım atmaya devam ediyor. Bu yüzden jiroskop
+hiç sakin kalmıyor ve hatası ölçülemiyordu. Yeni bir runtime seçeneği (`--hold-still`)
+komut yarım saniye sıfır kalınca eklemleri yavaşça ayakta duruş pozuna götürüyor;
+yürüme yeniden başlayınca yavaşça geri bırakıyor. Güvenlik denetleyicisi yine her
+komutu süzüyor, ona dokunulmadı. Bulut modelinde 3 duraklı turlarda başarı 78'den 96'ya
+çıktı, yön hatası 27°'den 6°'ye indi. Asıl soru, yürüyen politikanın duruştan sonra düzgün
+yeniden yürüyüp yürüyemeyeceği; bunu Mac'teki MAC-68 gösterecek.

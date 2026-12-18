@@ -3426,5 +3426,25 @@ verdict: met. No hardware.
 
 ---
 
+## MAC-68 — stand still at waypoint stops (WP6-13)
+Status: `pending` · Deps: WP6-13 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+
+Runtime flag `--hold-still AFTER:BLEND` blends the policy's targets to the stand pose after AFTER s of zero
+command and back when walking resumes. Same setup as MAC-66 (tof3 + odometry G 1.11), runtime args plus
+`--hold-still 0.5:0.5`, into `runs/mac68/`:
+1. Transitions first: `scripts/say_mission.py "1 metre ileri, 4 saniye bekle, 1 metre ileri, 4 saniye bekle, eve dön"`
+   lockstep; look at the log around each stop / restart (falls, slew events 0x400, trunk tilt, gyro quiet while standing).
+   If it falls or trips the supervisor, stop here and report.
+2. `nav_benchmark.py --tour 3 --tour-pause 4 --seeds 0:20` and `--tour 5 --tour-pause 4 --seeds 0:10`, with hold.
+3. Same tour 3 without `--hold-still` (comparison).
+4. Regression with hold: static `--seeds 0:40`, `--movers 1 --seeds 0:40`, the four fixed courses.
+
+**Acceptance (WP6-13):** 0 falls and 0 fault bits everywhere (report 0x400 events separately); `gyro_bias_updates`
+≥ 1 in at least 18 of the 20 tour-3 runs with estimates within 0.003 rad/s of the 0.005 set; tour 3 ≥ 18 / 20 with mean
+heading error below MAC-66's 17.0°; tour 5 ≥ 8 / 10; static 40 / 40, movers 1 ≥ 34 / 40, fixed courses pass. Summary
+JSON under `docs/experiments/mac68/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

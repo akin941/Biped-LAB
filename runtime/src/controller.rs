@@ -93,6 +93,80 @@ impl Controller for Sit {
     }
 }
 
+/// Stands still when told to stop (WP6-13). The walking policy keeps stepping
+/// on a zero command (MAC-64: 20 deg net turn, up to 38 deg/s), so the gyro
+/// never sees a quiet robot and odometry cannot re-measure its bias. After the
+/// gated command has been zero for `after` s, the targets blend (smoothstep over
+/// `blend` s) from the inner controller's to the stand pose and hold it; once a
+/// non-zero command arrives they blend back. The inner controller runs every
+/// period (its history stays current) and sees, through `sent`, what went out.
+/// Opt-in (`--hold-still AFTER:BLEND`); it only chooses targets, the safety
+/// supervisor still filters them.
+pub struct HoldStill {
+    inner: Box<dyn Controller>,
+    stand: Vec<f64>,
+    after: f64,
+    blend: f64,
+    zero_since: Option<f64>,
+    /// 0 = the inner controller's targets, 1 = the stand pose.
+    w: f64,
+    last_time: Option<f64>,
+}
+
+impl HoldStill {
+    pub fn new(inner: Box<dyn Controller>, hello: &Hello, after: f64, blend: f64) -> Result<Self, String> {
+        if !(after >= 0.0 && blend > 0.0 && after.is_finite() && blend.is_finite()) {
+            return Err("hold-still: AFTER >= 0, BLEND > 0".into());
+        }
+        Ok(HoldStill {
+            inner,
+            stand: hello.joints.iter().map(|j| j.default).collect(),
+            after,
+            blend,
+            zero_since: None,
+            w: 0.0,
+            last_time: None,
+        })
+    }
+
+    /// Weight of the stand pose in the last targets (0..1).
+    pub fn weight(&self) -> f64 {
+        self.w
+    }
+}
+
+fn is_zero(cmd: Command) -> bool {
+    cmd.vx.abs() < 1e-3 && cmd.vy.abs() < 1e-3 && cmd.wz.abs() < 1e-3
+}
+
+impl Controller for HoldStill {
+    fn targets(&mut self, state: &State, cmd: Command) -> Vec<f64> {
+        let inner = self.inner.targets(state, cmd);
+        let dt = self.last_time.map_or(0.0, |t| (state.time - t).max(0.0));
+        self.last_time = Some(state.time);
+        let hold = if is_zero(cmd) {
+            let since = *self.zero_since.get_or_insert(state.time);
+            state.time - since >= self.after
+        } else {
+            self.zero_since = None;
+            false
+        };
+        // `w` moves linearly in time; the smoothstep of it shapes the blend.
+        let step = dt / self.blend;
+        self.w = if hold {
+            (self.w + step).min(1.0)
+        } else {
+            (self.w - step).max(0.0)
+        };
+        let s = self.w * self.w * (3.0 - 2.0 * self.w);
+        inner.iter().zip(&self.stand).map(|(a, b)| a + (b - a) * s).collect()
+    }
+
+    fn sent(&mut self, targets: &[f64]) {
+        self.inner.sent(targets);
+    }
+}
+
 /// Fault injection: from time `at` on, wraps another controller's output.
 pub enum Injected {
     /// Every target becomes NaN.
@@ -125,5 +199,112 @@ impl<C: Controller> Controller for FaultInjector<C> {
 
     fn sent(&mut self, targets: &[f64]) {
         self.inner.sent(targets);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::protocol::JointSpec;
+
+    fn hello() -> Hello {
+        Hello {
+            control_dt: 0.02,
+            joints: (0..2)
+                .map(|j| JointSpec {
+                    lower: -1.0,
+                    upper: 1.0,
+                    default: 0.1 * j as f64,
+                    kp: 2.0,
+                    torque_limit: 1.0,
+                })
+                .collect(),
+        }
+    }
+
+    fn state(time: f64) -> State {
+        State {
+            step: 1,
+            time,
+            quat: [1.0, 0.0, 0.0, 0.0],
+            gyro: [0.0; 3],
+            bus_voltage: 7.4,
+            max_temperature: 35.0,
+            qpos: vec![0.0; 2],
+            qvel: vec![0.0; 2],
+            estop: false,
+        }
+    }
+
+    /// Always asks for 0.5 rad on every joint (a "walking" controller).
+    struct Walker;
+    impl Controller for Walker {
+        fn targets(&mut self, _state: &State, _cmd: Command) -> Vec<f64> {
+            vec![0.5, 0.5]
+        }
+    }
+
+    const GO: Command = Command {
+        vx: 0.2,
+        vy: 0.0,
+        wz: 0.0,
+    };
+    const ZERO: Command = Command {
+        vx: 0.0,
+        vy: 0.0,
+        wz: 0.0,
+    };
+
+    #[test]
+    fn hold_still_blends_to_stand_after_a_zero_command_and_back() {
+        let h = hello();
+        let mut c = HoldStill::new(Box::new(Walker), &h, 1.0, 0.5).unwrap();
+        let mut t = 0.0;
+        let mut run = |c: &mut HoldStill, cmd: Command, secs: f64| {
+            let mut out = Vec::new();
+            let end = t + secs;
+            while t < end - 1e-9 {
+                out = c.targets(&state(t), cmd);
+                t += 0.02;
+            }
+            out
+        };
+        assert_eq!(run(&mut c, GO, 1.0), vec![0.5, 0.5]);
+        assert_eq!(run(&mut c, ZERO, 0.9), vec![0.5, 0.5]); // still walking: < AFTER
+        let mid = run(&mut c, ZERO, 0.35);
+        assert!(mid[0] < 0.5 && mid[0] > 0.0, "{mid:?}");
+        let held = run(&mut c, ZERO, 1.0);
+        assert!(
+            (held[0] - 0.0).abs() < 1e-12 && (held[1] - 0.1).abs() < 1e-12,
+            "{held:?}"
+        );
+        assert_eq!(c.weight(), 1.0);
+        let back = run(&mut c, GO, 0.1);
+        assert!(back[0] > 0.0 && back[0] < 0.5, "{back:?}"); // blends, no jump
+        assert_eq!(run(&mut c, GO, 1.0), vec![0.5, 0.5]);
+    }
+
+    #[test]
+    fn hold_still_never_moves_a_target_faster_than_the_blend() {
+        let h = hello();
+        let mut c = HoldStill::new(Box::new(Walker), &h, 0.0, 0.5).unwrap();
+        let mut prev = 0.5;
+        for k in 0..100 {
+            let cmd = if (k / 20) % 2 == 0 { ZERO } else { GO };
+            let v = c.targets(&state(0.02 * k as f64), cmd)[0];
+            // smoothstep slope <= 1.5 / BLEND, times the 0.5 rad span, per 0.02 s
+            assert!(
+                (v - prev).abs() <= 1.5 / 0.5 * 0.5 * 0.02 + 1e-12,
+                "k {k}: {prev} -> {v}"
+            );
+            prev = v;
+        }
+    }
+
+    #[test]
+    fn hold_still_rejects_bad_times() {
+        let h = hello();
+        assert!(HoldStill::new(Box::new(Walker), &h, -1.0, 0.5).is_err());
+        assert!(HoldStill::new(Box::new(Walker), &h, 1.0, 0.0).is_err());
     }
 }

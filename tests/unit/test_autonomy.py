@@ -503,3 +503,17 @@ def test_tours_finish_with_three_tof_sensors_and_odometry(seed):
     )  # fmt: skip
     assert runner.verdict(r) == (True, []), r
     assert r["final_heading_error_deg"] < 15.0
+
+
+def test_stand_in_hold_still_fades_the_sway_out():
+    bot = world.KinematicRobot(wz_bias=0.0, stop_sway=0.6, stop_drift=0.1, hold_still=(0.5, 0.5))
+    for _ in range(100):
+        bot.submit(0.2, 0.0)  # fresh every period, or the gate times out after 0.5 s
+        bot.step(0.02)
+    bot._fresh = None
+    rates = []
+    for _ in range(200):
+        bot.step(0.02)
+        rates.append(abs(bot.yaw_rate))
+    assert max(rates[:40]) > 0.1  # still stepping just after the stop
+    assert max(rates[100:]) < 1e-3  # standing: the gyro sees nothing but its bias
