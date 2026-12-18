@@ -517,3 +517,14 @@ def test_stand_in_hold_still_fades_the_sway_out():
         rates.append(abs(bot.yaw_rate))
     assert max(rates[:40]) > 0.1  # still stepping just after the stop
     assert max(rates[100:]) < 1e-3  # standing: the gyro sees nothing but its bias
+
+
+def test_prediction_blocks_where_a_steadily_moving_cluster_is_going():
+    nav = nv.Navigator([ms.Stop()], nv.NavLimits(predict_s=1.0))
+    out = []
+    for k in range(5):  # a 3-point cluster moving +y at 0.1 m/s, read at 10 Hz
+        y = 0.01 * k
+        out = nav._predict(0.1 * k, [(1.0, y), (1.05, y), (1.1, y)])
+    assert out and max(p[1] for p in out) == pytest.approx(0.04 + 0.1, abs=0.02)
+    still = nv.Navigator([ms.Stop()], nv.NavLimits(predict_s=1.0))
+    assert all(not still._predict(0.1 * k, [(1.0, 0.0), (1.05, 0.0)]) for k in range(5))

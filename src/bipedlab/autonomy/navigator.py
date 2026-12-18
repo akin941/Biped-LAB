@@ -60,6 +60,13 @@ class NavLimits:
     # 0 = off. Hits on a 2 cm grid, at most memory_points of them.
     memory_s: float = 5.0
     memory_points: int = 300
+    # WP6-14: track clusters of current hits; a cluster that has moved consistently
+    # (>= predict_min_speed over 3 readings) also blocks where it will be over the
+    # next predict_s seconds. 0 = off, the default: in the cloud kinematic test 1 s
+    # helps random movers a little (tof3 2 movers 81 -> 85 / 100) but crossing.json
+    # drops to 0.0003 m clearance and a static tour fails (WP6-14, not adopted).
+    predict_s: float = 0.0
+    predict_min_speed: float = 0.04
 
 
 @dataclass(frozen=True)
@@ -190,6 +197,8 @@ class Navigator:
         self.min_front = math.inf
         self._side = 0.0  # side of the current detour around an obstacle, for hysteresis
         self._memory: dict[tuple[int, int], tuple[float, float, float]] = {}  # cell -> x, y, t
+        # WP6-14 tracks: centroid x, y, velocity vx, vy, matches, last time
+        self._tracks: list[list[float]] = []
 
     def _advance(self, t: float, why: str) -> None:
         self.status.events.append(f"{t:.2f}s step {self.status.step} {why}")
@@ -231,20 +240,66 @@ class Navigator:
             bear = wrap(math.atan2(y - pose.y, x - pose.x) - pose.yaw)
             if any(lo <= bear <= hi and dist < r - 0.03 for lo, hi, r, _ in zones):
                 del mem[k]  # seen through now
-        old = list(mem.values())
+        old = [(x, y) for x, y, _ in mem.values()]
+        hits: list[tuple[float, float]] = []
         for _, _, r, rays in zones:
             if r < fan.max_range - 1e-9:
                 for a in rays:
                     x = pose.x + r * math.cos(pose.yaw + a)
                     y = pose.y + r * math.sin(pose.yaw + a)
+                    hits.append((x, y))
                     mem[(round(x / 0.02), round(y / 0.02))] = (x, y, t)
         while len(mem) > lim.memory_points:
             del mem[min(mem, key=lambda k: mem[k][2])]
+        if lim.predict_s > 0:
+            old += self._predict(t, hits)
         if not old:
             return None
-        pts = np.array([(x, y) for x, y, _ in old])
+        pts = np.array(old)
         dx, dy = pts[:, 0] - pose.x, pts[:, 1] - pose.y
         return np.hypot(dx, dy), np.arctan2(dy, dx) - pose.yaw
+
+    def _predict(self, t: float, hits: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        """WP6-14: cluster this scan's hits (0.15 m links), match clusters to tracks by
+        nearest centroid (0.25 m), smooth their velocity, and return the hits of every
+        steadily moving cluster shifted along its velocity over ``predict_s``."""
+        lim = self.lim
+        clusters: list[list[tuple[float, float]]] = []
+        for p in hits:
+            near = [
+                c for c in clusters if any(math.hypot(p[0] - q[0], p[1] - q[1]) < 0.15 for q in c)
+            ]
+            merged = [p]
+            for c in near:
+                merged += c
+                clusters.remove(c)
+            clusters.append(merged)
+        tracks, out, used = [], [], set()
+        for c in clusters:
+            cx = sum(q[0] for q in c) / len(c)
+            cy = sum(q[1] for q in c) / len(c)
+            best, bd = None, 0.25
+            for i, tr in enumerate(self._tracks):
+                d = math.hypot(cx - tr[0], cy - tr[1])
+                if i not in used and d < bd and 0 < t - tr[5] <= 0.3:
+                    best, bd = i, d
+            if best is None:
+                tracks.append([cx, cy, 0.0, 0.0, 0.0, t])
+                continue
+            used.add(best)
+            tr = self._tracks[best]
+            dt = t - tr[5]
+            vx = 0.5 * tr[2] + 0.5 * (cx - tr[0]) / dt
+            vy = 0.5 * tr[3] + 0.5 * (cy - tr[1]) / dt
+            n = tr[4] + 1
+            tracks.append([cx, cy, vx, vy, n, t])
+            speed = math.hypot(vx, vy)
+            if n >= 3 and lim.predict_min_speed <= speed <= 0.6:
+                for k in range(1, 5):
+                    h = lim.predict_s * k / 4
+                    out += [(q[0] + vx * h, q[1] + vy * h) for q in c]
+        self._tracks = tracks
+        return out
 
     def update(self, t: float, pose: Pose2D, ranges: Sequence[float] | None) -> tuple[float, float]:
         """Velocity request (vx m/s, wz rad/s) for time ``t``; (0, 0) once done or failed."""
