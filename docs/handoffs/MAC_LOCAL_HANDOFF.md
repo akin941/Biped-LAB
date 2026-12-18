@@ -3310,7 +3310,7 @@ verdict: not met. Needs (cloud): drop or gate the ZUPT for the walking robot (e.
 ---
 
 ## MAC-65 — longer missions: random tours with the walking policy (WP6-09)
-Status: `pending` · Deps: WP6-09 on the branch, MAC-54 policy, G = 1.11; run after MAC-64
+Status: `done (mac-m5, 2026-12-18): NOT met (gyro-bias re-estimate absorbs the walking robot's own rotation: -0.082 vs +0.005 rad/s; tour 3 0/20)` · Deps: WP6-09 on the branch, MAC-54 policy, G = 1.11; run after MAC-64
 
 Tours are 3–5 waypoints in a 4 m × 3.2 m room with a 2 s stand at each, then back to the start; odometry
 re-estimates the gyro bias while standing. Same setup as MAC-63/64 (tof3 + odometry G 1.11 unless noted), into
@@ -3323,6 +3323,31 @@ re-estimates the gyro bias while standing. Same setup as MAC-63/64 (tof3 + odome
 **Acceptance (WP6-09):** step 1 ≥ 18 / 20 and step 3 ≥ 9 / 10 with 0 falls / bits; step 1's mean final heading
 error below step 2's; report every failed seed with reasons, mean / max final position and heading error and the
 mean bias estimate if logged. Summary JSON under `docs/experiments/mac65/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision dabe3b2 (merge 4b2c66b) on claude/project-thread-8tmecl): NOT met
+```
+MAC-54 policy through the runtime, G 1.11, navigator untouched; full per-seed lists in summary.json
+AS WRITTEN                       passed  final pos err mean / max  heading err mean / max  falls bits contacts
+1 tour 3, tof3 + odometry        0/20    2.54 / 4.45 m             98.1 / 176.7 deg        0     0    0
+2 tour 3, old odometry           16/20   0.40 / 1.01 m             29.8 / 36.5 deg         0     0    9
+3 tour 5, tof3 + odometry        1/10    2.69 / 4.63 m             52.5 / 153.2 deg        0     0    0
+4 tour 3, fan31 + oracle         20/20   -                         -                       0     0    0
+failed seeds, step 1: 0 2 3 4 5 7 8 9 16 17 18 19 odometry only (1.68-4.45 m); 1 12 timeout step 4 +
+  odometry (1: + clearance 0.090); 6 11 15 timeout step 2; 10 14 timeout step 2 + odometry; 13 clearance
+  0.092 + odometry 3.68 m
+failed seeds, step 2: 1 7 (timeout step 2), 10 (timeout step 1), 16 (clearance 0.079 m, touched 9 periods)
+failed seeds, step 3: 1 2 3 4 7 8 9 odometry (1.71-4.63 m); 5 6 timeout (step 4 / 6) + odometry; passed: 0
+bias estimate (logged, step 1 settings): 48 estimates, mean -0.082 rad/s (-0.060...-0.102); true +0.005
+CAUSE (diagnosed, not tuned): same as MAC-64. While the gate is 0 the walking robot still turns, so the
+  "standing" gyro mean is its own rotation, not bias; subtracting it adds ~0.087 rad/s of drift while walking.
+  Step 1's heading error is far above step 2's, so that acceptance line fails too.
+DIAGNOSTIC, ZUPT and re-estimate off (runs/mac65/nozupt.py; pauses kept, nothing else changed):
+  tour 3: 19/20 (seed 11 timeout on the last leg); pos err 0.40 / 0.80 m; heading 17.0 / 31.4 deg
+  tour 5: 7/10 (seeds 0 1 2 timeout on the last leg, step 10); pos err 0.59 / 1.01 m; heading 28.8 / 43.8 deg
+verdict: not met. Needs (cloud): a stillness test from the sensors, not the gate (e.g. gyro and accel quiet
+  for the window, or wait until the policy has stopped stepping), before ZUPT / bias re-estimation; tour 5 also
+  times out on the last leg even without them. No hardware.
+```
 
 ---
 

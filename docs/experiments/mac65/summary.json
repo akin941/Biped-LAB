@@ -1,0 +1,2108 @@
+{
+  "task": "MAC-65",
+  "work_package": "WP6-09",
+  "env_label": "mac-m5",
+  "date": "2026-12-18",
+  "revision": "dabe3b2 (run on merge 4b2c66b = dabe3b2 + MAC-64 docs)",
+  "branch": "claude/project-thread-8tmecl",
+  "policy": {
+    "run": "mac54",
+    "file": "policy.bpml",
+    "sha256": "4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98"
+  },
+  "model": "biped_ds3218b_heavy",
+  "torque_limit": 1.96,
+  "motor_no_load_speed": 7.0,
+  "joint_feedback": "commanded",
+  "odom_vx_gain": 1.11,
+  "as_written": {
+    "step1_tour3": {
+      "settings": {
+        "sensor": "tof3",
+        "pose": "odometry",
+        "seeds": "0:20",
+        "tour_legs": 3,
+        "gyro_bias_estimate": true
+      },
+      "passed": 0,
+      "total": 20,
+      "pass_rate": 0.0,
+      "failure_kinds": {
+        "odometry": 17,
+        "timeout": 7,
+        "clearance": 2
+      },
+      "final_pose_error_m": {
+        "mean": 2.54,
+        "max": 4.4496
+      },
+      "final_heading_error_deg": {
+        "mean": 98.1,
+        "max": 176.69
+      },
+      "failed_seeds": [
+        {
+          "seed": 0,
+          "reasons": [
+            "odometry off by 1.785 m > 1.029"
+          ],
+          "final_pose_error_m": 1.7854,
+          "final_heading_error_deg": 107.53,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 1,
+          "reasons": [
+            "not done: step 4: timeout after 60.0 s",
+            "clearance 0.090 m < 0.1",
+            "odometry off by 2.243 m > 2.225"
+          ],
+          "final_pose_error_m": 2.2429,
+          "final_heading_error_deg": 85.96,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "odometry off by 2.235 m > 0.688"
+          ],
+          "final_pose_error_m": 2.2347,
+          "final_heading_error_deg": 155.18,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 3,
+          "reasons": [
+            "odometry off by 4.213 m > 1.032"
+          ],
+          "final_pose_error_m": 4.2127,
+          "final_heading_error_deg": 134.78,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 4,
+          "reasons": [
+            "odometry off by 1.678 m > 1.145"
+          ],
+          "final_pose_error_m": 1.6783,
+          "final_heading_error_deg": 93.93,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 5,
+          "reasons": [
+            "odometry off by 4.450 m > 0.834"
+          ],
+          "final_pose_error_m": 4.4496,
+          "final_heading_error_deg": 139.25,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 0.792,
+          "final_heading_error_deg": 97.6,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "odometry off by 1.996 m > 1.093"
+          ],
+          "final_pose_error_m": 1.9958,
+          "final_heading_error_deg": 66.27,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "odometry off by 3.273 m > 0.881"
+          ],
+          "final_pose_error_m": 3.2735,
+          "final_heading_error_deg": 171.93,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "odometry off by 4.069 m > 1.126"
+          ],
+          "final_pose_error_m": 4.0694,
+          "final_heading_error_deg": 100.17,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s",
+            "odometry off by 2.217 m > 1.412"
+          ],
+          "final_pose_error_m": 2.2172,
+          "final_heading_error_deg": 60.63,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 11,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 0.2252,
+          "final_heading_error_deg": 47.34,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 12,
+          "reasons": [
+            "not done: step 4: timeout after 60.0 s",
+            "odometry off by 2.618 m > 1.998"
+          ],
+          "final_pose_error_m": 2.6177,
+          "final_heading_error_deg": 127.33,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "clearance 0.092 m < 0.1",
+            "odometry off by 3.678 m > 1.120"
+          ],
+          "final_pose_error_m": 3.6776,
+          "final_heading_error_deg": 49.72,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 14,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s",
+            "odometry off by 1.721 m > 1.453"
+          ],
+          "final_pose_error_m": 1.721,
+          "final_heading_error_deg": 82.54,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 15,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 0.6999,
+          "final_heading_error_deg": 7.56,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "odometry off by 2.789 m > 1.146"
+          ],
+          "final_pose_error_m": 2.7888,
+          "final_heading_error_deg": 91.62,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 17,
+          "reasons": [
+            "odometry off by 2.161 m > 1.258"
+          ],
+          "final_pose_error_m": 2.1612,
+          "final_heading_error_deg": 49.2,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 18,
+          "reasons": [
+            "odometry off by 3.604 m > 1.107"
+          ],
+          "final_pose_error_m": 3.6044,
+          "final_heading_error_deg": 116.92,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "odometry off by 4.350 m > 0.852"
+          ],
+          "final_pose_error_m": 4.3502,
+          "final_heading_error_deg": 176.69,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        }
+      ],
+      "falls": 0,
+      "runs_with_bits": 0,
+      "contact_periods": 0,
+      "runs": [
+        {
+          "course": "tour_0_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 1.785 m > 1.029"
+          ],
+          "time_s": 62.16,
+          "path_m": 10.292,
+          "min_clearance_m": 0.183,
+          "min_clearance_at_fault_m": 0.183,
+          "final_pose_error_m": 1.7854,
+          "final_heading_error_deg": 107.53,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_1_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 4: timeout after 60.0 s",
+            "clearance 0.090 m < 0.1",
+            "odometry off by 2.243 m > 2.225"
+          ],
+          "time_s": 114.48,
+          "path_m": 22.255,
+          "min_clearance_m": 0.09,
+          "min_clearance_at_fault_m": 0.0901,
+          "final_pose_error_m": 2.2429,
+          "final_heading_error_deg": 85.96,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_2_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 2.235 m > 0.688"
+          ],
+          "time_s": 44.36,
+          "path_m": 6.876,
+          "min_clearance_m": 0.5359,
+          "min_clearance_at_fault_m": 0.5359,
+          "final_pose_error_m": 2.2347,
+          "final_heading_error_deg": 155.18,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_3_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 4.213 m > 1.032"
+          ],
+          "time_s": 59.66,
+          "path_m": 10.318,
+          "min_clearance_m": 0.3459,
+          "min_clearance_at_fault_m": 0.3459,
+          "final_pose_error_m": 4.2127,
+          "final_heading_error_deg": 134.78,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_4_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 1.678 m > 1.145"
+          ],
+          "time_s": 70.48,
+          "path_m": 11.453,
+          "min_clearance_m": 0.1065,
+          "min_clearance_at_fault_m": 0.1067,
+          "final_pose_error_m": 1.6783,
+          "final_heading_error_deg": 93.93,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_5_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 4.450 m > 0.834"
+          ],
+          "time_s": 48.66,
+          "path_m": 8.338,
+          "min_clearance_m": 0.178,
+          "min_clearance_at_fault_m": 0.178,
+          "final_pose_error_m": 4.4496,
+          "final_heading_error_deg": 139.25,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_6_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "time_s": 76.48,
+          "path_m": 15.079,
+          "min_clearance_m": 0.1303,
+          "min_clearance_at_fault_m": 0.1305,
+          "final_pose_error_m": 0.792,
+          "final_heading_error_deg": 97.6,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_7_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 1.996 m > 1.093"
+          ],
+          "time_s": 66.48,
+          "path_m": 10.925,
+          "min_clearance_m": 0.191,
+          "min_clearance_at_fault_m": 0.1912,
+          "final_pose_error_m": 1.9958,
+          "final_heading_error_deg": 66.27,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_8_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 3.273 m > 0.881"
+          ],
+          "time_s": 51.66,
+          "path_m": 8.815,
+          "min_clearance_m": 0.188,
+          "min_clearance_at_fault_m": 0.1882,
+          "final_pose_error_m": 3.2735,
+          "final_heading_error_deg": 171.93,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_9_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 4.069 m > 1.126"
+          ],
+          "time_s": 64.78,
+          "path_m": 11.257,
+          "min_clearance_m": 0.1471,
+          "min_clearance_at_fault_m": 0.1472,
+          "final_pose_error_m": 4.0694,
+          "final_heading_error_deg": 100.17,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_10_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s",
+            "odometry off by 2.217 m > 1.412"
+          ],
+          "time_s": 72.38,
+          "path_m": 14.116,
+          "min_clearance_m": 0.1162,
+          "min_clearance_at_fault_m": 0.1162,
+          "final_pose_error_m": 2.2172,
+          "final_heading_error_deg": 60.63,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_11_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "time_s": 78.18,
+          "path_m": 14.273,
+          "min_clearance_m": 0.1649,
+          "min_clearance_at_fault_m": 0.1649,
+          "final_pose_error_m": 0.2252,
+          "final_heading_error_deg": 47.34,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_12_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 4: timeout after 60.0 s",
+            "odometry off by 2.618 m > 1.998"
+          ],
+          "time_s": 101.88,
+          "path_m": 19.981,
+          "min_clearance_m": 0.1133,
+          "min_clearance_at_fault_m": 0.1133,
+          "final_pose_error_m": 2.6177,
+          "final_heading_error_deg": 127.33,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_13_l3",
+          "passed": false,
+          "reasons": [
+            "clearance 0.092 m < 0.1",
+            "odometry off by 3.678 m > 1.120"
+          ],
+          "time_s": 68.98,
+          "path_m": 11.203,
+          "min_clearance_m": 0.0918,
+          "min_clearance_at_fault_m": 0.092,
+          "final_pose_error_m": 3.6776,
+          "final_heading_error_deg": 49.72,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_14_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s",
+            "odometry off by 1.721 m > 1.453"
+          ],
+          "time_s": 73.98,
+          "path_m": 14.527,
+          "min_clearance_m": 0.1248,
+          "min_clearance_at_fault_m": 0.1248,
+          "final_pose_error_m": 1.721,
+          "final_heading_error_deg": 82.54,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_15_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "time_s": 76.48,
+          "path_m": 15.446,
+          "min_clearance_m": 0.1035,
+          "min_clearance_at_fault_m": 0.1035,
+          "final_pose_error_m": 0.6999,
+          "final_heading_error_deg": 7.56,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_16_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 2.789 m > 1.146"
+          ],
+          "time_s": 65.98,
+          "path_m": 11.458,
+          "min_clearance_m": 0.1377,
+          "min_clearance_at_fault_m": 0.1378,
+          "final_pose_error_m": 2.7888,
+          "final_heading_error_deg": 91.62,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_17_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 2.161 m > 1.258"
+          ],
+          "time_s": 71.68,
+          "path_m": 12.577,
+          "min_clearance_m": 0.1004,
+          "min_clearance_at_fault_m": 0.1004,
+          "final_pose_error_m": 2.1612,
+          "final_heading_error_deg": 49.2,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_18_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 3.604 m > 1.107"
+          ],
+          "time_s": 65.98,
+          "path_m": 11.07,
+          "min_clearance_m": 0.2153,
+          "min_clearance_at_fault_m": 0.2153,
+          "final_pose_error_m": 3.6044,
+          "final_heading_error_deg": 116.92,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_19_l3",
+          "passed": false,
+          "reasons": [
+            "odometry off by 4.350 m > 0.852"
+          ],
+          "time_s": 51.26,
+          "path_m": 8.519,
+          "min_clearance_m": 0.1718,
+          "min_clearance_at_fault_m": 0.172,
+          "final_pose_error_m": 4.3502,
+          "final_heading_error_deg": 176.69,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        }
+      ]
+    },
+    "step2_tour3_old_odometry": {
+      "settings": {
+        "sensor": "tof3",
+        "pose": "odometry",
+        "seeds": "0:20",
+        "tour_legs": 3,
+        "gyro_bias_estimate": false
+      },
+      "passed": 16,
+      "total": 20,
+      "pass_rate": 0.8,
+      "failure_kinds": {
+        "timeout": 3,
+        "clearance": 1,
+        "touched": 1
+      },
+      "final_pose_error_m": {
+        "mean": 0.399,
+        "max": 1.008
+      },
+      "final_heading_error_deg": {
+        "mean": 29.8,
+        "max": 36.53
+      },
+      "failed_seeds": [
+        {
+          "seed": 1,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 0.8167,
+          "final_heading_error_deg": 34.04,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 1.008,
+          "final_heading_error_deg": 36.53,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "not done: step 1: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 0.3461,
+          "final_heading_error_deg": 33.15,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "clearance 0.079 m < 0.1",
+            "touched an obstacle in 9 periods"
+          ],
+          "final_pose_error_m": 0.3154,
+          "final_heading_error_deg": 33.12,
+          "contacts": 9,
+          "fell": false,
+          "bits": 0
+        }
+      ],
+      "falls": 0,
+      "runs_with_bits": 0,
+      "contact_periods": 9,
+      "runs": [
+        {
+          "course": "tour_0_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 57.46,
+          "path_m": 10.573,
+          "min_clearance_m": 0.2401,
+          "min_clearance_at_fault_m": 0.2401,
+          "final_pose_error_m": 0.3752,
+          "final_heading_error_deg": 30.74,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_1_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "time_s": 98.78,
+          "path_m": 17.326,
+          "min_clearance_m": 0.1054,
+          "min_clearance_at_fault_m": 0.1054,
+          "final_pose_error_m": 0.8167,
+          "final_heading_error_deg": 34.04,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_2_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 48.66,
+          "path_m": 9.132,
+          "min_clearance_m": 0.166,
+          "min_clearance_at_fault_m": 0.1661,
+          "final_pose_error_m": 0.2383,
+          "final_heading_error_deg": 27.3,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_3_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 66.78,
+          "path_m": 13.067,
+          "min_clearance_m": 0.1482,
+          "min_clearance_at_fault_m": 0.1482,
+          "final_pose_error_m": 0.5651,
+          "final_heading_error_deg": 35.87,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_4_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 63.96,
+          "path_m": 11.79,
+          "min_clearance_m": 0.1228,
+          "min_clearance_at_fault_m": 0.1229,
+          "final_pose_error_m": 0.4861,
+          "final_heading_error_deg": 29.44,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_5_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 43.46,
+          "path_m": 8.534,
+          "min_clearance_m": 0.1553,
+          "min_clearance_at_fault_m": 0.1554,
+          "final_pose_error_m": 0.1511,
+          "final_heading_error_deg": 22.62,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_6_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 51.06,
+          "path_m": 9.478,
+          "min_clearance_m": 0.4781,
+          "min_clearance_at_fault_m": 0.4781,
+          "final_pose_error_m": 0.351,
+          "final_heading_error_deg": 26.2,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_7_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 2: timeout after 60.0 s"
+          ],
+          "time_s": 84.18,
+          "path_m": 13.196,
+          "min_clearance_m": 0.1167,
+          "min_clearance_at_fault_m": 0.1168,
+          "final_pose_error_m": 1.008,
+          "final_heading_error_deg": 36.53,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_8_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 48.26,
+          "path_m": 9.491,
+          "min_clearance_m": 0.1482,
+          "min_clearance_at_fault_m": 0.1482,
+          "final_pose_error_m": 0.3112,
+          "final_heading_error_deg": 26.25,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_9_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 49.26,
+          "path_m": 9.256,
+          "min_clearance_m": 0.3382,
+          "min_clearance_at_fault_m": 0.3383,
+          "final_pose_error_m": 0.3161,
+          "final_heading_error_deg": 27.99,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_10_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 1: timeout after 60.0 s"
+          ],
+          "time_s": 70.38,
+          "path_m": 13.741,
+          "min_clearance_m": 0.1371,
+          "min_clearance_at_fault_m": 0.1371,
+          "final_pose_error_m": 0.3461,
+          "final_heading_error_deg": 33.15,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_11_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 60.86,
+          "path_m": 10.802,
+          "min_clearance_m": 0.1649,
+          "min_clearance_at_fault_m": 0.1649,
+          "final_pose_error_m": 0.4741,
+          "final_heading_error_deg": 29.78,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_12_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 74.68,
+          "path_m": 13.911,
+          "min_clearance_m": 0.114,
+          "min_clearance_at_fault_m": 0.114,
+          "final_pose_error_m": 0.5028,
+          "final_heading_error_deg": 31.8,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_13_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 40.56,
+          "path_m": 7.648,
+          "min_clearance_m": 0.1633,
+          "min_clearance_at_fault_m": 0.1635,
+          "final_pose_error_m": 0.237,
+          "final_heading_error_deg": 23.85,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_14_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 56.46,
+          "path_m": 11.234,
+          "min_clearance_m": 0.1507,
+          "min_clearance_at_fault_m": 0.1507,
+          "final_pose_error_m": 0.3699,
+          "final_heading_error_deg": 28.07,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_15_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 73.78,
+          "path_m": 14.664,
+          "min_clearance_m": 0.1641,
+          "min_clearance_at_fault_m": 0.1641,
+          "final_pose_error_m": 0.2624,
+          "final_heading_error_deg": 31.52,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_16_l3",
+          "passed": false,
+          "reasons": [
+            "clearance 0.079 m < 0.1",
+            "touched an obstacle in 9 periods"
+          ],
+          "time_s": 93.28,
+          "path_m": 17.078,
+          "min_clearance_m": 0.0789,
+          "min_clearance_at_fault_m": 0.079,
+          "final_pose_error_m": 0.3154,
+          "final_heading_error_deg": 33.12,
+          "obstacle_contact_periods": 9,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_17_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 51.86,
+          "path_m": 9.563,
+          "min_clearance_m": 0.1283,
+          "min_clearance_at_fault_m": 0.1285,
+          "final_pose_error_m": 0.1742,
+          "final_heading_error_deg": 28.65,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_18_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 73.98,
+          "path_m": 14.673,
+          "min_clearance_m": 0.1633,
+          "min_clearance_at_fault_m": 0.1633,
+          "final_pose_error_m": 0.3973,
+          "final_heading_error_deg": 32.73,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_19_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 43.16,
+          "path_m": 7.821,
+          "min_clearance_m": 0.1626,
+          "min_clearance_at_fault_m": 0.1626,
+          "final_pose_error_m": 0.281,
+          "final_heading_error_deg": 25.7,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        }
+      ]
+    },
+    "step3_tour5": {
+      "settings": {
+        "sensor": "tof3",
+        "pose": "odometry",
+        "seeds": "0:10",
+        "tour_legs": 5,
+        "gyro_bias_estimate": true
+      },
+      "passed": 1,
+      "total": 10,
+      "pass_rate": 0.1,
+      "failure_kinds": {
+        "odometry": 9,
+        "timeout": 2
+      },
+      "final_pose_error_m": {
+        "mean": 2.685,
+        "max": 4.6255
+      },
+      "final_heading_error_deg": {
+        "mean": 52.5,
+        "max": 153.17
+      },
+      "failed_seeds": [
+        {
+          "seed": 1,
+          "reasons": [
+            "odometry off by 2.077 m > 1.488"
+          ],
+          "final_pose_error_m": 2.0771,
+          "final_heading_error_deg": 19.73,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "odometry off by 4.625 m > 2.208"
+          ],
+          "final_pose_error_m": 4.6255,
+          "final_heading_error_deg": 98.91,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 3,
+          "reasons": [
+            "odometry off by 3.657 m > 1.836"
+          ],
+          "final_pose_error_m": 3.6566,
+          "final_heading_error_deg": 38.72,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 4,
+          "reasons": [
+            "odometry off by 2.595 m > 1.508"
+          ],
+          "final_pose_error_m": 2.5955,
+          "final_heading_error_deg": 37.03,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 5,
+          "reasons": [
+            "not done: step 4: timeout after 60.0 s",
+            "odometry off by 1.818 m > 1.816"
+          ],
+          "final_pose_error_m": 1.8183,
+          "final_heading_error_deg": 8.63,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "not done: step 6: timeout after 60.0 s",
+            "odometry off by 2.970 m > 1.817"
+          ],
+          "final_pose_error_m": 2.9702,
+          "final_heading_error_deg": 48.91,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "odometry off by 2.771 m > 1.876"
+          ],
+          "final_pose_error_m": 2.771,
+          "final_heading_error_deg": 153.17,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "odometry off by 1.711 m > 1.280"
+          ],
+          "final_pose_error_m": 1.7112,
+          "final_heading_error_deg": 3.1,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "odometry off by 3.324 m > 1.237"
+          ],
+          "final_pose_error_m": 3.3242,
+          "final_heading_error_deg": 17.61,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        }
+      ],
+      "falls": 0,
+      "runs_with_bits": 0,
+      "contact_periods": 0,
+      "runs": [
+        {
+          "course": "tour_0_l5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 114.68,
+          "path_m": 20.74,
+          "min_clearance_m": 0.1218,
+          "min_clearance_at_fault_m": 0.1219,
+          "final_pose_error_m": 1.298,
+          "final_heading_error_deg": 99.43,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_1_l5",
+          "passed": false,
+          "reasons": [
+            "odometry off by 2.077 m > 1.488"
+          ],
+          "time_s": 88.58,
+          "path_m": 14.876,
+          "min_clearance_m": 0.2307,
+          "min_clearance_at_fault_m": 0.2307,
+          "final_pose_error_m": 2.0771,
+          "final_heading_error_deg": 19.73,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_2_l5",
+          "passed": false,
+          "reasons": [
+            "odometry off by 4.625 m > 2.208"
+          ],
+          "time_s": 121.58,
+          "path_m": 22.08,
+          "min_clearance_m": 0.1532,
+          "min_clearance_at_fault_m": 0.1534,
+          "final_pose_error_m": 4.6255,
+          "final_heading_error_deg": 98.91,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_3_l5",
+          "passed": false,
+          "reasons": [
+            "odometry off by 3.657 m > 1.836"
+          ],
+          "time_s": 102.78,
+          "path_m": 18.364,
+          "min_clearance_m": 0.1731,
+          "min_clearance_at_fault_m": 0.1731,
+          "final_pose_error_m": 3.6566,
+          "final_heading_error_deg": 38.72,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_4_l5",
+          "passed": false,
+          "reasons": [
+            "odometry off by 2.595 m > 1.508"
+          ],
+          "time_s": 86.98,
+          "path_m": 15.083,
+          "min_clearance_m": 0.4033,
+          "min_clearance_at_fault_m": 0.4033,
+          "final_pose_error_m": 2.5955,
+          "final_heading_error_deg": 37.03,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_5_l5",
+          "passed": false,
+          "reasons": [
+            "not done: step 4: timeout after 60.0 s",
+            "odometry off by 1.818 m > 1.816"
+          ],
+          "time_s": 94.68,
+          "path_m": 18.164,
+          "min_clearance_m": 0.1315,
+          "min_clearance_at_fault_m": 0.1317,
+          "final_pose_error_m": 1.8183,
+          "final_heading_error_deg": 8.63,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_6_l5",
+          "passed": false,
+          "reasons": [
+            "not done: step 6: timeout after 60.0 s",
+            "odometry off by 2.970 m > 1.817"
+          ],
+          "time_s": 100.08,
+          "path_m": 18.169,
+          "min_clearance_m": 0.1288,
+          "min_clearance_at_fault_m": 0.1289,
+          "final_pose_error_m": 2.9702,
+          "final_heading_error_deg": 48.91,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_7_l5",
+          "passed": false,
+          "reasons": [
+            "odometry off by 2.771 m > 1.876"
+          ],
+          "time_s": 108.88,
+          "path_m": 18.757,
+          "min_clearance_m": 0.1356,
+          "min_clearance_at_fault_m": 0.1357,
+          "final_pose_error_m": 2.771,
+          "final_heading_error_deg": 153.17,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_8_l5",
+          "passed": false,
+          "reasons": [
+            "odometry off by 1.711 m > 1.280"
+          ],
+          "time_s": 74.88,
+          "path_m": 12.8,
+          "min_clearance_m": 0.1865,
+          "min_clearance_at_fault_m": 0.1865,
+          "final_pose_error_m": 1.7112,
+          "final_heading_error_deg": 3.1,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_9_l5",
+          "passed": false,
+          "reasons": [
+            "odometry off by 3.324 m > 1.237"
+          ],
+          "time_s": 75.58,
+          "path_m": 12.37,
+          "min_clearance_m": 0.2329,
+          "min_clearance_at_fault_m": 0.2329,
+          "final_pose_error_m": 3.3242,
+          "final_heading_error_deg": 17.61,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        }
+      ]
+    },
+    "step4_tour3_fan31_oracle": {
+      "settings": {
+        "sensor": "fan31",
+        "pose": "oracle",
+        "seeds": "0:20",
+        "tour_legs": 3,
+        "gyro_bias_estimate": true
+      },
+      "passed": 20,
+      "total": 20,
+      "pass_rate": 1.0,
+      "failure_kinds": {},
+      "final_pose_error_m": null,
+      "final_heading_error_deg": null,
+      "failed_seeds": [],
+      "falls": 0,
+      "runs_with_bits": 0,
+      "contact_periods": 0,
+      "runs": [
+        {
+          "course": "tour_0_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 65.88,
+          "path_m": 11.482,
+          "min_clearance_m": 0.1519,
+          "min_clearance_at_fault_m": 0.1519,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_1_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 76.78,
+          "path_m": 14.575,
+          "min_clearance_m": 0.128,
+          "min_clearance_at_fault_m": 0.1281,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_2_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 46.96,
+          "path_m": 7.346,
+          "min_clearance_m": 0.5935,
+          "min_clearance_at_fault_m": 0.5935,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_3_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 63.76,
+          "path_m": 11.178,
+          "min_clearance_m": 0.1368,
+          "min_clearance_at_fault_m": 0.1368,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_4_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 64.16,
+          "path_m": 11.355,
+          "min_clearance_m": 0.139,
+          "min_clearance_at_fault_m": 0.139,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_5_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 47.76,
+          "path_m": 8.188,
+          "min_clearance_m": 0.2445,
+          "min_clearance_at_fault_m": 0.2446,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_6_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 62.36,
+          "path_m": 10.733,
+          "min_clearance_m": 0.3692,
+          "min_clearance_at_fault_m": 0.3692,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_7_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 68.38,
+          "path_m": 12.443,
+          "min_clearance_m": 0.1455,
+          "min_clearance_at_fault_m": 0.1455,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_8_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 49.96,
+          "path_m": 8.848,
+          "min_clearance_m": 0.1528,
+          "min_clearance_at_fault_m": 0.1528,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_9_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 59.94,
+          "path_m": 10.456,
+          "min_clearance_m": 0.1423,
+          "min_clearance_at_fault_m": 0.1425,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_10_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 65.58,
+          "path_m": 11.831,
+          "min_clearance_m": 0.1472,
+          "min_clearance_at_fault_m": 0.1474,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_11_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 68.08,
+          "path_m": 12.265,
+          "min_clearance_m": 0.1409,
+          "min_clearance_at_fault_m": 0.1411,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_12_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 66.58,
+          "path_m": 11.612,
+          "min_clearance_m": 0.236,
+          "min_clearance_at_fault_m": 0.236,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_13_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 44.76,
+          "path_m": 7.594,
+          "min_clearance_m": 0.1459,
+          "min_clearance_at_fault_m": 0.146,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_14_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 56.16,
+          "path_m": 9.791,
+          "min_clearance_m": 0.1385,
+          "min_clearance_at_fault_m": 0.1386,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_15_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 62.26,
+          "path_m": 10.735,
+          "min_clearance_m": 0.1395,
+          "min_clearance_at_fault_m": 0.1395,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_16_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 66.08,
+          "path_m": 11.503,
+          "min_clearance_m": 0.1332,
+          "min_clearance_at_fault_m": 0.1334,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_17_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 56.36,
+          "path_m": 9.724,
+          "min_clearance_m": 0.1372,
+          "min_clearance_at_fault_m": 0.1372,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_18_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 83.88,
+          "path_m": 14.101,
+          "min_clearance_m": 0.1424,
+          "min_clearance_at_fault_m": 0.1425,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_19_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 53.56,
+          "path_m": 9.646,
+          "min_clearance_m": 0.1446,
+          "min_clearance_at_fault_m": 0.1446,
+          "final_pose_error_m": null,
+          "final_heading_error_deg": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        }
+      ]
+    }
+  },
+  "bias_estimate": {
+    "true_gyro_bias_rad_s": 0.005,
+    "logged_from": "step 1 settings, runs/mac65/biasprobe.py",
+    "n": 48,
+    "mean": -0.0822,
+    "min": -0.1024,
+    "max": -0.0605
+  },
+  "diagnostic_zupt_off": {
+    "how": "DeadReckoning.update called without wz_gated (runs/mac65/nozupt.py): no ZUPT and no bias re-estimation (both need the still flag); tour pauses kept; nothing else changed. Diagnostic only.",
+    "tour3": {
+      "settings": {
+        "sensor": "tof3",
+        "pose": "odometry",
+        "seeds": "0:20",
+        "tour_legs": 3,
+        "gyro_bias_estimate": true
+      },
+      "passed": 19,
+      "total": 20,
+      "pass_rate": 0.95,
+      "failure_kinds": {
+        "timeout": 1
+      },
+      "final_pose_error_m": {
+        "mean": 0.399,
+        "max": 0.7982
+      },
+      "final_heading_error_deg": {
+        "mean": 17.0,
+        "max": 31.44
+      },
+      "failed_seeds": [
+        {
+          "seed": 11,
+          "reasons": [
+            "not done: step 6: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 0.7982,
+          "final_heading_error_deg": 31.44,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        }
+      ],
+      "falls": 0,
+      "runs_with_bits": 0,
+      "contact_periods": 0,
+      "runs": [
+        {
+          "course": "tour_0_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 66.08,
+          "path_m": 11.232,
+          "min_clearance_m": 0.2292,
+          "min_clearance_at_fault_m": 0.2294,
+          "final_pose_error_m": 0.4994,
+          "final_heading_error_deg": 21.93,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_1_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 79.58,
+          "path_m": 14.768,
+          "min_clearance_m": 0.1451,
+          "min_clearance_at_fault_m": 0.1453,
+          "final_pose_error_m": 0.3623,
+          "final_heading_error_deg": 18.35,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_2_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 45.06,
+          "path_m": 6.914,
+          "min_clearance_m": 0.727,
+          "min_clearance_at_fault_m": 0.727,
+          "final_pose_error_m": 0.2578,
+          "final_heading_error_deg": 12.75,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_3_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 62.96,
+          "path_m": 10.654,
+          "min_clearance_m": 0.1539,
+          "min_clearance_at_fault_m": 0.1539,
+          "final_pose_error_m": 0.4917,
+          "final_heading_error_deg": 18.13,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_4_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 81.58,
+          "path_m": 15.03,
+          "min_clearance_m": 0.1255,
+          "min_clearance_at_fault_m": 0.1255,
+          "final_pose_error_m": 0.3596,
+          "final_heading_error_deg": 19.63,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_5_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 46.56,
+          "path_m": 7.846,
+          "min_clearance_m": 0.2564,
+          "min_clearance_at_fault_m": 0.2564,
+          "final_pose_error_m": 0.2081,
+          "final_heading_error_deg": 9.85,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_6_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 59.16,
+          "path_m": 9.995,
+          "min_clearance_m": 0.3687,
+          "min_clearance_at_fault_m": 0.3689,
+          "final_pose_error_m": 0.4273,
+          "final_heading_error_deg": 13.61,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_7_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 89.18,
+          "path_m": 15.624,
+          "min_clearance_m": 0.1395,
+          "min_clearance_at_fault_m": 0.1396,
+          "final_pose_error_m": 0.7263,
+          "final_heading_error_deg": 27.75,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_8_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 59.26,
+          "path_m": 10.554,
+          "min_clearance_m": 0.1649,
+          "min_clearance_at_fault_m": 0.1651,
+          "final_pose_error_m": 0.4938,
+          "final_heading_error_deg": 16.34,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_9_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 63.86,
+          "path_m": 10.974,
+          "min_clearance_m": 0.1721,
+          "min_clearance_at_fault_m": 0.1723,
+          "final_pose_error_m": 0.5069,
+          "final_heading_error_deg": 18.32,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_10_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 66.78,
+          "path_m": 11.694,
+          "min_clearance_m": 0.1573,
+          "min_clearance_at_fault_m": 0.1573,
+          "final_pose_error_m": 0.2621,
+          "final_heading_error_deg": 17.52,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_11_l3",
+          "passed": false,
+          "reasons": [
+            "not done: step 6: timeout after 60.0 s"
+          ],
+          "time_s": 109.98,
+          "path_m": 18.413,
+          "min_clearance_m": 0.1212,
+          "min_clearance_at_fault_m": 0.1212,
+          "final_pose_error_m": 0.7982,
+          "final_heading_error_deg": 31.44,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_12_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 64.26,
+          "path_m": 10.91,
+          "min_clearance_m": 0.2809,
+          "min_clearance_at_fault_m": 0.2809,
+          "final_pose_error_m": 0.3942,
+          "final_heading_error_deg": 15.37,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_13_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 45.56,
+          "path_m": 7.472,
+          "min_clearance_m": 0.1678,
+          "min_clearance_at_fault_m": 0.1678,
+          "final_pose_error_m": 0.2264,
+          "final_heading_error_deg": 8.9,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_14_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 58.16,
+          "path_m": 10.329,
+          "min_clearance_m": 0.165,
+          "min_clearance_at_fault_m": 0.165,
+          "final_pose_error_m": 0.3622,
+          "final_heading_error_deg": 14.24,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_15_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 60.06,
+          "path_m": 10.121,
+          "min_clearance_m": 0.2031,
+          "min_clearance_at_fault_m": 0.2031,
+          "final_pose_error_m": 0.1504,
+          "final_heading_error_deg": 11.63,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_16_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 89.18,
+          "path_m": 15.409,
+          "min_clearance_m": 0.122,
+          "min_clearance_at_fault_m": 0.122,
+          "final_pose_error_m": 0.3491,
+          "final_heading_error_deg": 18.25,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_17_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 59.06,
+          "path_m": 9.731,
+          "min_clearance_m": 0.1142,
+          "min_clearance_at_fault_m": 0.1142,
+          "final_pose_error_m": 0.2385,
+          "final_heading_error_deg": 14.42,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_18_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 72.28,
+          "path_m": 12.677,
+          "min_clearance_m": 0.1768,
+          "min_clearance_at_fault_m": 0.1768,
+          "final_pose_error_m": 0.4298,
+          "final_heading_error_deg": 17.69,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_19_l3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 53.96,
+          "path_m": 9.657,
+          "min_clearance_m": 0.1778,
+          "min_clearance_at_fault_m": 0.1779,
+          "final_pose_error_m": 0.4415,
+          "final_heading_error_deg": 13.1,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        }
+      ]
+    },
+    "tour5": {
+      "settings": {
+        "sensor": "tof3",
+        "pose": "odometry",
+        "seeds": "0:10",
+        "tour_legs": 5,
+        "gyro_bias_estimate": true
+      },
+      "passed": 7,
+      "total": 10,
+      "pass_rate": 0.7,
+      "failure_kinds": {
+        "timeout": 3
+      },
+      "final_pose_error_m": {
+        "mean": 0.592,
+        "max": 1.0131
+      },
+      "final_heading_error_deg": {
+        "mean": 28.8,
+        "max": 43.76
+      },
+      "failed_seeds": [
+        {
+          "seed": 0,
+          "reasons": [
+            "not done: step 10: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 1.0131,
+          "final_heading_error_deg": 42.82,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 1,
+          "reasons": [
+            "not done: step 10: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 0.2297,
+          "final_heading_error_deg": 32.72,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "not done: step 10: timeout after 60.0 s"
+          ],
+          "final_pose_error_m": 0.3074,
+          "final_heading_error_deg": 43.76,
+          "contacts": 0,
+          "fell": false,
+          "bits": 0
+        }
+      ],
+      "falls": 0,
+      "runs_with_bits": 0,
+      "contact_periods": 0,
+      "runs": [
+        {
+          "course": "tour_0_l5",
+          "passed": false,
+          "reasons": [
+            "not done: step 10: timeout after 60.0 s"
+          ],
+          "time_s": 145.98,
+          "path_m": 26.747,
+          "min_clearance_m": 0.1405,
+          "min_clearance_at_fault_m": 0.1405,
+          "final_pose_error_m": 1.0131,
+          "final_heading_error_deg": 42.82,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_1_l5",
+          "passed": false,
+          "reasons": [
+            "not done: step 10: timeout after 60.0 s"
+          ],
+          "time_s": 141.08,
+          "path_m": 25.722,
+          "min_clearance_m": 0.1126,
+          "min_clearance_at_fault_m": 0.1126,
+          "final_pose_error_m": 0.2297,
+          "final_heading_error_deg": 32.72,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_2_l5",
+          "passed": false,
+          "reasons": [
+            "not done: step 10: timeout after 60.0 s"
+          ],
+          "time_s": 160.68,
+          "path_m": 29.505,
+          "min_clearance_m": 0.125,
+          "min_clearance_at_fault_m": 0.1252,
+          "final_pose_error_m": 0.3074,
+          "final_heading_error_deg": 43.76,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_3_l5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 122.08,
+          "path_m": 22.402,
+          "min_clearance_m": 0.1464,
+          "min_clearance_at_fault_m": 0.1466,
+          "final_pose_error_m": 0.86,
+          "final_heading_error_deg": 39.36,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_4_l5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 89.18,
+          "path_m": 15.291,
+          "min_clearance_m": 0.2007,
+          "min_clearance_at_fault_m": 0.2007,
+          "final_pose_error_m": 0.8606,
+          "final_heading_error_deg": 27.94,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_5_l5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 89.98,
+          "path_m": 15.627,
+          "min_clearance_m": 0.1503,
+          "min_clearance_at_fault_m": 0.1503,
+          "final_pose_error_m": 0.6542,
+          "final_heading_error_deg": 22.4,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_6_l5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 93.48,
+          "path_m": 16.624,
+          "min_clearance_m": 0.1644,
+          "min_clearance_at_fault_m": 0.1644,
+          "final_pose_error_m": 0.5496,
+          "final_heading_error_deg": 22.33,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_7_l5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 77.28,
+          "path_m": 12.85,
+          "min_clearance_m": 0.1374,
+          "min_clearance_at_fault_m": 0.1374,
+          "final_pose_error_m": 0.6202,
+          "final_heading_error_deg": 23.23,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_8_l5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 70.88,
+          "path_m": 11.661,
+          "min_clearance_m": 0.422,
+          "min_clearance_at_fault_m": 0.4221,
+          "final_pose_error_m": 0.3579,
+          "final_heading_error_deg": 16.01,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "tour_9_l5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 79.88,
+          "path_m": 13.505,
+          "min_clearance_m": 0.1284,
+          "min_clearance_at_fault_m": 0.1284,
+          "final_pose_error_m": 0.4705,
+          "final_heading_error_deg": 17.8,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        }
+      ]
+    }
+  },
+  "finding": "The bias re-estimate averages the gyro while the gate output is 0 for > 0.5 s, assuming the robot stands. The walking policy keeps rotating then (MAC-64: ~20 deg net on the square during zero gate output), so the estimates are -0.060...-0.102 rad/s (mean -0.082) against a true bias of +0.005 rad/s. Subtracting that while walking adds ~0.087 rad/s of heading drift: step 1 mean heading error 98 deg, 0/20 pass. With the ZUPT and the re-estimate off, tour 3 is 19/20 and tour 5 7/10 (timeouts on the last leg), mean heading error 17 / 29 deg.",
+  "acceptance_met": false
+}
