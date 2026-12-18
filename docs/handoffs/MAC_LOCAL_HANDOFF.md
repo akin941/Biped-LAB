@@ -3352,7 +3352,7 @@ verdict: not met. Needs (cloud): a stillness test from the sensors, not the gate
 ---
 
 ## MAC-66 — MAC-64 and MAC-65 again with the fixed odometry (WP6-10)
-Status: `pending` · Deps: WP6-10 on the branch, MAC-54 policy, G = 1.11
+Status: `done (mac-m5, 2026-12-18): MET on every pass-rate line; strict '0 bits' not met (two non-latching 0x400 slew-limit events in movers 2)` · Deps: WP6-10 on the branch, MAC-54 policy, G = 1.11
 
 MAC-64/65 found that the gate's (0, 0) is no proof of standing. The heading hold is gone and the bias is
 re-estimated only from quiet gyro windows. Same setup as MAC-64/65 (tof3 + odometry G 1.11), into `runs/mac66/`:
@@ -3365,6 +3365,34 @@ movers 2 ≥ 25 / 40 (the MAC-64 no-ZUPT level; the navigator does not predict m
 tour 5 ≥ 6 / 10; 0 falls / bits. Report `gyro_bias_updates` (expected 0 while the policy keeps stepping) and the
 estimates if any, every failed seed with reasons, mean / max final position and heading error. Summary JSON under
 `docs/experiments/mac66/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 7c0b7fa on claude/project-thread-8tmecl): MET except the strict "0 bits" line
+```
+MAC-54 policy through the runtime, tof3 + odometry G 1.11, navigator untouched; per-seed lists in summary.json
+run           passed (need)  final pos err mean / max  heading mean / max  falls  bit runs  contacts  bias upd
+static 0:40   40/40 (40)     0.118 / 0.316 m           4.6 / 9.5 deg       0      0         0         0
+movers 1      34/40 (34)     0.182 / 1.100 m           5.6 / 13.9 deg      0      0         632       0
+movers 2      25/40 (25)     0.235 / 1.577 m           6.7 / 12.8 deg      0      2 (0x400) 2135      0
+tour 3 0:20   19/20 (17)     0.399 / 0.798 m           17.0 / 31.4 deg     0      0         0         0
+tour 5 0:10   7/10 (6)       0.592 / 1.013 m           28.8 / 43.8 deg     0      0         0         0
+gyro_bias_updates 0 and gyro_bias_est 0.0 in every run (no quiet 1 s window while the policy steps; as expected)
+fixed courses (all passed; contacts 0, no fall, bits 0, deadline misses 0, bias updates 0) = MAC-63:
+  square 29.88 s, pos err 0.039 m, heading 7.7 deg; obstacle 15.46 s, 0.073 m, clearance 0.171 m;
+  doorway 18.68 s, 2.87 m path, 0.137 m, clearance 0.146 m; crossing 16.16 s, 0.110 m, clearance at fault 0.110 m
+failed seeds:
+  movers 1: 4 7 30 clearance while approaching 0.075 / 0.077 / 0.079 m (0 contacts); 12 clearance 0.053 m (33);
+            21 37 clearance 0.055 m + odometry 1.10 / 0.98 m after being shoved (366 / 233 contacts)
+  movers 2: clearance while approaching on all 15: 4 (0.075, 0 contacts) 6 (0.060, 14) 7 (0.077, 0) 9 (0.027 +
+            odometry 0.96 m, 376) 11 (0.058, 82) 12 (0.047 + odometry 0.46, 215) 14 (0.010 + bit 0x400, 400)
+            20 (0.069, 14) 22 (0.075, 6) 23 (0.057, 2) 25 (0.037 + bit 0x400, 88) 29 (0.063, 17) 37 (0.059 +
+            odometry 1.04, 227) 38 (0.046, 74) 39 (0.028 + odometry 1.58, 620)
+  tour 3: 11 timeout on the last leg (step 6); tour 5: 0 1 2 timeout on the last leg (step 10)
+bits: 0x400 = EVENT_SLEW_LIMIT (non-latching; legs shoved by a moving box); no fault bit in any run
+verdict: every pass-rate line, the fixed courses and "0 falls" are met; read strictly, "0 bits" is not (seeds 14
+  and 25 of movers 2, already among the failures). Numbers equal the MAC-64/65 ZUPT-off diagnostic. Tour heading
+  error still grows (17 / 29 deg) because the 0.005 rad/s bias is never re-measured: the policy never stands.
+  No hardware.
+```
 
 ---
 
