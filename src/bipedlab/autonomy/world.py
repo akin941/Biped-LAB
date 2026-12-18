@@ -79,6 +79,10 @@ def add_obstacles(xml_path: str | Path, boxes: Sequence[Box]) -> mujoco.MjModel:
         g.size = [b.hx, b.hy, b.h / 2]
         g.pos = [b.x, b.y, b.h / 2]
         g.rgba = [0.8, 0.45, 0.2, 1.0]
+        # Collide with the robot's servo boxes (contype 2) and feet (contype 1); the
+        # default 0 / 0 made the boxes ghosts the legs walked through (found in MAC-59).
+        g.contype = 3
+        g.conaffinity = 3
     return spec.compile()
 
 

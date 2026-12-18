@@ -3103,5 +3103,31 @@ verdict: not met. Needs (cloud): colliding obstacle geoms (and rerun MAC-57/58/5
 
 ---
 
+## MAC-60 — re-run MAC-57, MAC-58 and MAC-59 with colliding obstacles and the hysteresis fix (WP6-04)
+Status: `ready` · Deps: WP6-04 on the branch, MAC-54 policy, G = 1.11 (MAC-58)
+
+MAC-59 found the boxes never collided and the navigator dithered between ToF cones. Both are fixed (WP6-04); the
+doorway course's walls are also longer now. Same commands as before, all three courses each:
+```bash
+P=<mac54>/runs/mac54
+A="--model biped_ds3218b_heavy --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5"
+R="-- --controller policy:$P/policy.bpml --joint-feedback commanded"
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --out runs/mac60/oracle_$c.json $R
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --pose odometry --odom-vx-gain 1.11 \
+      --out runs/mac60/odom_$c.json $R
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --pose odometry --odom-vx-gain 1.11 \
+      --sensor tof3 --out runs/mac60/tof3_$c.json $R
+done
+# then tof3 doorway once more with --realtime
+```
+Before the runs, confirm the fix in the model: `uv run pytest tests/unit/test_autonomy.py -k collide`.
+Report per run as MAC-58 (passed, pose errors, clearance, obstacle_contact_periods, falls, time). Do not tune.
+
+**Acceptance (WP6-01…04):** all nine runs `passed` (now with real contacts counted) and the realtime run with
+≤ 10 deadline misses. Summary JSON under `docs/experiments/mac60/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

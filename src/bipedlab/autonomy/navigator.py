@@ -43,10 +43,18 @@ class NavLimits:
     slow_radius: float = 0.3  # m, vx ramps down inside this distance to a goal
     turn_in_place: float = math.radians(50)  # |heading error| above which vx = 0
     # Obstacles (all m): robot half width incl. margin, stop / slow distances.
-    half_width: float = 0.14  # trunk+legs fit in ~0.09 m (bounding spheres)
+    half_width: float = 0.15  # trunk+legs fit in ~0.09 m (bounding spheres)
     stop_dist: float = 0.25
     slow_dist: float = 0.6
     clear_dist: float = 0.8  # a beam is "clear" if free this far (or past the goal)
+    # WP6-03 (MAC-59): with coarse ToF cones two gaps can tie and the choice flips side
+    # every update, so the robot turns back and forth on the spot. Switching side costs
+    # this many radians of extra heading, and a turn on the spot keeps its direction.
+    switch_cost: float = 0.6
+    # Prefer headings that stay free further (towards the goal distance, up to the
+    # sensor range): rad of extra cost per metre short. Without it a heading that is
+    # free for clear_dist but then meets a wall ties with an open doorway.
+    shortfall_cost: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -117,8 +125,11 @@ def choose_heading(
     ranges: Sequence[float],
     fan: RangeFan,
     lim: NavLimits,
+    side: float = 0.0,
 ) -> tuple[float | None, float]:
-    """Follow-the-gap on robot-wide corridors: (body-frame heading to steer to, or
+    """Follow-the-gap on robot-wide corridors (``side`` > 0 / < 0: the detour so far
+    passes left / right of the goal bearing; a detour on the other side costs
+    ``lim.switch_cost`` more): (body-frame heading to steer to, or
     None if no direction is clear; free distance along that heading, or straight
     ahead when blocked)."""
     r = np.asarray(ranges, dtype=float)
@@ -135,7 +146,10 @@ def choose_heading(
         free = corridor_clearance(h, r, a, fan.max_range, lim.half_width)
         if free < need:
             continue
-        cost = abs(wrap(h - goal_bearing))
+        dev = wrap(h - goal_bearing)
+        cost = abs(dev) + lim.shortfall_cost * max(0.0, min(goal_dist, fan.max_range) - free)
+        if side * dev < 0 and cost > 0.1:
+            cost += lim.switch_cost
         if cost < best_cost - 1e-9:
             best, best_free, best_cost = h, free, cost
     if best is None:
@@ -162,11 +176,13 @@ class Navigator:
         self.status = Status(step=0)
         self._step_t0: float | None = None
         self.min_front = math.inf
+        self._side = 0.0  # side of the current detour around an obstacle, for hysteresis
 
     def _advance(self, t: float, why: str) -> None:
         self.status.events.append(f"{t:.2f}s step {self.status.step} {why}")
         self.status.step += 1
         self._step_t0 = None
+        self._side = 0.0
         if self.status.step >= len(self.mission):
             self.status.done = True
 
@@ -216,12 +232,18 @@ class Navigator:
         heading: float | None = bearing
         speed_scale = 1.0
         if ranges is not None:
-            heading, front = choose_heading(bearing, dist, ranges, self.fan, lim)
+            heading, front = choose_heading(bearing, dist, ranges, self.fan, lim, self._side)
             self.min_front = min(self.min_front, front)
             if front < lim.slow_dist:
                 speed_scale = max(0.0, (front - lim.stop_dist) / (lim.slow_dist - lim.stop_dist))
-        if heading is None:  # boxed in ahead: turn on the spot towards the goal side
-            return 0.0, math.copysign(lim.wz_max, bearing if bearing != 0 else 1.0)
+        if heading is None:  # boxed in ahead: turn on the spot, keeping the last side
+            side = self._side or (bearing if bearing != 0 else 1.0)
+            self._side = math.copysign(1.0, side)
+            return 0.0, math.copysign(lim.wz_max, side)
+        # Remember which side of the goal the detour takes; forget it once the robot
+        # can head (nearly) straight at the goal again.
+        dev = wrap(heading - bearing)
+        self._side = math.copysign(1.0, dev) if abs(dev) > 0.1 else 0.0
         wz = float(np.clip(lim.k_heading * heading, -lim.wz_max, lim.wz_max))
         if abs(heading) > lim.turn_in_place:
             return 0.0, wz

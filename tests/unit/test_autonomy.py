@@ -267,3 +267,27 @@ def test_mujoco_tof_sensor_matches_the_2d_geometry():
     np.testing.assert_allclose(
         world.MjRangeSensor(m, fan).read(d), bot.ranges(fan, c.obstacles), atol=2e-3
     )
+
+
+def test_obstacles_collide_with_the_robot():
+    """MAC-59: the boxes had contype 0 and the legs walked through them."""
+    box = world.Box(0.0, 0.0, 0.2, 0.2, 0.3)  # right where the robot stands
+    m = world.add_obstacles(bve.DS3218B_HEAVY_SCENE, [box])
+    d = mujoco.MjData(m)
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    mujoco.mj_forward(m, d)
+    obstacle = m.geom(f"{world.OBSTACLE_PREFIX}0").id
+    hits = [c for c in d.contact[: d.ncon] if obstacle in (c.geom1, c.geom2)]
+    assert hits, "robot and obstacle overlap but produce no contact"
+
+
+def test_detour_side_has_hysteresis():
+    """Two equally good gaps either side of a blocked goal: once one is taken the
+    navigator keeps it instead of flipping every update (MAC-59 dithering)."""
+    fan = nv.RangeFan.tof()
+    lim = nv.NavLimits()
+    r = np.full(len(fan.angles), fan.max_range)
+    r[list(fan.cones[1])] = 0.4  # front cone blocked, both sides open
+    left, _ = nv.choose_heading(0.0, 2.0, r, fan, lim, side=1.0)
+    right, _ = nv.choose_heading(0.0, 2.0, r, fan, lim, side=-1.0)
+    assert left is not None and right is not None and left > 0 > right
