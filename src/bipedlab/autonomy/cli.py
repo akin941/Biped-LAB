@@ -47,6 +47,11 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
         default=0.005,
         help="rad/s left on the gyro after the start-up calibration (odometry)",
     )
+    p.add_argument(
+        "--no-gyro-bias-estimate",
+        action="store_true",
+        help="WP6-09 off: keep the start-up bias, do not re-estimate it while standing",
+    )
     p.add_argument("--sensor", choices=sorted(SENSORS), default="fan31")
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--env-label", default="unlabelled", help="cloud / gha-linux / mac-m5")
@@ -64,7 +69,11 @@ def parse(p: argparse.ArgumentParser) -> argparse.Namespace:
 
 def run(course: world.Course, a: argparse.Namespace) -> dict[str, Any]:
     """One course with the options in ``a``; adds ``passed`` / ``reasons``."""
-    odo = odometry.DeadReckoning(vx_gain=a.odom_vx_gain) if a.pose == "odometry" else None
+    odo = (
+        odometry.DeadReckoning(vx_gain=a.odom_vx_gain, estimate_bias=not a.no_gyro_bias_estimate)
+        if a.pose == "odometry"
+        else None
+    )
     bias = a.gyro_bias if odo is not None else 0.0
     if a.kinematic:
         r = runner.run_course_kinematic(

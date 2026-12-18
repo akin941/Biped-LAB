@@ -434,9 +434,51 @@ def test_at_fault_clearance_ignores_a_box_running_into_a_standing_robot():
 def test_zero_velocity_update_holds_the_heading_while_standing():
     from bipedlab.autonomy.odometry import DeadReckoning
 
-    dr = DeadReckoning()
+    dr = DeadReckoning(estimate_bias=False)  # bias learning: next test
     for _ in range(100):
         dr.update(0.02, 0.0, 0.01, wz_gated=0.0)
     assert dr.pose.yaw == 0.0
     dr.update(0.02, 0.0, 0.01)  # without the gate's wz: integrated as before
     assert dr.pose.yaw == pytest.approx(0.0002)
+
+
+def test_random_tour_returns_home_and_keeps_boxes_off_the_waypoints():
+    c = world.random_tour(3, legs=4, pause_s=2.0)
+    goals = [s for s in c.mission if isinstance(s, ms.GoTo)]
+    pauses = [s for s in c.mission if isinstance(s, ms.Walk)]
+    assert len(goals) == 5 and (goals[-1].x, goals[-1].y) == (0.0, 0.0)
+    assert len(pauses) == 5 and all(p.vx == 0 and p.wz == 0 and p.seconds == 2.0 for p in pauses)
+    assert all(world.box_clearance(g.x, g.y, c.obstacles) >= 0.4 for g in goals)
+    assert 4 <= len(c.obstacles) <= 8
+    assert world.random_tour(3, legs=4) == c
+    assert not any(isinstance(s, ms.Walk) for s in world.random_tour(3, pause_s=0).mission)
+
+
+def test_dead_reckoning_re_estimates_gyro_bias_while_standing():
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    for estimate in (True, False):
+        dr = DeadReckoning(estimate_bias=estimate)
+        for _ in range(100):  # 2 s standing: the gyro reads only its bias
+            dr.update(0.02, 0.0, 0.01, 0.0)
+        assert dr.pose.yaw == 0.0  # zero-velocity update holds the heading
+        for _ in range(500):  # 10 s straight
+            dr.update(0.02, 0.2, 0.01, 0.0)
+        if estimate:
+            assert dr.gyro_bias_est == pytest.approx(0.01)
+            assert dr.pose.yaw == pytest.approx(0.0, abs=1e-9)
+        else:
+            assert dr.gyro_bias_est == 0.0 and dr.pose.yaw == pytest.approx(0.1)
+
+
+@pytest.mark.parametrize("seed", [0, 1])
+def test_tours_finish_with_three_tof_sensors_and_odometry(seed):
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    c = world.random_tour(seed, legs=3)
+    r = runner.run_course_kinematic(
+        c, max_s=480.0, robot=world.KinematicRobot(wz_bias=0.06), fan=nv.RangeFan.tof(),
+        odometry=DeadReckoning(vx_gain=0.9), gyro_bias=0.005,
+    )  # fmt: skip
+    assert runner.verdict(r) == (True, []), r
+    assert r["final_heading_error_deg"] < 15.0

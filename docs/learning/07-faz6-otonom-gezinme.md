@@ -71,3 +71,13 @@ gezinmenin hatası sayılmaz (ama düşerse yine başarısız). Bulutta kinemati
 1 hareketli kutuyla 100 parkurdan 92'si, 2 kutuyla 83'ü geçti (3 ToF sensör). Bu bir
 başlangıç çizgisi: gezinme kodu kutunun nereye gideceğini henüz tahmin etmiyor.
 Yürüyen politikayla ölçüm: MAC-64.
+
+## Uzun görevler ve jiroskop sapması (WP6-09)
+
+Tek hedef yerine artık "tur" var: 4 × 3,2 m'lik bir odada 3–5 durak, sonra başlangıç
+noktasına dönüş (10 m civarı yol). Bu turlar gizli bir sorunu gösterdi: başlangıçta
+kalibre edilse bile jiroskopta kalan küçük hata (0,005 rad/s) 1–2 dakikada robotun
+yönünü ortalama 22° kaydırıyor ve robot eve dönemiyor. Çözüm: robot her durakta 2 saniye
+duruyor; dururken jiroskobun gösterdiği şey sadece kendi hatası olduğu için bu hata
+yeniden ölçülüp çıkarılıyor. Bulutta kinematik testte yön hatası 22°'den 8°'ye indi,
+3 duraklı turlarda başarı 87/100'den 95/100'e çıktı. Yürüyen politikayla ölçüm: MAC-65.

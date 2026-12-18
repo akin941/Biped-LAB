@@ -3277,5 +3277,22 @@ contacts (see WP6-08); report every failed seed with its reasons and the number 
 
 ---
 
+## MAC-65 — longer missions: random tours with the walking policy (WP6-09)
+Status: `pending` · Deps: WP6-09 on the branch, MAC-54 policy, G = 1.11; run after MAC-64
+
+Tours are 3–5 waypoints in a 4 m × 3.2 m room with a 2 s stand at each, then back to the start; odometry
+re-estimates the gyro bias while standing. Same setup as MAC-63/64 (tof3 + odometry G 1.11 unless noted), into
+`runs/mac65/`:
+1. `scripts/nav_benchmark.py --tour 3 --seeds 0:20` tof3 + odometry.
+2. The same with `--no-gyro-bias-estimate --tour-pause 0` (the old odometry, for comparison).
+3. `--tour 5 --seeds 0:10` tof3 + odometry.
+4. `--tour 3 --seeds 0:20 --sensor fan31 --pose oracle` (upper bound).
+
+**Acceptance (WP6-09):** step 1 ≥ 18 / 20 and step 3 ≥ 9 / 10 with 0 falls / bits; step 1's mean final heading
+error below step 2's; report every failed seed with reasons, mean / max final position and heading error and the
+mean bias estimate if logged. Summary JSON under `docs/experiments/mac65/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)
