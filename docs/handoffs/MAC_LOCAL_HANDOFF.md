@@ -3227,5 +3227,18 @@ verdict: met as written. Cloud: decide whether a doorway that must be passed (wa
 
 ---
 
+## MAC-63 — MAC-62 again with see-through clearing of the memory (WP6-07)
+Status: `ready` · Deps: WP6-07 on the branch, MAC-54 policy, G = 1.11
+
+MAC-62 passed but walked round the doorway wall: remembered ToF arcs closed the 0.6 m gap. Readings now erase
+remembered points they see through. Repeat MAC-62 exactly (40 random seeds tof3 + odometry, 40 fan31 + oracle,
+the three fixed courses tof3 + odometry) into `runs/mac63/`, then the tof3 doorway once with `--realtime`.
+
+**Acceptance (WP6-07):** the MAC-62 bars, plus the doorway passed through the door (path < 3 m) in both the
+lockstep and the realtime run. Report as MAC-62 (every failed seed and why). Summary JSON under
+`docs/experiments/mac63/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

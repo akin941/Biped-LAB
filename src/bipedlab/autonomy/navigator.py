@@ -202,19 +202,42 @@ class Navigator:
     def _remember(
         self, t: float, pose: Pose2D, ranges: Sequence[float]
     ) -> tuple[np.ndarray, np.ndarray] | None:
-        """Store this scan's hits; return the older remembered ones in the body frame."""
+        """Store this scan's hits; return the older remembered ones in the body frame.
+
+        A single-zone ToF cone only says "something at r somewhere in the cone", so its
+        hit is stored as an arc over the cone's rays. Such arcs pile up as phantoms
+        across a doorway (MAC-62: the robot walked round the wall instead), so every
+        reading also clears remembered points it sees through: inside its cone (or
+        beam) and nearer than what it measures now."""
         lim = self.lim
         if lim.memory_s <= 0:
             return None
         mem = self._memory
-        for k in [k for k, v in mem.items() if t - v[2] > lim.memory_s]:
-            del mem[k]
+        fan = self.fan
+        angles = np.asarray(fan.angles)
+        r_now = np.asarray(ranges, dtype=float)
+        if fan.cones:
+            zones = [(angles[list(c)].min(), angles[list(c)].max(), float(r_now[c[0]]),
+                      angles[list(c)]) for c in fan.cones]  # fmt: skip
+        else:
+            half = float(np.min(np.diff(angles))) / 2 if len(angles) > 1 else 0.01
+            zones = [(a - half, a + half, float(r), np.array([a]))
+                     for a, r in zip(angles, r_now, strict=True)]  # fmt: skip
+        for k, (x, y, t0) in list(mem.items()):
+            if t - t0 > lim.memory_s:
+                del mem[k]
+                continue
+            dist = math.hypot(x - pose.x, y - pose.y)
+            bear = wrap(math.atan2(y - pose.y, x - pose.x) - pose.yaw)
+            if any(lo <= bear <= hi and dist < r - 0.03 for lo, hi, r, _ in zones):
+                del mem[k]  # seen through now
         old = list(mem.values())
-        for r, a in zip(ranges, self.fan.angles, strict=True):
-            if r < self.fan.max_range - 1e-9:
-                x = pose.x + r * math.cos(pose.yaw + a)
-                y = pose.y + r * math.sin(pose.yaw + a)
-                mem[(round(x / 0.02), round(y / 0.02))] = (x, y, t)
+        for _, _, r, rays in zones:
+            if r < fan.max_range - 1e-9:
+                for a in rays:
+                    x = pose.x + r * math.cos(pose.yaw + a)
+                    y = pose.y + r * math.sin(pose.yaw + a)
+                    mem[(round(x / 0.02), round(y / 0.02))] = (x, y, t)
         while len(mem) > lim.memory_points:
             del mem[min(mem, key=lambda k: mem[k][2])]
         if not old:

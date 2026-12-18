@@ -325,19 +325,52 @@ def test_random_courses_pass_on_the_kinematic_stand_in_most_of_the_time():
 
 
 def test_remembered_hits_keep_blocking_after_they_leave_the_cones():
-    """WP6-06: a box seen once still blocks the corridor while out of sensor view."""
+    """WP6-06: a box seen once still blocks the corridor once the robot has turned so
+    that it lies outside every cone (the cones no longer see it, nor through it)."""
     fan = nv.RangeFan.tof()
     seen = np.full(len(fan.angles), fan.max_range)
-    seen[list(fan.cones[1])] = 0.35  # box straight ahead
-    blind = np.full(len(fan.angles), fan.max_range)  # e.g. it slipped between cones
-    pose = nv.Pose2D(0, 0, 0)
+    seen[list(fan.cones[1])] = 0.35  # box straight ahead, goal behind it
+    blind = np.full(len(fan.angles), fan.max_range)
+    turned = nv.Pose2D(0, 0, math.radians(45))  # box now at -45 deg, outside the cones
     out = {}
     for mem in (0.0, 5.0):
         nav = nv.Navigator([ms.GoTo(2.0, 0.0)], nv.NavLimits(memory_s=mem), fan)
-        nav.update(0.0, pose, seen)
-        out[mem] = nav.update(0.1, pose, blind)
-    assert out[0.0] == pytest.approx((nav.lim.vx_max, 0.0))  # forgot it: straight on
-    assert out[5.0][0] < nav.lim.vx_max and out[5.0][1] != 0.0  # still steers around
+        nav.update(0.0, nv.Pose2D(0, 0, 0), seen)
+        out[mem] = nav.update(0.1, turned, blind)
+    assert out[0.0] == pytest.approx((0.1, -0.6))  # forgot it: turns back at the box
+    # Remembering it, the heading it steers to (wz / k_heading) keeps the robot's
+    # corridor clear of what is left of the remembered arc (the part inside the right
+    # cone, which now reads clear, is forgotten: the box cannot be there).
+    heading = out[5.0][1] / nv.NavLimits().k_heading
+    arc = np.array(fan.angles)[list(fan.cones[1])] - math.radians(45)
+    arc = arc[arc < min(fan.angles)]
+    assert len(arc)
+    free = nv.corridor_clearance(heading, np.full(len(arc), 0.35), arc, fan.max_range, 0.15)
+    assert out[5.0] != out[0.0] and free == fan.max_range
+
+
+@pytest.mark.parametrize("fan", [nv.RangeFan.default(), nv.RangeFan.tof()], ids=["fan31", "tof3"])
+@pytest.mark.parametrize("bias", [0.06, -0.06])
+def test_doorway_is_passed_through_the_door(fan, bias):
+    """MAC-62: remembered ToF arcs closed the door and the robot walked round the
+    2.5 m wall (7.8 m path). Through the door the path is ~2.1 m."""
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    c = world.load_course(ROOT / "simulation/courses/doorway.json")
+    r = runner.run_course_kinematic(
+        c, robot=world.KinematicRobot(wz_bias=bias), fan=fan,
+        odometry=DeadReckoning(vx_gain=0.9), gyro_bias=0.005,
+    )  # fmt: skip
+    assert r["done"] and r["path_m"] < 3.0, r
+
+
+def test_memory_forgets_points_a_reading_sees_through():
+    fan = nv.RangeFan.tof()
     nav = nv.Navigator([ms.GoTo(2.0, 0.0)], nv.NavLimits(memory_s=5.0), fan)
-    nav.update(0.0, pose, seen)
-    assert nav.update(6.0, pose, blind) == pytest.approx((nav.lim.vx_max, 0.0))  # expired
+    pose = nv.Pose2D(0, 0, 0)
+    near = np.full(len(fan.angles), fan.max_range)
+    near[list(fan.cones[1])] = 0.5
+    nav._remember(0.0, pose, near)
+    assert nav._memory
+    nav._remember(0.1, pose, np.full(len(fan.angles), fan.max_range))  # now clear
+    assert not nav._memory
