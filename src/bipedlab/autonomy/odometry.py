@@ -42,10 +42,17 @@ class GateMirror:
 class DeadReckoning:
     """Integrates gated forward speed along the gyro-integrated heading.
 
-    WP6-09: while the robot stands (gate output 0, 0 for longer than ``settle_s``) the
-    gyro reads only its bias; after at least ``bias_window_s`` of standing the mean of
-    those readings replaces the bias estimate, which is subtracted from then on. On a
-    long mission a short stop at each waypoint keeps the heading drift bounded."""
+    The gyro is always integrated: the walking policy keeps stepping and turning for a
+    while after the gate reaches (0, 0) (MAC-64: 20 deg net, up to 38 deg/s), so a
+    zero gate command is no proof that the robot stands (the WP6-08 heading hold and
+    the first WP6-09 bias estimate assumed it was, and failed on the walking robot).
+
+    WP6-09 bias re-estimate: when the gate has passed (0, 0) for longer than
+    ``settle_s`` and the last ``bias_window_s`` of gyro readings were quiet (every
+    reading within ``quiet_dev`` of their mean, and the mean within ``max_bias``), the
+    robot really stands and that mean is the gyro bias; it replaces the estimate when
+    the robot moves on and is subtracted from then on. A robot that keeps swaying never
+    passes the check and keeps the start-up bias."""
 
     pose: Pose2D = Pose2D(0.0, 0.0, 0.0)
     vx_gain: float = 1.0
@@ -53,33 +60,48 @@ class DeadReckoning:
     estimate_bias: bool = True
     settle_s: float = 0.5
     bias_window_s: float = 1.0
+    quiet_dev: float = 0.02  # rad/s
+    max_bias: float = 0.02  # rad/s; MPU6050 after start-up calibration is well inside
     gyro_bias_est: float = 0.0
+    bias_updates: int = 0
     _still_s: float = 0.0
-    _sum: float = 0.0
-    _n_s: float = 0.0
+    _window: list[tuple[float, float]] = field(default_factory=list)  # (dt, gyro)
+
+    def _quiet_mean(self) -> float | None:
+        span = sum(dt for dt, _ in self._window)
+        if span < self.bias_window_s - 1e-9:
+            return None
+        mean = sum(dt * g for dt, g in self._window) / span
+        if abs(mean) > self.max_bias or any(
+            abs(g - mean) > self.quiet_dev for _, g in self._window
+        ):
+            return None
+        return mean
 
     def update(
         self, dt: float, vx_gated: float, gyro_z: float, wz_gated: float | None = None
     ) -> Pose2D:
-        """``wz_gated`` (WP6-08): when the gate passes no motion at all, the robot
-        stands and the gyro reading is bias, so the heading is held (a zero-velocity
-        update); without it the gyro is always integrated."""
+        """``wz_gated``: the gate's yaw-rate output; without it the bias is never
+        re-estimated (the robot cannot know it was told to stand)."""
         p = self.pose
-        still = wz_gated is not None and abs(vx_gated) < 1e-3 and abs(wz_gated) < 1e-3
-        if still:
+        gate_zero = wz_gated is not None and abs(vx_gated) < 1e-3 and abs(wz_gated) < 1e-3
+        if gate_zero and self.estimate_bias:
             self._still_s += dt
-            if self.estimate_bias and self._still_s > self.settle_s:
-                self._sum += gyro_z * dt
-                self._n_s += dt
-            gyro_z = 0.0
-        else:
-            if self._n_s >= self.bias_window_s:
-                self.gyro_bias_est = self._sum / self._n_s
-            self._still_s = self._sum = self._n_s = 0.0
-            gyro_z -= self.gyro_bias_est
-        yaw = wrap(p.yaw + gyro_z * dt)
+            if self._still_s > self.settle_s:
+                self._window.append((dt, gyro_z))
+                while sum(d for d, _ in self._window[1:]) >= self.bias_window_s:
+                    self._window.pop(0)
+        elif self._window or self._still_s:
+            mean = self._quiet_mean()
+            if mean is not None:
+                self.gyro_bias_est = mean
+                self.bias_updates += 1
+            self._still_s = 0.0
+            self._window.clear()
+        rate = gyro_z - self.gyro_bias_est
+        yaw = wrap(p.yaw + rate * dt)
         v = self.vx_gain * vx_gated
-        mid = wrap(p.yaw + 0.5 * gyro_z * dt)
+        mid = wrap(p.yaw + 0.5 * rate * dt)
         self.pose = Pose2D(p.x + v * math.cos(mid) * dt, p.y + v * math.sin(mid) * dt, yaw)
         self.distance += abs(v) * dt
         return self.pose

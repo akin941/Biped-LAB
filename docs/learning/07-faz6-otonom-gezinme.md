@@ -81,3 +81,10 @@ yönünü ortalama 22° kaydırıyor ve robot eve dönemiyor. Çözüm: robot he
 duruyor; dururken jiroskobun gösterdiği şey sadece kendi hatası olduğu için bu hata
 yeniden ölçülüp çıkarılıyor. Bulutta kinematik testte yön hatası 22°'den 8°'ye indi,
 3 duraklı turlarda başarı 87/100'den 95/100'e çıktı. Yürüyen politikayla ölçüm: MAC-65.
+
+**Mac'teki deneme bunu çürüttü (MAC-64/65).** Yürüyen robot, "dur" komutundan sonra da
+birkaç saniye adım atıp dönmeye devam ediyor. Kod bu dönüşü jiroskop hatası sandı ve
+konum tahmini bozuldu. Düzeltme (WP6-10): jiroskop her zaman hesaba katılıyor; hata
+yalnızca jiroskop gerçekten sakin olduğunda yeniden ölçülüyor. Robot durduğunda adım
+atmayı sürdürdüğü sürece eski (WP6-02) hesap kullanılıyor. Bulut modeli de artık durduktan
+sonra sallanıyor; böylece bu tür hatalar Mac'e gitmeden görülebiliyor.

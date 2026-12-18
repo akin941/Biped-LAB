@@ -28,6 +28,15 @@ SENSORS = {
 def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--kinematic", action="store_true", help="no runtime, unicycle stand-in")
     p.add_argument("--wz-bias", type=float, default=0.06, help="kinematic yaw drift, rad/s")
+    p.add_argument(
+        "--stop-sway",
+        type=float,
+        default=0.6,
+        help="kinematic: yaw sway after stopping, rad/s (MAC-64: the policy keeps stepping)",
+    )
+    p.add_argument(
+        "--stop-drift", type=float, default=0.1, help="kinematic: net yaw rate after stopping"
+    )
     p.add_argument("--model", choices=sorted(MODELS), default="biped_ds3218b_heavy")
     p.add_argument("--binary", type=Path, default=rb.DEFAULT_BINARY)
     p.add_argument("--max-s", type=float, default=120.0)
@@ -79,7 +88,12 @@ def run(course: world.Course, a: argparse.Namespace) -> dict[str, Any]:
         r = runner.run_course_kinematic(
             course,
             max_s=a.max_s,
-            robot=world.KinematicRobot(pose=course.start, wz_bias=a.wz_bias),
+            robot=world.KinematicRobot(
+                pose=course.start,
+                wz_bias=a.wz_bias,
+                stop_sway=a.stop_sway,
+                stop_drift=a.stop_drift,
+            ),
             odometry=odo,
             gyro_bias=bias,
             fan=SENSORS[a.sensor](),

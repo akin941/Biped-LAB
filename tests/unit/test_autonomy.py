@@ -431,15 +431,14 @@ def test_at_fault_clearance_ignores_a_box_running_into_a_standing_robot():
     assert walk.min_clearance_at_fault == pytest.approx(walk.min_clearance)
 
 
-def test_zero_velocity_update_holds_the_heading_while_standing():
+def test_odometry_integrates_the_gyro_while_the_gate_is_zero():
+    """MAC-64: the walking robot keeps turning after the gate reaches (0, 0)."""
     from bipedlab.autonomy.odometry import DeadReckoning
 
-    dr = DeadReckoning(estimate_bias=False)  # bias learning: next test
+    dr = DeadReckoning()
     for _ in range(100):
-        dr.update(0.02, 0.0, 0.01, wz_gated=0.0)
-    assert dr.pose.yaw == 0.0
-    dr.update(0.02, 0.0, 0.01)  # without the gate's wz: integrated as before
-    assert dr.pose.yaw == pytest.approx(0.0002)
+        dr.update(0.02, 0.0, 0.3, wz_gated=0.0)
+    assert dr.pose.yaw == pytest.approx(0.6)
 
 
 def test_random_tour_returns_home_and_keeps_boxes_off_the_waypoints():
@@ -454,21 +453,43 @@ def test_random_tour_returns_home_and_keeps_boxes_off_the_waypoints():
     assert not any(isinstance(s, ms.Walk) for s in world.random_tour(3, pause_s=0).mission)
 
 
-def test_dead_reckoning_re_estimates_gyro_bias_while_standing():
+def test_dead_reckoning_re_estimates_gyro_bias_only_when_really_standing():
     from bipedlab.autonomy.odometry import DeadReckoning
 
-    for estimate in (True, False):
-        dr = DeadReckoning(estimate_bias=estimate)
-        for _ in range(100):  # 2 s standing: the gyro reads only its bias
-            dr.update(0.02, 0.0, 0.01, 0.0)
-        assert dr.pose.yaw == 0.0  # zero-velocity update holds the heading
-        for _ in range(500):  # 10 s straight
+    def run(dr, readings):
+        for g in readings:  # gate (0, 0) while these come in
+            dr.update(0.02, 0.0, g, 0.0)
+        for _ in range(500):  # then 10 s straight with a 0.01 rad/s bias
             dr.update(0.02, 0.2, 0.01, 0.0)
-        if estimate:
-            assert dr.gyro_bias_est == pytest.approx(0.01)
-            assert dr.pose.yaw == pytest.approx(0.0, abs=1e-9)
-        else:
-            assert dr.gyro_bias_est == 0.0 and dr.pose.yaw == pytest.approx(0.1)
+        return dr
+
+    quiet = [0.01] * 100  # 2 s standing: the gyro reads only its bias
+    dr = run(DeadReckoning(), quiet)
+    assert dr.bias_updates == 1 and dr.gyro_bias_est == pytest.approx(0.01)
+    assert dr.pose.yaw == pytest.approx(0.02)  # only the 2 s before the estimate
+    off = run(DeadReckoning(estimate_bias=False), quiet)
+    assert off.gyro_bias_est == 0.0 and off.pose.yaw == pytest.approx(0.12)
+    sway = [0.01 + 0.3 * math.sin(2 * math.pi * 1.8 * 0.02 * k) for k in range(100)]
+    swaying = run(DeadReckoning(), sway)  # still stepping: no estimate
+    assert swaying.bias_updates == 0 and swaying.gyro_bias_est == 0.0
+    big = run(DeadReckoning(), [0.05] * 100)  # a slow steady turn is not a bias
+    assert big.bias_updates == 0
+
+
+def test_stand_in_keeps_turning_after_it_stops():
+    bot = world.KinematicRobot(wz_bias=0.0, stop_sway=0.6, stop_drift=0.1)
+    for _ in range(50):
+        bot.step(0.02)
+    assert bot.pose.yaw == 0.0  # has not walked yet: stands still
+    bot.submit(0.2, 0.0)
+    for _ in range(100):
+        bot.step(0.02)
+    bot._fresh = None
+    rates = []
+    for _ in range(150):
+        bot.step(0.02)
+        rates.append(bot.yaw_rate)
+    assert max(abs(r) for r in rates) > 0.3
 
 
 @pytest.mark.parametrize("seed", [0, 1])

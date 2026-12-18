@@ -72,6 +72,7 @@ def main() -> None:
         keep = ("course", "passed", "reasons", "time_s", "path_m", "min_clearance_m",
                 "min_clearance_at_fault_m",
                 "final_pose_error_m", "final_heading_error_deg",
+                "gyro_bias_updates", "gyro_bias_est",
                 "obstacle_contact_periods", "fell", "bits_seen")  # fmt: skip
         runs.append({k: r.get(k) for k in keep})
         print(json.dumps(runs[-1]), flush=True)

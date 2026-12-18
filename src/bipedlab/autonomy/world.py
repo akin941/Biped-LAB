@@ -234,7 +234,15 @@ class KinematicRobot:
     tau: float = 0.3
     vx_gain: float = 0.9
     wz_bias: float = 0.06  # rad/s, the reference policy's straight-walk |wz| (MAC-54)
+    # MAC-64: after the gate reaches (0, 0) the walking policy keeps stepping: trunk yaw
+    # sways (up to ~0.66 rad/s) and drifts a few degrees net. ``stop_sway`` is the sway
+    # amplitude (rad/s, 1.8 Hz, decaying with 2 s), ``stop_drift`` the net yaw rate
+    # (rad/s, decaying with 1 s); both 0 = the robot stops dead.
+    stop_sway: float = 0.0
+    stop_drift: float = 0.0
     t: float = 0.0
+    yaw_rate: float = 0.0  # what the gyro measures (bias not included)
+    _stopped_s: float = -1.0  # < 0: has not walked yet
     _fresh: tuple[float, float, float] | None = None  # (t, vx, wz) last accepted
     _gate: list[float] = field(default_factory=lambda: [0.0, 0.0])
     _vel: list[float] = field(default_factory=lambda: [0.0, 0.0])
@@ -256,8 +264,20 @@ class KinematicRobot:
         self._vel[0] += a * (self.vx_gain * self._gate[0] - self._vel[0])
         moving = abs(self._gate[0]) > 1e-3
         self._vel[1] += a * (self._gate[1] + (self.wz_bias if moving else 0.0) - self._vel[1])
+        if moving or abs(self._gate[1]) > 1e-3:
+            self._stopped_s = 0.0
+        elif self._stopped_s >= 0.0:
+            self._stopped_s += dt
+        ts = self._stopped_s
+        after = (
+            self.stop_sway * math.sin(2 * math.pi * 1.8 * ts) * math.exp(-ts / 2.0)
+            + self.stop_drift * math.exp(-ts / 1.0)
+            if ts > 0
+            else 0.0
+        )
+        self.yaw_rate = self._vel[1] + after
         p = self.pose
-        yaw = wrap(p.yaw + self._vel[1] * dt)
+        yaw = wrap(p.yaw + self.yaw_rate * dt)
         self.pose = Pose2D(p.x + self._vel[0] * math.cos(yaw) * dt,
                            p.y + self._vel[0] * math.sin(yaw) * dt, yaw)  # fmt: skip
         self.t += dt

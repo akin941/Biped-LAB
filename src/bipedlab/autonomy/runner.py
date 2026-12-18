@@ -159,12 +159,20 @@ def run_course_kinematic(
         track.add(bot.t, bot.pose, cmd, boxes_at(course.obstacles, bot.t))
         bot.step(dt)
         if odometry is not None:
-            odometry.update(dt, bot._gate[0], bot._vel[1] + gyro_bias, bot._gate[1])
+            odometry.update(dt, bot._gate[0], bot.yaw_rate + gyro_bias, bot._gate[1])
         k += 1
     if not (nav.status.done or nav.status.failed):
         nav.status.failed = f"course not finished in {max_s} s"
     return summary(nav, track, course, mode="kinematic",
-                   pose_source="oracle" if odometry is None else "odometry")  # fmt: skip
+                   pose_source="oracle" if odometry is None else "odometry",
+                   **_bias_fields(odometry))  # fmt: skip
+
+
+def _bias_fields(odometry: DeadReckoning | None) -> dict[str, Any]:
+    if odometry is None:
+        return {}
+    return {"gyro_bias_updates": odometry.bias_updates,
+            "gyro_bias_est": round(odometry.gyro_bias_est, 5)}  # fmt: skip
 
 
 class MissionDriver:
@@ -291,6 +299,7 @@ def run_course_with_runtime(
         course,
         mode="runtime",
         pose_source="oracle" if odometry is None else "odometry",
+        **_bias_fields(odometry),
         connected_at_s=driver.connected_at,
         obstacle_contact_periods=driver.contacts,
         fell=sim.get("fell"),

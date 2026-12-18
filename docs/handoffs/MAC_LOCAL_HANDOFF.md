@@ -3351,5 +3351,22 @@ verdict: not met. Needs (cloud): a stillness test from the sensors, not the gate
 
 ---
 
+## MAC-66 — MAC-64 and MAC-65 again with the fixed odometry (WP6-10)
+Status: `pending` · Deps: WP6-10 on the branch, MAC-54 policy, G = 1.11
+
+MAC-64/65 found that the gate's (0, 0) is no proof of standing. The heading hold is gone and the bias is
+re-estimated only from quiet gyro windows. Same setup as MAC-64/65 (tof3 + odometry G 1.11), into `runs/mac66/`:
+1. static `--seeds 0:40` and the fixed courses square / obstacle / doorway / crossing.
+2. `--movers 1` and `--movers 2`, seeds 0:40.
+3. `--tour 3 --seeds 0:20` and `--tour 5 --seeds 0:10`.
+
+**Acceptance (WP6-10):** static 40 / 40 and fixed courses as in MAC-63 (crossing passes); movers 1 ≥ 34 / 40;
+movers 2 ≥ 25 / 40 (the MAC-64 no-ZUPT level; the navigator does not predict motion yet); tour 3 ≥ 17 / 20,
+tour 5 ≥ 6 / 10; 0 falls / bits. Report `gyro_bias_updates` (expected 0 while the policy keeps stepping) and the
+estimates if any, every failed seed with reasons, mean / max final position and heading error. Summary JSON under
+`docs/experiments/mac66/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)
