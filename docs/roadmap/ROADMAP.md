@@ -84,3 +84,7 @@ gate item has evidence in the named environment.
 ## Phase 6 — Autonomous behaviours
 - Obstacle detection, navigation, perception, voice, planner integration via the
   bounded command schema (ADR-0006). Detailed gates defined at Phase 5 exit.
+- Sim-only groundwork while parts wait (2026-12-18): WP6-01 bounded mission schema +
+  navigator + simulated range fan, driving the runtime through the authenticated command
+  channel; walking runs = MAC-57. Pose comes from the simulator; real localisation and a
+  range sensor are Phase 6 hardware questions.

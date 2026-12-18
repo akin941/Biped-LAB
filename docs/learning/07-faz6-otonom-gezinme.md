@@ -1,0 +1,53 @@
+# Faz 6 başlangıcı: otonom gezinme (simülasyon)
+
+*Ortam: bulut (cloud). Yürüyen politikayla deneme Mac görevi MAC-57'de.*
+
+Parçalar beklerken Faz 6'nın ilk adımı simülasyonda kuruldu (WP6-01).
+
+## Ne yapıyor?
+
+Robota artık "şu noktaya git, şu yöne dön, şu kadar yürü, dur" diye bir **görev**
+verilebiliyor. Görev JSON dosyasıdır; örnek parkurlar `simulation/courses/` içinde:
+
+- `square.json`: 1 m × 1 m kare çizip başladığı yere döner.
+- `obstacle.json`: önündeki kutunun etrafından dolaşıp 2,2 m ileri gider.
+- `doorway.json`: duvardaki 60 cm'lik kapıdan geçip arkasındaki noktaya gider.
+
+## Güvenlik neden korunuyor?
+
+Görev dili bilerek dar tutuldu: sadece `go_to`, `turn_to`, `walk`, `stop`.
+Eklem, motor ya da hız sınırını aşan bir değer yazmak mümkün değil; tek bir hatalı
+alan bütün görevi reddettirir. Gezinme katmanı sadece hız isteği (ileri hız, dönüş
+hızı) üretir. Bu istek, elle kumandada olduğu gibi şifreli komut kanalından
+`biped-runtime`'a gider; orada komut kapısı (sınır, yumuşak hızlanma, 0,5 s sessizlikte
+dur), yürüme politikası ve güvenlik denetçisi devrededir. İleride bir yapay zekâ
+planlayıcısı da sadece bu görev dilini kullanabilecek (ADR-0006).
+
+## Engelden nasıl kaçıyor?
+
+Gövdeden ±75° yelpaze hâlinde 31 mesafe ışını atılıyor (simülasyonda `mj_ray`).
+Robot hedefe en yakın, robot genişliği kadar boş olan yönü seçer; önü daraldıkça
+yavaşlar, tamamen kapalıysa yerinde döner. Her adımın süre sınırı var; takılırsa
+"başarısız" der ve durur.
+
+## Sonuçlar (bulut)
+
+- Kinematik model (yürüyen robotun basit taklidi, politikanın ±0,06 rad/s yön
+  kaymasıyla) üç parkuru da bitiriyor; gövde merkezi kutulardan en az 13 cm uzakta.
+- Gerçek runtime ile bağlantı denendi (robot sadece ayakta duruyor): komutlar
+  doğrulanıp kapıdan geçiyor, kapı hızı yumuşak artırıyor, hiçbir güvenlik biti yok.
+- Ayrıntı: `docs/experiments/wp6-01/summary.json`.
+
+## Sınırlar
+
+- Robotun nerede olduğunu simülasyon söylüyor. Gerçek robotta konum tahmini
+  (odometri) ve bir mesafe sensörü (ör. ToF) gerekecek; ikisi de henüz BOM'da yok.
+- Kinematik test yürüme kanıtı değildir; asıl ölçüm MAC-57 (Mac, MAC-54 politikası).
+
+## Simülasyonun "sihirli" konumu olmadan (WP6-02)
+
+Gerçek robot nerede olduğunu bilmez. Bu yüzden ikinci adımda gezinme, robotun
+kendisinin bilebileceği şeylerle konum tahmin ediyor: jiroskoptan yön, komut
+kapısının verdiği ileri hızdan gidilen yol (ölü hesap / dead reckoning). Kinematik
+testte jiroskopta 0,005 rad/s hata ve %10 hız uyumsuzluğu varken bile üç parkur
+bitiyor, son konum hatası 11 cm'nin altında. Yürüyen politikayla ölçüm: MAC-58.

@@ -98,6 +98,7 @@ class CommandSender:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.session: int | None = None
         self.seq = 0
+        self._nonce: int | None = None  # poll_connect's hello
 
     def connect(self, timeout_s: float = 5.0, retry_s: float = 0.05) -> int:
         """Sends hellos until an authentic welcome arrives; returns the session."""
@@ -116,12 +117,35 @@ class CommandSender:
                 return self.session
         raise TimeoutError(f"no authentic welcome from {self.addr} in {timeout_s} s")
 
+    def poll_connect(self) -> bool:
+        """Non-blocking handshake for a caller that runs in lockstep with the runtime
+        (WP6-01): sends a hello and reads any waiting welcome; True once connected.
+
+        Call it once per period until it returns True; the runtime answers a hello
+        only when it processes its next period."""
+        if self.session is not None:
+            return True
+        if self._nonce is None:
+            self._nonce = secrets.randbits(64)
+            self.sock.setblocking(False)
+        while True:
+            try:
+                buf, _ = self.sock.recvfrom(64)
+            except (BlockingIOError, ConnectionRefusedError):
+                break
+            with contextlib.suppress(ValueError):
+                self.session = decode_welcome(self.key, buf, self._nonce)
+                return True
+        with contextlib.suppress(BlockingIOError, ConnectionRefusedError):
+            self.sock.sendto(encode_hello(self._nonce), self.addr)
+        return False
+
     def send(self, vx: float, vy: float = 0.0, wz: float = 0.0) -> None:
         if self.session is None:
             raise RuntimeError("connect() first")
         self.seq += 1
         # Nothing listening (ICMP unreachable): keep sending; the gate stops the robot.
-        with contextlib.suppress(ConnectionRefusedError):
+        with contextlib.suppress(ConnectionRefusedError, BlockingIOError):
             self.sock.sendto(
                 encode_command(self.key, self.session, self.seq, vx, vy, wz), self.addr
             )

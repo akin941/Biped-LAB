@@ -1,0 +1,151 @@
+{
+  "task": "MAC-58",
+  "work_package": "WP6-02",
+  "env_label": "mac-m5",
+  "date": "2026-12-18",
+  "revision": "25e79a7",
+  "branch": "claude/project-thread-8tmecl",
+  "policy": {
+    "run": "mac54",
+    "file": "policy.bpml",
+    "sha256": "4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98"
+  },
+  "model": "biped_ds3218b_heavy",
+  "torque_limit": 1.96,
+  "motor_no_load_speed": 7.0,
+  "joint_feedback": "commanded",
+  "pose": "odometry",
+  "gyro_bias_rad_s": 0.005,
+  "gain": {
+    "G": 1.11,
+    "how": "oracle square run at revision 25e79a7 (path 4.924 m, trajectory identical to MAC-57): trunk displacement per period projected on the trunk heading, summed (3.912 m), over the gate mirror's forward-speed output integrated (3.511 m) = 1.114; periods with gated vx > 0.05 m/s only give 1.074. The whole-run ratio was used, one gain for all courses, chosen before any odometry run.",
+    "asked_m": 3.5106,
+    "walked_fwd_m": 3.9119,
+    "asked_moving_m": 3.4892,
+    "walked_moving_m": 3.7463,
+    "gain_all": 1.1143,
+    "gain_moving": 1.0737
+  },
+  "courses": {
+    "square": {
+      "passed": true,
+      "reasons": [],
+      "steps_completed": 6,
+      "steps_total": 6,
+      "time_s": 29.88,
+      "path_m": 4.748,
+      "final_pose_error_m": 0.0385,
+      "max_pose_error_m": 0.1009,
+      "final_heading_error_deg": 7.73,
+      "min_clearance_m": null,
+      "obstacle_contact_periods": 0,
+      "fell": false,
+      "max_tilt_deg": 3.04,
+      "bits_seen": 0,
+      "events": [
+        "4.86s step 0 goal reached",
+        "11.06s step 1 goal reached",
+        "17.26s step 2 goal reached",
+        "23.56s step 3 goal reached",
+        "26.26s step 4 heading reached",
+        "27.36s step 5 stop done"
+      ],
+      "end_pose": {
+        "x": -0.0041,
+        "y": 0.1297,
+        "yaw_deg": -26.5516
+      },
+      "est_end_pose": {
+        "x": -0.0011,
+        "y": 0.0913,
+        "yaw_deg": -18.8189
+      },
+      "allowed_final_error_m": 0.475,
+      "error_per_m": 0.0081,
+      "runtime": {
+        "deadline_misses": 0,
+        "latched": 0,
+        "gate_rejected": 0,
+        "periods": 1494
+      }
+    },
+    "obstacle": {
+      "passed": true,
+      "reasons": [],
+      "steps_completed": 2,
+      "steps_total": 2,
+      "time_s": 15.86,
+      "path_m": 2.761,
+      "final_pose_error_m": 0.0516,
+      "max_pose_error_m": 0.0963,
+      "final_heading_error_deg": 3.23,
+      "min_clearance_m": 0.128,
+      "obstacle_contact_periods": 0,
+      "fell": false,
+      "max_tilt_deg": 2.94,
+      "bits_seen": 0,
+      "events": [
+        "12.36s step 0 goal reached",
+        "13.36s step 1 stop done"
+      ],
+      "end_pose": {
+        "x": 2.0787,
+        "y": -0.0758,
+        "yaw_deg": 9.6932
+      },
+      "est_end_pose": {
+        "x": 2.1178,
+        "y": -0.0422,
+        "yaw_deg": 12.926
+      },
+      "allowed_final_error_m": 0.276,
+      "error_per_m": 0.0187,
+      "runtime": {
+        "deadline_misses": 0,
+        "latched": 0,
+        "gate_rejected": 0,
+        "periods": 793
+      }
+    },
+    "doorway": {
+      "passed": true,
+      "reasons": [],
+      "steps_completed": 3,
+      "steps_total": 3,
+      "time_s": 18.08,
+      "path_m": 2.815,
+      "final_pose_error_m": 0.1359,
+      "max_pose_error_m": 0.1406,
+      "final_heading_error_deg": 4.88,
+      "min_clearance_m": 0.143,
+      "obstacle_contact_periods": 0,
+      "fell": false,
+      "max_tilt_deg": 2.6,
+      "bits_seen": 0,
+      "events": [
+        "11.06s step 0 goal reached",
+        "14.46s step 1 heading reached",
+        "15.56s step 2 stop done"
+      ],
+      "end_pose": {
+        "x": 1.8215,
+        "y": -0.0487,
+        "yaw_deg": 167.1716
+      },
+      "est_end_pose": {
+        "x": 1.9217,
+        "y": 0.0431,
+        "yaw_deg": 172.0541
+      },
+      "allowed_final_error_m": 0.282,
+      "error_per_m": 0.0483,
+      "runtime": {
+        "deadline_misses": 0,
+        "latched": 0,
+        "gate_rejected": 0,
+        "periods": 904
+      }
+    }
+  },
+  "acceptance_met": true
+}

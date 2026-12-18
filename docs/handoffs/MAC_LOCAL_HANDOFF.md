@@ -2962,5 +2962,191 @@ verdict: not met. The gentler mix (ramp 600 it, 70 % flat, 1500 it) again fixes 
 
 ---
 
+## MAC-57 — the MAC-54 policy runs the WP6-01 navigation courses through the runtime (WP6-01)
+Status: `done` · Deps: WP6-01 on main (`scripts/run_mission.py`, `simulation/courses/`), MAC-54 (`runs/mac54/policy.bpml`)
+
+First Phase 6 step in simulation: a bounded mission (go_to / turn_to / walk / stop, `bipedlab.autonomy.mission`)
+is turned into velocity requests by the navigator (follow-the-gap on a 31-beam range fan, 10 Hz), sent over the
+authenticated UDP channel to `biped-runtime`, and only the runtime's gate, policy and supervisor move the joints.
+Pose = the simulator's trunk pose (oracle; the robot has no position estimate yet). Cloud checked the navigator on
+a kinematic stand-in and the plumbing with the stand controller; walking needs the policy, which lives only here.
+
+```bash
+(cd runtime && cargo build --locked --release)
+P=<mac54>/runs/mac54
+test -f $P/policy.bpml || uv run python scripts/export_mlp.py $P/policy.onnx --out $P/policy.bpml \
+    --rust-bin runtime/target/release/mlp-eval
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json --model biped_ds3218b_heavy \
+      --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5 --out runs/mac57/$c.json -- \
+      --controller policy:$P/policy.bpml --joint-feedback commanded
+done
+# if all three pass: the doorway course once more with --realtime (VM load noted)
+```
+Report per course: passed, time_s, path_m, min_clearance_m, obstacle_contact_periods, fell, bits_seen, events,
+runtime deadline misses (realtime run). If one fails, say which step and why (timeout, contact, fall) and keep
+the JSON; do not tune the navigator on the Mac.
+
+**Acceptance (WP6-01):** every course `passed` (all steps done, no fall, no supervisor bit, no obstacle contact,
+trunk ≥ 0.10 m from every box); the realtime doorway run also passes with ≤ 10 deadline misses. Summary JSON under
+`docs/experiments/mac57/` (no ONNX, no runs/). No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 24977d5 on claude/project-thread-8tmecl): MET
+```
+policy: runs/mac54/policy.bpml sha256 4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98;
+  biped_ds3218b_heavy, torque limit 1.96, no-load speed 7.0, --joint-feedback commanded; navigator untouched
+square   (lockstep): passed; 6/6 steps; 30.98 s; path 4.92 m; min clearance n/a (no boxes); contacts 0; no fall;
+  max tilt 3.0 deg; bits 0; 310 commands accepted; deadline misses 0; compute mean 88 us / max 3.8 ms
+obstacle (lockstep): passed; 2/2 steps; 16.16 s; path 2.84 m; min clearance 0.121 m; contacts 0; no fall;
+  max tilt 2.6 deg; bits 0; 161 commands accepted; deadline misses 0
+doorway  (lockstep): passed; 3/3 steps; 17.88 s; path 2.83 m; min clearance 0.142 m; contacts 0; no fall;
+  max tilt 2.6 deg; bits 0; 179 commands accepted; deadline misses 0
+doorway  (--realtime): passed; same trajectory and numbers as lockstep (17.88 s, 0.142 m, 0 contacts, no fall,
+  bits 0); deadline misses 0 (limit 10); compute mean 152 us / max 4.5 ms; worst period 30.3 ms with the Mac's
+  1-min load average at 49-52 (other workloads running), still no miss counted
+gate/supervisor: no clamps, slew-limit, derate or latch events in any run; gate_rejected 0
+verdict: met. Every course passes with the MAC-54 policy through the runtime, trunk >= 0.12 m from every box,
+  and the realtime doorway run has 0 deadline misses. Pose is still the sim's oracle. No hardware.
+```
+
+---
+
+## MAC-58 — the MAC-57 courses without the oracle: dead-reckoning pose (WP6-02)
+Status: `done` · Deps: MAC-57 (same branch / policy), WP6-02 (`--pose odometry`)
+
+MAC-57 gave the navigator the simulator's true pose. The real robot only has its IMU and what it sent, so here
+the navigator sees dead reckoning: the gate's forward speed (mirrored in Python) × a tracking gain, along the
+gyro-integrated heading, with a 0.005 rad/s gyro bias left after the start-up calibration. Measure the gain
+first, then run the courses.
+
+```bash
+P=<mac54>/runs/mac54
+A="--model biped_ds3218b_heavy --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5"
+R="-- --controller policy:$P/policy.bpml --joint-feedback commanded"
+# 1. gain = walked / commanded: path_m / (0.2 * walking time) on a straight walk, oracle pose
+uv run python scripts/run_mission.py simulation/courses/square.json $A --out runs/mac58/square_oracle.json $R
+#    (or reuse runs/mac57/*.json: gain ≈ path_m of the obstacle-free square / distance the gate asked for;
+#     if unsure use 1.0, MAC-54 walked 0.161 / 0.245 m/s for 0.15 / 0.25)
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --pose odometry --odom-vx-gain G \
+      --out runs/mac58/$c.json $R
+done
+```
+Report per course: passed, final_pose_error_m, max_pose_error_m, final_heading_error_deg, path_m, min clearance,
+contacts, falls; and the gain G used and how it was found. Do not tune the navigator; one gain for all courses.
+
+**Acceptance (WP6-02):** every course `passed` with `--pose odometry` (MAC-57 rows plus final position error
+≤ max(0.15 m, 10 % of the path)). If it fails only on pose error, report the error growth per metre: that is the
+input for choosing a hardware odometry aid (foot contact / step counting, optical flow, markers). Summary JSON
+under `docs/experiments/mac58/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 25e79a7 on claude/project-thread-8tmecl): MET
+```
+policy: runs/mac54/policy.bpml sha256 4a32b010...3dd3b98; same model / limits as MAC-57; navigator untouched
+gain G = 1.11, measured once before any odometry run: oracle square (path 4.924 m, same trajectory as MAC-57),
+  trunk displacement per period projected on its heading summed = 3.912 m over the gate mirror's vx output
+  integrated = 3.511 m -> 1.114 (periods with gated vx > 0.05 m/s only: 1.074). One gain for all courses.
+--pose odometry --odom-vx-gain 1.11 (gyro bias 0.005 rad/s):
+square:   passed; 6/6; 29.88 s; path 4.75 m; final pose error 0.039 m (allowed 0.475); max 0.101 m;
+  heading error 7.7 deg; contacts 0; no fall; bits 0; deadline misses 0
+obstacle: passed; 2/2; 15.86 s; path 2.76 m; final 0.052 m (allowed 0.276); max 0.096 m; heading 3.2 deg;
+  min clearance 0.128 m; contacts 0; no fall; bits 0; deadline misses 0
+doorway:  passed; 3/3; 18.08 s; path 2.82 m; final 0.136 m (allowed 0.281); max 0.141 m; heading 4.9 deg;
+  min clearance 0.143 m; contacts 0; no fall; bits 0; deadline misses 0
+error per metre walked: 0.008 / 0.019 / 0.048 m/m; worst on the doorway, where the 180 deg turn in place adds
+  heading error (4.9 deg) and sideways creep that gated vx cannot see
+verdict: met. All three courses pass on dead reckoning alone, final error <= 0.14 m. No hardware.
+```
+
+---
+
+## MAC-59 — the courses with three ToF sensors and dead reckoning (WP6-03)
+Status: `done (mac-m5, 2026-12-18): NOT met (doorway: dithers 35 s at the wall, walks through it — obstacle boxes do not collide)` · Deps: MAC-58 (gain G = 1.11, same policy), WP6-03 (`--sensor tof3`)
+
+MAC-58 used an idealised 31-beam, 2 m range fan. The robot would carry three VL53L0X (BOM item 12): −30 / 0 / +30°,
+25° cones, 1.2 m, each reporting only its nearest return. Same runs as MAC-58 with that sensor:
+```bash
+P=<mac54>/runs/mac54
+A="--model biped_ds3218b_heavy --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5"
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --pose odometry --odom-vx-gain 1.11 \
+      --sensor tof3 --out runs/mac59/$c.json -- --controller policy:$P/policy.bpml --joint-feedback commanded
+done
+```
+Report as MAC-58 (passed, pose errors, clearance, contacts, falls, time). Do not tune the navigator.
+
+**Acceptance (WP6-03):** every course `passed` (MAC-58 bar). Summary JSON under `docs/experiments/mac59/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision c19eb71 on claude/project-thread-8tmecl): NOT met
+```
+--pose odometry --odom-vx-gain 1.11 --sensor tof3; MAC-54 policy, same model / limits; navigator untouched
+square:   passed; 6/6; 29.88 s; path 4.75 m; final pose error 0.039 m; max 0.101 m; heading 7.7 deg;
+  bits 0; deadline misses 0 (identical to MAC-58: no box in range)
+obstacle: passed; 2/2; 16.56 s; path 2.81 m; final 0.083 m (allowed 0.281); max 0.105 m; heading 6.8 deg;
+  min clearance 0.143 m; no fall; bits 0; deadline misses 0
+doorway:  FAILED; 3/3 steps but 52.36 s; path 5.39 m; min clearance 0.000 m; final pose error 0.573 m
+  (allowed 0.539); max 0.605 m; heading 13.7 deg; no fall; bits 0; deadline misses 0. Repeat run: identical.
+  trajectory: deflects left to (0.61, 0.22) by 5 s, then vx 0 and wz flips +/-0.6 rad/s for 35 s (5-40 s)
+  while the feet creep +x ~1 cm/s; gated vx is 0 so dead reckoning misses that ~0.35 m; the trunk centre
+  crosses x 0.95-1.05 at y 0.03-0.06, through the lower wall box (y -1.2...0.2), 29.6-39.6 s; then walks to
+  (2.15, -0.50) and turns. The go_to step took 44 s (60 s step timeout not hit).
+diagnostics (same revision):
+  oracle pose + tof3: passed, 20.38 s, min clearance 0.118 m -> the ToF cones alone get through;
+  kinematic stand-in + odometry + tof3: fails too (clearance 0.074 m, pose error 0.41 m) -> not Mac-specific.
+FINDING (affects WP6-01..03): world.add_obstacles leaves contype = conaffinity = 0 on the boxes and no robot
+  geom collides with them (0 of 23). The boxes are ghosts: obstacle_contact_periods is always 0 and a robot
+  can walk through a wall. MAC-57 / MAC-58 "0 contacts" is therefore no evidence; only trunk-centre clearance
+  (>= 0.12 m there, robot half-width 0.14 m) is, so feet may have overlapped a box unseen.
+verdict: not met. Needs (cloud): colliding obstacle geoms (and rerun MAC-57/58/59), and a navigator that does
+  not dither between ToF cones while stopped (or counts turn-in-place creep). Not tuned here. No hardware.
+```
+
+---
+
+## MAC-60 — re-run MAC-57, MAC-58 and MAC-59 with colliding obstacles and the hysteresis fix (WP6-04)
+Status: `done` · Deps: WP6-04 on the branch, MAC-54 policy, G = 1.11 (MAC-58)
+
+MAC-59 found the boxes never collided and the navigator dithered between ToF cones. Both are fixed (WP6-04); the
+doorway course's walls are also longer now. Same commands as before, all three courses each:
+```bash
+P=<mac54>/runs/mac54
+A="--model biped_ds3218b_heavy --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5"
+R="-- --controller policy:$P/policy.bpml --joint-feedback commanded"
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --out runs/mac60/oracle_$c.json $R
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --pose odometry --odom-vx-gain 1.11 \
+      --out runs/mac60/odom_$c.json $R
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --pose odometry --odom-vx-gain 1.11 \
+      --sensor tof3 --out runs/mac60/tof3_$c.json $R
+done
+# then tof3 doorway once more with --realtime
+```
+Before the runs, confirm the fix in the model: `uv run pytest tests/unit/test_autonomy.py -k collide`.
+Report per run as MAC-58 (passed, pose errors, clearance, obstacle_contact_periods, falls, time). Do not tune.
+
+**Acceptance (WP6-01…04):** all nine runs `passed` (now with real contacts counted) and the realtime run with
+≤ 10 deadline misses. Summary JSON under `docs/experiments/mac60/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 2a5c6c7 on claude/project-thread-8tmecl): MET
+```
+pytest tests/unit/test_autonomy.py -k collide: 1 passed. MAC-54 policy, same model / limits; G = 1.11; no tuning.
+run                  passed  time    path   final/max pose err  heading  min clear  contacts  fall  bits  dl miss
+oracle   square      yes     30.98   4.92   -                   -        n/a        0         no    0     0
+oracle   obstacle    yes     15.66   2.78   -                   -        0.135      0         no    0     0
+oracle   doorway     yes     17.88   2.82   -                   -        0.150      0         no    0     0
+odom     square      yes     29.88   4.75   0.039 / 0.101       7.7      n/a        0         no    0     0
+odom     obstacle    yes     15.26   2.69   0.058 / 0.110       3.9      0.135      0         no    0     0
+odom     doorway     yes     17.48   2.74   0.110 / 0.112       4.3      0.150      0         no    0     0
+tof3     square      yes     29.88   4.75   0.039 / 0.101       7.7      n/a        0         no    0     0
+tof3     obstacle    yes     16.56   2.79   0.076 / 0.112       5.9      0.143      0         no    0     0
+tof3     doorway     yes     21.98   3.09   0.057 / 0.087       4.7      0.105      0         no    0     0
+tof3 doorway --realtime: yes; same trajectory and numbers; deadline misses 2 (limit 10); worst period 97.0 ms
+  with the Mac's 1-min load average 26-30 (other workloads)
+contacts are now real (boxes collide); no run touched a box. tof3 doorway: no dithering, 22 s (MAC-59: 52 s).
+verdict: met. WP6-01..04 accepted in simulation; pose from dead reckoning, ranges from three ToF cones. No hardware.
+```
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

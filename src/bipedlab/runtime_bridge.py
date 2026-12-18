@@ -24,7 +24,7 @@ import socket
 import struct
 import subprocess
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -190,6 +190,10 @@ class BridgeConfig:
     # small lift), so one policy can be scored over several runtime trajectories.
     # None keeps the exact keyframe (deterministic, as before).
     init_seed: int | None = None
+    # WP6-01: called with (model, data) once per control period before the state is
+    # sent (a mission driver reads the pose / ranges and sends commands here); a
+    # True return ends the episode after this period.
+    on_step: Callable[[mujoco.MjModel, mujoco.MjData], bool | None] | None = None
 
 
 class SimBridge:
@@ -283,6 +287,10 @@ class SimBridge:
                 except (ConnectionError, TimeoutError, ValueError) as e:
                     out["after_stall"] = {"error": str(e)}
                 break
+            if cfg.on_step is not None and cfg.on_step(m, d):
+                out["ended_by_on_step"] = True
+                step -= 1
+                break
             quat = d.sensordata[quat_adr : quat_adr + 4].copy()
             tilt = tilt_from_quat(quat)
             if tilt > math.radians(45) and out["first_tilt_over_45_step"] is None:
@@ -344,6 +352,7 @@ class SimBridge:
             out["distance_xy_m"] = float(np.linalg.norm(d.qpos[0:2] - start_xy))
         out["fell"] = out["first_tilt_over_45_step"] is not None
         out["steps"] = step if not out["stalled"] else step - 1
+        out.setdefault("ended_by_on_step", False)
         out["sim_time_s"] = float(d.time)
         out["wall_s"] = time.perf_counter() - wall0
         out["trunk_height_m"] = float(d.qpos[2])
