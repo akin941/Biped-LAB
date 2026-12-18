@@ -51,14 +51,43 @@ class NavLimits:
 
 @dataclass(frozen=True)
 class RangeFan:
-    """Beam angles (rad, body frame, + = left) and their maximum range (m)."""
+    """Beam angles (rad, body frame, + = left) and their maximum range (m).
+
+    ``cones`` (WP6-03) groups beams into the field of view of one real sensor: a
+    single-zone ToF reports only the nearest return in its cone, so after a read every
+    beam of a cone carries that cone's minimum (:meth:`apply_cones`)."""
 
     angles: tuple[float, ...]
     max_range: float
+    cones: tuple[tuple[int, ...], ...] | None = None
 
     @staticmethod
     def default() -> RangeFan:
         return RangeFan(tuple(np.radians(np.linspace(-75, 75, 31)).tolist()), 2.0)
+
+    @staticmethod
+    def tof(
+        centers_deg: Sequence[float] = (-30.0, 0.0, 30.0),
+        fov_deg: float = 25.0,
+        rays: int = 5,
+        max_range: float = 1.2,
+    ) -> RangeFan:
+        """Single-zone ToF sensors (VL53L0X: ~25 deg cone, ~1.2 m in default mode)."""
+        angles: list[float] = []
+        cones = []
+        for c in centers_deg:
+            first = len(angles)
+            angles += np.radians(np.linspace(c - fov_deg / 2, c + fov_deg / 2, rays)).tolist()
+            cones.append(tuple(range(first, len(angles))))
+        return RangeFan(tuple(angles), max_range, tuple(cones))
+
+    def apply_cones(self, ranges: Sequence[float]) -> list[float]:
+        out = list(ranges)
+        for cone in self.cones or ():
+            m = min(out[i] for i in cone)
+            for i in cone:
+                out[i] = m
+        return out
 
 
 @dataclass

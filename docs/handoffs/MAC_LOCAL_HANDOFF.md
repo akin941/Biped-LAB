@@ -3060,5 +3060,24 @@ verdict: met. All three courses pass on dead reckoning alone, final error <= 0.1
 
 ---
 
+## MAC-59 — the courses with three ToF sensors and dead reckoning (WP6-03)
+Status: `ready` · Deps: MAC-58 (gain G = 1.11, same policy), WP6-03 (`--sensor tof3`)
+
+MAC-58 used an idealised 31-beam, 2 m range fan. The robot would carry three VL53L0X (BOM item 12): −30 / 0 / +30°,
+25° cones, 1.2 m, each reporting only its nearest return. Same runs as MAC-58 with that sensor:
+```bash
+P=<mac54>/runs/mac54
+A="--model biped_ds3218b_heavy --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5"
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A --pose odometry --odom-vx-gain 1.11 \
+      --sensor tof3 --out runs/mac59/$c.json -- --controller policy:$P/policy.bpml --joint-feedback commanded
+done
+```
+Report as MAC-58 (passed, pose errors, clearance, contacts, falls, time). Do not tune the navigator.
+
+**Acceptance (WP6-03):** every course `passed` (MAC-58 bar). Summary JSON under `docs/experiments/mac59/`. No hardware.
+
+---
+
 ## Later Mac tasks (not ready yet)
 - MAC-05 live telemetry overlay (after WP2-01)

@@ -225,6 +225,7 @@ def run_course_with_runtime(
     limits: NavLimits | None = None,
     odometry: DeadReckoning | None = None,
     gyro_bias: float = 0.0,
+    fan: RangeFan | None = None,
 ) -> dict[str, Any]:
     """The full loop; ``runtime_args`` pick the controller (e.g. ``--controller policy:P``).
 
@@ -234,7 +235,9 @@ def run_course_with_runtime(
     model = add_obstacles(scene, course.obstacles)
     port = _free_udp_port()
     sender = cc.CommandSender("127.0.0.1", port)
-    driver = MissionDriver(course, model, sender, limits, odometry=odometry, gyro_bias=gyro_bias)
+    driver = MissionDriver(
+        course, model, sender, limits, fan, odometry=odometry, gyro_bias=gyro_bias
+    )
     cfg = bridge or rb.BridgeConfig()
     cfg.seconds = max_s
     cfg.on_step = driver

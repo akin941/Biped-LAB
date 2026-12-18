@@ -232,3 +232,38 @@ def test_courses_finish_on_odometry_with_gyro_bias(course):
     assert r["done"] and r["pose_source"] == "odometry"
     assert r["final_pose_error_m"] <= max(0.15, 0.1 * r["path_m"])
     assert r["min_clearance_m"] is None or r["min_clearance_m"] >= 0.10
+
+
+def test_tof_cones_report_the_nearest_return():
+    fan = nv.RangeFan.tof(centers_deg=(0.0,), fov_deg=20.0, rays=3, max_range=1.2)
+    assert len(fan.angles) == 3 and fan.cones == ((0, 1, 2),)
+    assert fan.apply_cones([1.2, 0.5, 0.9]) == [0.5, 0.5, 0.5]
+    assert nv.RangeFan.default().apply_cones([1.0, 2.0]) == [1.0, 2.0]
+
+
+@pytest.mark.parametrize("course", COURSES, ids=lambda p: p.stem)
+@pytest.mark.parametrize("bias", [0.06, -0.06])
+def test_courses_finish_with_three_tof_sensors_and_odometry(course, bias):
+    from bipedlab.autonomy.odometry import DeadReckoning
+
+    c = world.load_course(course)
+    r = runner.run_course_kinematic(
+        c, robot=world.KinematicRobot(wz_bias=bias), fan=nv.RangeFan.tof(),
+        odometry=DeadReckoning(vx_gain=0.9), gyro_bias=0.005,
+    )  # fmt: skip
+    assert r["done"], r
+    assert r["min_clearance_m"] is None or r["min_clearance_m"] >= 0.10
+    assert r["final_pose_error_m"] <= max(0.15, 0.1 * r["path_m"])
+
+
+def test_mujoco_tof_sensor_matches_the_2d_geometry():
+    c = world.load_course(ROOT / "simulation/courses/obstacle.json")
+    m = world.add_obstacles(bve.DS3218B_HEAVY_SCENE, c.obstacles)
+    d = mujoco.MjData(m)
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    mujoco.mj_forward(m, d)
+    fan = nv.RangeFan.tof()
+    bot = world.KinematicRobot(pose=world.pose_from_data(m, d))
+    np.testing.assert_allclose(
+        world.MjRangeSensor(m, fan).read(d), bot.ranges(fan, c.obstacles), atol=2e-3
+    )

@@ -29,6 +29,7 @@ from typing import Any
 
 from bipedlab import runtime_bridge as rb
 from bipedlab.autonomy import odometry, runner, world
+from bipedlab.autonomy.navigator import RangeFan
 from bipedlab.rl import biped_velocity_env as bve
 
 MODELS = {
@@ -38,6 +39,10 @@ MODELS = {
     "biped_ds3218b_heavy": bve.DS3218B_HEAVY_SCENE,
 }
 MIN_CLEARANCE_M = 0.10
+SENSORS = {
+    "fan31": RangeFan.default,  # 31 beams over +-75 deg, 2 m (idealised scanner)
+    "tof3": RangeFan.tof,  # WP6-03: 3 x VL53L0X at -30 / 0 / +30 deg, 25 deg cones, 1.2 m
+}
 # WP6-02: dead reckoning may be off by 0.15 m or 10 % of the path, whichever is larger.
 POSE_ERROR_FLOOR_M = 0.15
 POSE_ERROR_PER_M = 0.10
@@ -90,6 +95,7 @@ def main() -> None:
         default=0.005,
         help="rad/s left on the gyro after the start-up calibration (odometry)",
     )
+    p.add_argument("--sensor", choices=sorted(SENSORS), default="fan31")
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--env-label", default="unlabelled", help="cloud / gha-linux / mac-m5")
     argv = sys.argv[1:]
@@ -106,6 +112,7 @@ def main() -> None:
             robot=world.KinematicRobot(pose=course.start, wz_bias=a.wz_bias),
             odometry=odo,
             gyro_bias=bias,
+            fan=SENSORS[a.sensor](),
         )
     else:
         cfg = rb.BridgeConfig(torque_limit=a.torque_limit,
@@ -113,11 +120,11 @@ def main() -> None:
         extra = [*a.runtime_args, *(["--realtime"] if a.realtime else [])]
         r = runner.run_course_with_runtime(
             course, MODELS[a.model], extra, max_s=a.max_s, binary=a.binary, bridge=cfg,
-            odometry=odo, gyro_bias=bias,
+            odometry=odo, gyro_bias=bias, fan=SENSORS[a.sensor](),
         )  # fmt: skip
         r["model"] = a.model
     ok, why = verdict(r)
-    r.update(env_label=a.env_label, passed=ok, reasons=why)
+    r.update(env_label=a.env_label, sensor=a.sensor, passed=ok, reasons=why)
     text = json.dumps(r, indent=2)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)

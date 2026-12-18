@@ -128,7 +128,7 @@ class MjRangeSensor:
                 start = start + vec * step
                 travelled += step
             out.append(float(r))
-        return out
+        return self.fan.apply_cones(out)
 
 
 def ray_boxes_2d(x: float, y: float, yaw: float, boxes: Sequence[Box], max_range: float) -> float:
@@ -204,4 +204,6 @@ class KinematicRobot:
 
     def ranges(self, fan: RangeFan, boxes: Sequence[Box]) -> list[float]:
         p = self.pose
-        return [ray_boxes_2d(p.x, p.y, p.yaw + a, boxes, fan.max_range) for a in fan.angles]
+        return fan.apply_cones(
+            [ray_boxes_2d(p.x, p.y, p.yaw + a, boxes, fan.max_range) for a in fan.angles]
+        )
