@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from bipedlab import runtime_bridge as rb
+from bipedlab.autonomy import runner
 
 pytestmark = pytest.mark.runtime
 
@@ -146,3 +147,23 @@ def test_sit_controller_crouches_without_tripping_the_supervisor():
 def test_sit_controller_refuses_a_knee_outside_the_range():
     r = run(["--controller", "sit:1.0:1.0:3.0"], seconds=1.0)
     assert r["exit_code"] == 2
+
+
+def test_hold_still_stands_while_nobody_commands():
+    """MAC-71: a robot that waits for its client must not drift. ``sit`` stands in for a
+    walking policy here: without a command channel it runs, with an idle one it is held."""
+    port = runner._free_udp_port()
+    args = ["--controller", "sit:0.0:0.1:1.0", "--hold-still", "0.5:0.5"]
+    knee = {}
+    for name, extra in {"scripted": [], "waiting": ["--command-udp", f"127.0.0.1:{port}"]}.items():
+        seen = []
+        rb.run_with_runtime(
+            BINARY,
+            args + extra,
+            rb.BridgeConfig(seconds=3.0, on_step=lambda m, d, s=seen: s.append(d.ctrl[3])),
+        )
+        knee[name] = seen
+    stand = knee["waiting"][-1]
+    assert knee["waiting"][25] == knee["scripted"][25]  # AFTER = 0.5 s: no difference yet
+    assert abs(knee["scripted"][-1] - 1.0) < 1e-6  # the inner controller's knee angle
+    assert abs(stand - 1.0) > 0.2 and knee["waiting"][60:] == [stand] * len(knee["waiting"][60:])
