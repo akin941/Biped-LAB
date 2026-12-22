@@ -24,7 +24,9 @@ Currents are at 6 V, the sum over ten servos, before the regulator. No fall and 
   stand pose, can brown out every joint at once (RISKS R-19).
 - Joint torque RMS stays below 27 % of stall, so the windings are not the limit in this model. Housing
   temperature is not modelled.
-- Earlier intermediate policies peaked at up to 8.9 A, so the peak depends on the gait. MAC-54 = MAC-72.
+- Earlier intermediate policies peaked at up to 8.9 A, so the peak depends on the gait.
+- **Reference policy MAC-54 (mac-m5, MAC-72):** 2.55 / 3.23 A mean and 6.60 / 7.18 A peak at 0.15 / 0.25 m/s,
+  21.3 / 17.4 min. The same conclusions hold.
 
 ## Method note
 The first version sampled once per control period, just before each new target. It missed the current peak right

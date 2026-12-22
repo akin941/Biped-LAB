@@ -147,12 +147,12 @@ yeniden aç.
 **Bilmen gereken:** Görev programının "bitti" demesi kendi tahminidir. Gerçekte ne olduğunu
 simülasyonda birinci terminal yazar; gerçek robotta bunu gözünle görmen gerekir.
 
-**Görev programını robotu başlattıktan sonra birkaç saniye içinde aç.** Yürüme politikası
-beklerken yerinde adım atıp yavaşça dönüyor; kutular onunla dönmediği için uzun beklersen
-parkur kayar.
+**Robot beklerken artık sabit duruyor (WP6-22).** Önceden yerinde adım atıp dönüyordu: 15
+saniyede 87°. Mac denemesinde bu yüzden kapıdan geçmek yerine duvarın etrafından dolaştı.
+Şimdi `--hold-still` ile görev programı bağlanana kadar ayakta bekliyor; dönme 3°'nin altında (bulut).
 
 **Sonuç (bulut, WP4-43):** bulutta eğitilen yürüyen robotla kare, engel, kapı ve yazılı
 görevin dördü de geçti. Düşme, çarpma ve güvenlik uyarısı yok; konum hatası 5–19 cm.
-Rastgele parkurların da 40/40'ı geçti. MAC-54 ile aynı deneme MAC-71'de.
+Rastgele parkurların da 40/40'ı geçti. Mac'te referans politikayla da dört görev geçti (MAC-71).
 
 *Ortam: bulut, simülasyon. Mesafe sensörünün sürücüsü gerçek sensörde hiç çalışmadı.*

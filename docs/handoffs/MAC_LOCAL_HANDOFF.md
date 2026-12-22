@@ -3621,7 +3621,7 @@ the owner confirms the copy exists.
 ---
 
 ## MAC-71 — a mission on a robot in another process, with the live page (WP6-16, MAC-05)
-Status: `pending` · Deps: ADR-0016 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+Status: `done; the owner's look at the live page is open` · Deps: ADR-0016 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
 
 Until now the navigator ran inside the simulator. `scripts/robot_mission.py` runs it in its own process and knows
 only what a real robot would send: gyro, gate output and three ranges over UDP. `scripts/sim_robot.py` plays the
@@ -3654,10 +3654,21 @@ hand: their origins differ by what the robot moved before the client connected).
 ≤ 10 deadline misses per run. Then the owner opens the page during one run and says whether it is readable
 (MAC-05: "owner sees live plots"). Summary JSON under `docs/experiments/mac71/`. No hardware.
 
+Result (env: mac-m5, 2026-12-22, revision 9d2fee2 in the main checkout, runtime built from it): MET, with a detour
+```
+square:   passed 6/6; 29.6 s; path 4.68 m; pose error 0.056 m (allowed 0.468); deadline misses 0
+obstacle: passed 2/2; 14.0 s; path 2.45 m; 0.089 m (0.244); min clearance 0.198 m; misses 0
+doorway:  passed 3/3; 34.0 s; path 6.36 m; 0.082 m (0.636); min clearance 0.105 m; misses 2; with --dashboard
+say:      passed 5/5; 31.5 s; path 5.67 m; 0.312 m (0.567); misses 0
+all: 0 falls, 0 bits, 0 contacts; other work kept the 1-min load at 7-11
+```
+**The doorway run did not use the doorway**: it walked round the wall's end (MAC-69: 2.77 m through the gap). The robot
+had turned 13 deg on the spot before the client connected, so the gap was no longer ahead. Fixed by WP6-22; rerun = MAC-75.
+
 ---
 
 ## MAC-72 — electrical budget with the reference policy (WP4-42, G4.1)
-Status: `pending` · Deps: MAC-54 policy
+Status: `done` · Deps: MAC-54 policy
 ```bash
 P=<mac54>/runs/mac54
 for v in 0.15 0.25; do
@@ -3668,5 +3679,23 @@ done
 **Acceptance:** two JSONs with `ubec_ok`, no fall and no fault bit; commit them under `docs/experiments/mac72/` and
 put `supply_a_mean`, `supply_a_max`, `runtime_min` and the hottest joint here. If `supply_a_max` is above 10 A, say so:
 the BOM's regulator (item 5) must then change before anything is bought. No hardware.
+
+Result (env: mac-m5, 2026-12-22, revision 9d2fee2): MET
+```
+0.15: vx 0.170; 2.55 A mean, 6.60 A max; battery 21.3 min; hottest hip pitch 0.74 W; no fall, bits 0; ubec_ok
+0.25: vx 0.251; 3.23 A mean, 7.18 A max; battery 17.4 min; hottest hip pitch 1.18 W; no fall, bits 0; ubec_ok
+```
+Below 10 A, so the BOM's regulator stays. Within 10 % of the cloud policy's numbers (WP4-42).
+
+---
+
+## MAC-75 — MAC-71's doorway again, with the robot standing until the client comes (WP6-22)
+Status: `pending` · Deps: WP6-22 on main (rebuild the runtime), MAC-54 policy, G = 1.11
+
+As MAC-71, course `doorway`, twice: start terminal 2 about 2 s and about 15 s after terminal 1. Then all four fixed
+courses in the simulator loop as in MAC-69, to show that nothing changed there.
+
+**Acceptance:** both live runs pass with a path < 3.2 m (through the gap) and `turned_before_start_deg` within ±5;
+the in-loop courses equal MAC-69's numbers. Summary JSON under `docs/experiments/mac75/`. No hardware.
 
 ---
