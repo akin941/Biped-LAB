@@ -148,8 +148,12 @@ yeniden aç.
 simülasyonda birinci terminal yazar; gerçek robotta bunu gözünle görmen gerekir.
 
 **Robot beklerken artık sabit duruyor (WP6-22).** Önceden yerinde adım atıp dönüyordu: 15
-saniyede 87°. Mac denemesinde bu yüzden kapıdan geçmek yerine duvarın etrafından dolaştı.
-Şimdi `--hold-still` ile görev programı bağlanana kadar ayakta bekliyor; dönme 3°'nin altında (bulut).
+saniyede 87° (bulut). Şimdi `--hold-still` ile açılıştan bir saniye sonra duruyor ve görev programı
+bağlanana kadar kıpırdamıyor. O ilk saniyede 3–8° dönüyor (bulut ve Mac).
+
+**Bilinen sorun:** Mac'te referans politikayla robot, kapıdan geçmek yerine üç denemenin üçünde de duvarın
+etrafından dolaştı. Görevi bitirdi, çarpmadı; ama bir denemede duvara 10 cm'den biraz fazla yaklaştı. Nedeni
+araştırılacak (WP6-23).
 
 **Sonuç (bulut, WP4-43):** bulutta eğitilen yürüyen robotla kare, engel, kapı ve yazılı
 görevin dördü de geçti. Düşme, çarpma ve güvenlik uyarısı yok; konum hatası 5–19 cm.
