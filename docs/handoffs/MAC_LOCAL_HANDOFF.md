@@ -3725,7 +3725,7 @@ answer: mostly no. tof5's moving-box gain (cloud 81 -> 91 /100) shrinks to 25 ->
 ---
 
 ## MAC-74 — how fast does the walking robot answer a command? (WP6-20)
-Status: `pending` · Deps: branch at or after this commit, MAC-54 policy, no hold-still
+Status: `done` · Deps: branch at or after this commit, MAC-54 policy, no hold-still
 
 Cloud finding (WP6-20, kinematic stand-in, 2 movers, seeds 0–99, tof3): with a velocity lag of tau 0.3 s the stand-in
 passes 81, with tau 1.0 s only 67 (the walking robot: 25 / 40 = 62 %); faster than 0.3 s gains nothing. So the
@@ -3739,6 +3739,33 @@ separately, plus the peak overshoot. Repeat 3 times from different start seeds i
 **Acceptance (measurement):** a table of these times per step, and one number per axis: the first-order lag tau that
 best fits trunk vs gate output (vx and wz). Raw traces in `runs/mac74/`, summary JSON under `docs/experiments/mac74/`.
 No hardware.
+
+Result (env: mac-m5, 2026-12-22, revision 76fd31e on claude/project-thread-8tmecl): measured
+```
+probe runs/mac74/lag_probe.py: walk-only mission through MissionDriver + biped-runtime, lockstep, MAC-54
+  policy, no hold-still, BridgeConfig.init_seed 0 / 1 / 2; all done, no fall, bits 0, deadline misses 0.
+trunk velocity smoothed with a centred moving average of one gait period (0.51 s -> 0.52 s window);
+  thresholds: gate start 2 %, trunk responds 10 %; times from the mission command change, mean of 3 seeds
+step                       gate 63/90 %   trunk dead  trunk 63/90 %   trunk 63 after gate 63  overshoot  gain
+vx 0 -> 0.2 (start)        0.24 / 0.36 s  0.02 s      0.30 / 0.45 s   0.06 s                  6 %        0.98
+vx 0.2 -> 0                0.24 / 0.34    0.05        0.35 / 0.52     0.11                    5 %        0.98
+wz 0 -> 0.6                0.18 / 0.26    0.00        0.27 / 0.49     0.09                    3 %        1.14
+wz 0.6 -> 0                0.18 / 0.26    0.00        0.20 / 0.32     0.02                    29 %       0.96
+vx 0 -> 0.2                0.24 / 0.36    0.01        0.29 / 0.43     0.05                    10 %       0.95
+wz 0 -> 0.6 while vx 0.2   0.18 / 0.26    0.00        0.25 / 0.40     0.07                    12 %       0.93
+vx 0.2 -> 0 (with wz)      0.24 / 0.34    0.06        0.37 / 0.53     0.13                    4 %        0.94
+wz 0.6 -> 0 (with vx)      0.18 / 0.26    0.00        0.28 / 0.45     0.10                    8 %        1.11
+first-order fit, trunk vs gate output (whole run, 3 seeds):
+  raw gate:                       tau vx 0.08 s, wz 0.04-0.08 s (mean 0.06); fitted dead time 0
+  gate smoothed like the trunk:   tau vx 0.04-0.06 s, wz 0.04 s; dead time <= 0.02 s; gain vx 1.05, wz 1.01
+one number per axis: tau_vx ~0.06 s, tau_wz ~0.05 s (behind the gate; command -> trunk 63 % = 0.3 s,
+  of which ~0.24 / 0.18 s is the gate's own slew ramp)
+also: yaw-rate oscillation from the gait 0.22 rad/s RMS (vx 0.026 m/s) at a 0.51 s period; wz overshoots
+  ~29 % when a turn in place stops; the trunk drifts -0.06...-0.08 rad/s after stops
+reading: the walking robot is not slower than the stand-in's tau 0.3 s, it is faster. Its weaker moving-box
+  result (25 / 40) must come from something else: the gait yaw sway (0.22 rad/s RMS, which the stand-in
+  does not have), stop drift and overshoot. No hardware.
+```
 
 ---
 
