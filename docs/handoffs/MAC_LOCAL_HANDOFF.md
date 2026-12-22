@@ -3765,6 +3765,12 @@ also: yaw-rate oscillation from the gait 0.22 rad/s RMS (vx 0.026 m/s) at a 0.51
 reading: the walking robot is not slower than the stand-in's tau 0.3 s, it is faster. Its weaker moving-box
   result (25 / 40) must come from something else: the gait yaw sway (0.22 rad/s RMS, which the stand-in
   does not have), stop drift and overshoot. No hardware.
+follow-up (same mission, 3 seeds rerun with trunk x/y/yaw logged; position minus its one-period
+  centred average, projected on the body y axis; first 1 s of each walk skipped):
+  lateral sway  straight vx 0.2:      p2p 2.0-2.2 cm (per cycle 1.9-2.0 cm), RMS 0.71-0.75 cm, period ~0.52 s
+                vx 0.2 + wz 0.6:      p2p 2.0-2.1 cm (per cycle 1.9-2.0 cm), RMS 0.71-0.73 cm, period ~0.52 s
+                fore-aft residual RMS 0.26-0.32 cm
+  i.e. about +-1 cm amplitude, not +-2 cm. No falls, bits 0, deadline misses 0.
 ```
 
 ---
