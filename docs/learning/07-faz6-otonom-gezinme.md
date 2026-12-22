@@ -136,8 +136,13 @@ Bir şey ters giderse ne olur?
 - Bir mesafe sensörü susarsa robot durur. 3 saniye içinde düzelmezse görev biter. Susan
   sensör asla "yol boş" sayılmaz.
 - Robottan 0,3 saniye haber gelmezse "dur" denir, 1 saniyede görev bırakılır.
+- Ağ yavaşlayıp haberler geç gelmeye başlarsa robot yine durur: eski veriyle yürümez.
 - Güvenlik denetçisi motorları kapatırsa görev hemen biter.
 - Görev programı çökerse robot kendi kendine durur: 0,5 saniye komut gelmemesi yeter.
+
+**Her görevde robot programı yeniden başlar.** Robot, ona ilk komut veren programa kilitlenir;
+başkası araya giremesin diye (ADR-0014). İkinci bir görev için birinci terminali kapatıp
+yeniden aç.
 
 **Bilmen gereken:** Görev programının "bitti" demesi kendi tahminidir. Gerçekte ne olduğunu
 simülasyonda birinci terminal yazar; gerçek robotta bunu gözünle görmen gerekir.

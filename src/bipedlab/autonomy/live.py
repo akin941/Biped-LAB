@@ -13,13 +13,19 @@ What it does when things go wrong is fixed, not configurable per mission:
 a range sensor has no reading (NaN)   zero until every sensor reads again; gives up after
                                       ``UNKNOWN_ABORT_S``
 no status for ``LOST_HOLD_S``         zero; gives up after ``LOST_ABORT_S``
+statuses ``LOST_HOLD_S`` late         zero until they are current again; gives up when
+                                      ``LOST_ABORT_S`` late, or after ``UNKNOWN_ABORT_S``
 torque off, or a fault bit latched    gives up at once
 mission longer than ``max_s``         gives up
 ====================================  =================================================
 
 These limits run on this computer's clock; odometry and the navigator run on the time in
 the status. The mission's own time (walk and stop seconds, step timeouts) stands still
-while the robot is held for a missing reading, so a held walk is not cut short.
+while the robot stands held for a missing reading, so a held walk is not cut short.
+
+"Late" is how far the robot's clock has fallen behind this computer's since the most
+prompt status: a link that queues packets keeps delivering, but the robot is no longer
+where the statuses say. A simulator too slow for real time looks the same.
 """
 
 from __future__ import annotations
@@ -126,6 +132,9 @@ class LiveMission:
         self.first_time = 0.0  # robot clock of the first status
         self._t0 = 0.0  # local clock: connected (then: first status)
         self._last_rx = 0.0
+        self._offset = math.inf  # least (local clock - robot clock) of any status
+        self._lag = 0.0  # how late the newest status is, against that
+        self._late_since: float | None = None
         self._known_at = 0.0  # local clock: last status with every range known
         self._holding = True
         self._nav_t = 0.0
@@ -162,7 +171,13 @@ class LiveMission:
                 if self.readings is not None:
                     self._known_at = now
                 self.status = s
+                self._offset = min(self._offset, now - s.time)
+                self._lag = now - s.time - self._offset
             self._report(s)
+        if self._lag <= LOST_HOLD_S:
+            self._late_since = None
+        elif self._late_since is None:
+            self._late_since = now
 
     def _odometry(self, prev: RobotStatus, s: RobotStatus) -> None:
         # The gate's output of the previous period drove the interval up to this gyro
@@ -173,7 +188,8 @@ class LiveMission:
             vx, wz = (vx + s.command[0]) / 2, (wz + s.command[2]) / 2
             rate = (prev.gyro[2] + rate) / 2
         self.odometry.update(dt, vx, rate, wz)
-        if not self._holding:
+        # Walking time: also what the robot still walked after a hold or a gap began.
+        if not self._holding or prev.command[0] != 0.0 or prev.command[2] != 0.0:
             self._nav_t += dt
 
     def _report(self, s: RobotStatus) -> None:
@@ -209,8 +225,10 @@ class LiveMission:
             self.sender.send(vx, 0.0, wz)
 
     def _must_hold(self, now: float) -> bool:
-        """Too little is known to move."""
-        return self.status is None or self.readings is None or now - self._last_rx > LOST_HOLD_S
+        """Too little is known to move, or what is known is old."""
+        if self.status is None or self.readings is None:
+            return True
+        return max(self._lag, now - self._last_rx) > LOST_HOLD_S
 
     def _command(self, now: float) -> None:
         s, readings = self.status, self.readings
@@ -247,6 +265,9 @@ class LiveMission:
             return None
         if now - self._last_rx > LOST_ABORT_S:
             return f"no status for {LOST_ABORT_S:g} s"
+        late = self._late_since is not None and now - self._late_since > UNKNOWN_ABORT_S
+        if self._lag > LOST_ABORT_S or late:
+            return f"statuses arrive {self._lag:.1f} s late (slow network or simulator)"
         if now - self._known_at > UNKNOWN_ABORT_S:
             return f"range sensor without a reading for {UNKNOWN_ABORT_S:g} s"
         if now - self._t0 > self.max_s:

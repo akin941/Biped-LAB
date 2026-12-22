@@ -200,6 +200,9 @@ class BridgeConfig:
     # sent (a mission driver reads the pose / ranges and sends commands here); a
     # True return ends the episode after this period.
     on_step: Callable[[mujoco.MjModel, mujoco.MjData], bool | None] | None = None
+    # Called after every physics step (``substeps`` per control period), e.g. to see the
+    # torque peak right after a new target, which is gone by the next ``on_step``.
+    on_substep: Callable[[mujoco.MjModel, mujoco.MjData], None] | None = None
     # ADR-0016: range sensors, read once per control period after ``on_step``: exactly
     # ``n_ranges`` values (m, NaN = no reading). None keeps the version 2 frames.
     ranges: Callable[[mujoco.MjModel, mujoco.MjData], Sequence[float]] | None = None
@@ -359,6 +362,8 @@ class SimBridge:
                     )
                     m.actuator_forcerange[:, 0], m.actuator_forcerange[:, 1] = lo, hi
                 mujoco.mj_step(m, d)
+                if cfg.on_substep is not None:
+                    cfg.on_substep(m, d)
             if d.time >= cfg.measure_from - 1e-9:
                 if start_xy is None:
                     start_xy = d.qpos[0:2].copy()

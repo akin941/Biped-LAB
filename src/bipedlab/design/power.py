@@ -19,6 +19,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any
 
+import mujoco
 import numpy as np
 
 
@@ -57,6 +58,28 @@ def servo_currents(
     duty = torque / s.stall_torque + speed / s.no_load_speed
     driven = np.clip(np.sign(torque) * duty, 0.0, 1.0)
     return motor, driven * motor + s.idle_a
+
+
+class ServoTrace:
+    """Joint torque and speed at every physics step (``BridgeConfig.on_substep``).
+
+    Once per control period is not enough: a servo pulls hardest in the first
+    milliseconds after a new target, and that is over when the next one arrives."""
+
+    def __init__(self, model: mujoco.MjModel, start: float = 0.0) -> None:
+        self.dofs = model.jnt_dofadr[model.actuator_trnid[:, 0]]
+        self.start = start
+        self.torque: list[np.ndarray] = []
+        self.speed: list[np.ndarray] = []
+        self._before: np.ndarray | None = None
+
+    def __call__(self, _m: mujoco.MjModel, d: mujoco.MjData) -> None:
+        # After a step, actuator_force is the force that acted during it, computed from
+        # the speed before it.
+        if self._before is not None and d.time >= self.start:
+            self.torque.append(d.actuator_force.copy())
+            self.speed.append(self._before)
+        self._before = d.qvel[self.dofs].copy()
 
 
 def budget(

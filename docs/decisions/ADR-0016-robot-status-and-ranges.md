@@ -39,7 +39,8 @@ status robot -> host  (little-endian), 156 + 8 n bytes
   ranges, so the committed `.hello` files do not change.
 - **The planner side is a separate process** (`bipedlab.autonomy.live`). It stops the robot
   by sending zero and finally by silence (gate timeout); it gives up when status packets
-  stop, a fault bit is latched, torque is off, or ranges stay unknown.
+  stop or arrive late (a network that queues them), a fault bit is latched, torque is off, or
+  ranges stay unknown.
 
 ## Consequences
 - The same mission client drives the simulated robot and the real one; only the address

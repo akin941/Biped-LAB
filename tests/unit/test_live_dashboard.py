@@ -130,6 +130,14 @@ def test_repeated_status_is_not_a_new_sample(dash: live.LiveDashboard) -> None:
     assert len(stored(dash)) == 1
 
 
+def test_the_last_status_shows_why_the_robot_stopped(dash: live.LiveDashboard) -> None:
+    # The runtime's last packet repeats the clock of the one before it.
+    dash.publish({"t": 3.0, "bits": 0, "torque": True})
+    for _ in range(2):
+        dash.publish({"t": 3.0, "bits": 8, "torque": False})
+    assert [(s["bits"], s["torque"]) for s in stored(dash)] == [(0, True), (8, False)]
+
+
 def test_publish_never_raises(dash: live.LiveDashboard) -> None:
     class Bad:
         def __str__(self) -> str:

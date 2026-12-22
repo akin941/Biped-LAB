@@ -1,9 +1,11 @@
 """WP4-42: the servo supply model at the points a datasheet gives, and the budget."""
 
+import mujoco
 import numpy as np
 import pytest
 
 from bipedlab.design import power
+from bipedlab.rl import biped_velocity_env as bve
 
 
 def test_stall_no_load_and_back_driven():
@@ -46,3 +48,22 @@ def test_budget_numbers():
     r = power.budget(tau, np.zeros_like(tau), [f"j{i}" for i in range(10)], s, p)
     assert r["supply_a_max"] == pytest.approx(26.0)
     assert not r["ubec_ok"]
+
+
+def test_trace_sees_the_peak_after_a_new_target():
+    m = mujoco.MjModel.from_xml_path(str(bve.DS3218B_HEAVY_SCENE))
+    d = mujoco.MjData(m)
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    trace = power.ServoTrace(m, start=0.01)
+    before, per_period = [], []
+    for period in range(10):
+        per_period.append(d.actuator_force.copy())  # what the bridge's on_step would see
+        d.ctrl[3] += 0.1 if period % 2 else -0.1
+        for _ in range(4):
+            before.append(d.qvel[trace.dofs].copy())
+            mujoco.mj_step(m, d)
+            trace(m, d)
+    n = len(trace.torque)
+    assert 36 <= n == len(trace.speed) < 40
+    np.testing.assert_array_equal(trace.speed, before[-n:])
+    assert np.abs(trace.torque)[:, 3].max() > 1.3 * np.abs(per_period)[:, 3].max()

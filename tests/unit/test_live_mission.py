@@ -346,6 +346,63 @@ def test_short_silence_is_survived():
     assert pose_error(m.odometry.pose, robot.bot.pose)[0] < 0.2
 
 
+class SlowLink(FakeRobot):
+    """Statuses pass a queue that lets ``rate`` per second through from 2 s to ``until``."""
+
+    def __init__(self, *a, rate, until=math.inf, **kw):
+        super().__init__(*a, **kw)
+        self.rate, self.until = rate, until
+        self.queue, self.next_out = [], 0.0
+
+    def reply(self, buf, to):
+        self.queue.append((buf, to))
+
+    def sleep(self, seconds):
+        super().sleep(seconds)
+        slow = 2.0 <= self.now < self.until
+        while self.queue and not (slow and self.now < self.next_out):
+            super().reply(*self.queue.pop(0))
+            if slow:
+                self.next_out = max(self.next_out, self.now - 0.02) + 1 / self.rate
+
+
+@pytest.mark.parametrize("rate", [45, 30, 10])
+def test_a_link_that_queues_statuses_does_not_drive_on_old_ones(rate):
+    robot = SlowLink([world.Box(1.6, 0.0, 0.05, 1.0)], rate=rate)
+    acted_on = []
+
+    def hook(s, info):
+        if info["mission_command"] != (0.0, 0.0, 0.0):
+            acted_on.append(robot.now - s.time)
+
+    steps = ms.parse_mission([{"walk": {"vx": 0.2, "wz": 0.0, "seconds": 20}}])
+    _, r = fly(robot, steps, on_status=hook)
+    assert "late" in r["reason"]
+    assert max(acted_on) < live.LOST_HOLD_S + 0.15 and robot.min_clearance > 0.1
+    assert robot.gated[-1][1:] == (0.0, 0.0)
+
+
+def test_a_queue_that_drains_is_survived():
+    robot = SlowLink(rate=30, until=3.5)
+    m, r = fly(robot, ms.parse_mission([{"go_to": {"x": 1.0, "y": 0.0}}]))
+    assert r["done"], r["reason"]
+    assert m.held_commands > 12  # it did hold, beyond settling
+    assert pose_error(m.odometry.pose, robot.bot.pose)[0] < 0.2
+
+
+def test_outages_do_not_lengthen_a_timed_walk():
+    def walked(change):
+        robot = FakeRobot()
+        robot.change = change
+        _, r = fly(robot, ms.parse_mission([{"walk": {"vx": 0.2, "wz": 0.0, "seconds": 10}}]))
+        assert r["done"], r["reason"]
+        return robot.bot.pose.x
+
+    # 0.4 s without a status in every second.
+    lossy = walked(lambda s: None if s.time > 2 and s.time % 1.0 < 0.4 else s)
+    assert lossy <= 1.1 * walked(lambda s: s)
+
+
 def test_mission_time_is_limited():
     robot = FakeRobot()
     _, r = fly(robot, max_s=5.0)

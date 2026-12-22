@@ -6,12 +6,14 @@ ranges, gate, faults), not walking.
 """
 
 import json
+import math
 import os
 import re
 import signal
 import subprocess
 import sys
 import threading
+import time
 import urllib.request
 from pathlib import Path
 
@@ -39,7 +41,7 @@ def _binary():
         pytest.skip(f"runtime binary not built: {BINARY}")
 
 
-def drive(tmp_path, bridge):
+def drive(tmp_path, bridge, exit_code=0):
     """(what the client reports, its statuses, the ground truth)."""
     key = cc.new_key_file(tmp_path / "k.hex")
     port = runner._free_udp_port()
@@ -70,7 +72,7 @@ def drive(tmp_path, bridge):
     finally:
         done.set()
         th.join(timeout=20)
-    assert truth.get("exit_code") == 0, truth
+    assert truth.get("exit_code") == exit_code, truth
     assert sender.status_stats.rejected == sender.status_stats.foreign == 0
     return r, seen, truth
 
@@ -102,6 +104,41 @@ def test_estop_ends_the_mission(tmp_path):
     assert not r["done"] and "estop" in r["reason"]
     assert truth["bits_seen"] & rb.FAULT_ESTOP and not truth["passed"]
     assert not seen[-1][0].torque_enable
+
+
+def test_the_last_status_says_why_the_runtime_stopped(tmp_path):
+    # The sim goes silent; the runtime times out (0.5 s, exit 3) and says so before it ends.
+    r, seen, _ = drive(tmp_path, rb.BridgeConfig(stall_at=2.0), exit_code=3)
+    last, before = seen[-1][0], seen[-2][0]
+    assert last.bits & rb.FAULT_STATE_TIMEOUT and not last.torque_enable
+    assert before.torque_enable and before.bits == 0 and last.time == before.time
+    assert last.command == (0.0, 0.0, 0.0) and all(math.isnan(v) for v in last.ranges)
+    assert not r["done"] and "timeout" in r["reason"]
+
+
+def test_hardware_mode_streams_its_range_sensors():
+    port = runner._free_udp_port()
+    cal = ROOT / "hardware/calibration/biped_ds3218.hello"
+    cmd = [str(BINARY), "--hw-sim", "--servos", "pwm", "--hello", str(cal), "--imu", "upright",
+           "--joint-feedback", "commanded", "--torque-fraction", "0.3", "--seconds", "2",
+           "--tof", "vl53l0x:sim", "--command-udp", f"127.0.0.1:{port}", "--status"]  # fmt: skip
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    sender = cc.CommandSender("127.0.0.1", port)
+    seen = []
+    try:
+        sender.connect(timeout_s=2.0)
+        while proc.poll() is None:
+            sender.send(0.0)
+            time.sleep(0.02)
+            seen += sender.poll_status()
+        seen += sender.poll_status()
+    finally:
+        proc.kill()
+        sender.close()
+    assert proc.returncode == 0, proc.stderr.read()
+    assert len(seen) > 50 and seen[-2].ranges == (0.8, 0.8, 0.8)
+    assert math.isnan(seen[-2].max_temperature)  # this servo does not measure it
+    assert seen[-2].torque_enable and not seen[-1].torque_enable  # the end of the run
 
 
 def test_scripts_with_the_live_page(tmp_path):

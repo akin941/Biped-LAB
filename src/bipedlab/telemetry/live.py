@@ -47,7 +47,7 @@ MAX_TEXT = 200  # longest string kept per value
 
 # What publish() keeps from a sample; anything else is dropped.
 KEYS = (
-    "t",  # robot clock (s); a repeated t is old data and is dropped
+    "t",  # robot clock (s); a repeated t with nothing new to say is old data, dropped
     "command",  # vx, vy (m/s), wz (rad/s) as let through by the gate
     "gyro",  # x, y, z (rad/s, body)
     "roll_deg",
@@ -314,7 +314,7 @@ class LiveDashboard:
         self.slots = threading.BoundedSemaphore(MAX_CLIENTS)
         self._ring: deque[tuple[int, str]] = deque(maxlen=RING)
         self._count = itertools.count(1)
-        self._last_t: Any = None
+        self._last: Any = None
         address = "127.0.0.1" if host.lower() == "localhost" else host
         self._server = _Server((address, port), self)
         self.url = f"http://{address}:{self._server.server_address[1]}/"
@@ -330,12 +330,15 @@ class LiveDashboard:
         try:
             clean = {k: _clean(sample[k]) for k in KEYS if k in sample}
             t = clean.get("t")
-            if t is not None and t == self._last_t:
-                return  # the same status again: must not make old data look live
+            # The same status again must not make old data look live. The runtime's last
+            # packet repeats the clock too, but says that torque is off and why.
+            same = (t, clean.get("bits"), clean.get("torque"))
+            if t is not None and same == self._last:
+                return
             n = next(self._count)
             text = json.dumps({"n": n, "at": time.monotonic(), **clean}, allow_nan=False)
             self._ring.append((n, text))
-            self._last_t = t
+            self._last = same
         except Exception:
             self.dropped += 1
 
