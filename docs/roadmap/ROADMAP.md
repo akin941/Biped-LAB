@@ -94,6 +94,7 @@ gate item has evidence in the named environment.
 - Status 2026-12-22, all in simulation: dead reckoning instead of the oracle pose, three ToF
   sensors, obstacle memory, tours, typed commands (WP6-02 … WP6-13; latest walking evidence
   mac-m5 MAC-63 / 67 / 69). The planner now runs outside the simulator and knows only the
-  robot's status stream (ADR-0016, WP6-15 … 17; cloud with a standing robot, walking = MAC-71).
+  robot's status stream (ADR-0016, WP6-15 … 17; walking in the cloud with the WP4-43 policy, with
+  MAC-54 = MAC-71).
   Weak spot: two moving boxes, 25 / 40 (MAC-66). Open for hardware: the ToF driver has never
   met a real sensor.

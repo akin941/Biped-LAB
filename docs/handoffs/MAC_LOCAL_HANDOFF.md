@@ -3636,10 +3636,18 @@ uv run python scripts/sim_robot.py simulation/courses/doorway.json --port 9870 -
 uv run python scripts/robot_mission.py 127.0.0.1:9870 simulation/courses/doorway.json --odom-vx-gain 1.11 \
     --dashboard 8765 --log runs/mac71/doorway.jsonl --out runs/mac71/doorway-client.json
 ```
+Start terminal 2 within a few seconds of terminal 1: until its first command the policy steps on the spot and
+slowly turns, and the boxes do not turn with it. The robot locks to its first client, so restart terminal 1 for
+every run. After each run:
+```bash
+uv run python scripts/compare_mission.py runs/mac71/doorway-client.json runs/mac71/doorway-robot.json
+```
+Cloud result with another policy (WP4-43): all four pass, position error 0.05-0.19 m.
+
 Courses `square`, `obstacle`, `doorway`, then once `--say "2 metre ileri git, sola dön, 1 metre ileri, eve dön"` on
 `square.json`'s robot (no boxes). Report from the robot side: passed, path, min clearance, contacts, bits, deadline
-misses; from the client: done, time, `held_commands`; and the distance between the client's `est_end_pose` and
-the robot's `end_pose`.
+misses; from the client: done, time, `held_commands`; and `compare_mission.py`'s output (do not subtract the two end poses by
+hand: their origins differ by what the robot moved before the client connected).
 
 **Acceptance:** all four done and passed; pose error ≤ max(0.15 m, 10 % of the path); 0 falls, 0 bits, 0 contacts;
 ≤ 10 deadline misses per run. Then the owner opens the page during one run and says whether it is readable
