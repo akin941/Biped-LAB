@@ -541,7 +541,7 @@ def test_prediction_blocks_where_a_steadily_moving_cluster_is_going():
     assert all(not still._predict(0.1 * k, [(1.0, 0.0), (1.05, 0.0)]) for k in range(5))
 
 
-def test_sensor_layouts_for_the_wp6_15_study():
+def test_sensor_layouts_for_the_wp6_18_study():
     from bipedlab.autonomy import cli
 
     mz = nv.RangeFan.multizone(centers_deg=(-22.5, 22.5))

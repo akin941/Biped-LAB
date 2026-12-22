@@ -109,7 +109,7 @@ class RangeFan:
         rays: int = 2,
         max_range: float = 2.0,
     ) -> RangeFan:
-        """WP6-15: multizone ToF (VL53L5CX: 45 deg square field, 8 x 8 zones, ~2 m
+        """WP6-18: multizone ToF (VL53L5CX: 45 deg square field, 8 x 8 zones, ~2 m
         indoors at 15 Hz); each of the ``zones`` columns is a cone reporting its
         nearest return (the rows are folded: the robot plans in 2D)."""
         width = fov_deg / zones
@@ -118,7 +118,7 @@ class RangeFan:
 
     @staticmethod
     def lidar(beams: int = 180, max_range: float = 4.0) -> RangeFan:
-        """WP6-15: a cheap 360 deg 2D lidar (LD06 / RPLIDAR C1 class: ~1 deg, 10 Hz,
+        """WP6-18: a cheap 360 deg 2D lidar (LD06 / RPLIDAR C1 class: ~1 deg, 10 Hz,
         8-12 m); 2 deg beams and a 4 m cap are plenty for a 4 m room and cheaper."""
         step = 360.0 / beams
         return RangeFan(tuple(np.radians(np.arange(-180.0 + step, 180.0 + 1e-9, step)).tolist()),

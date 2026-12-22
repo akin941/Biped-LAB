@@ -3681,3 +3681,16 @@ put `supply_a_mean`, `supply_a_max`, `runtime_min` and the hottest joint here. I
 the BOM's regulator (item 5) must then change before anything is bought. No hardware.
 
 ---
+
+## MAC-73 — sensor layouts with the walking policy (WP6-18, WP6-19)
+Status: `pending` · Deps: WP6-18/19 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+
+Same setup as MAC-66 (odometry G 1.11, tof sensors as named), into `runs/mac73/`, for each of `--sensor tof3` and
+`--sensor tof5`: `nav_benchmark.py --movers 2 --seeds 0:40`, `--seeds 0:40` (static), the four fixed courses, and
+`--tour 3 --tour-pause 4 --seeds 0:20` with runtime `--hold-still 0.5:0.5`.
+
+**Acceptance (WP6-19, a comparison):** report per layout pass rates, failed seeds with reasons, fixed-course results,
+0 falls / fault bits. Question: does tof5 (cloud kinematic: 2 movers 81 → 91 with tof3) keep its gain on the walking
+robot without losing static / fixed / tour results against tof3? Summary JSON under `docs/experiments/mac73/`. No hardware.
+
+---

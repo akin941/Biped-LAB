@@ -1,4 +1,4 @@
-# WP6-15: which range-sensor layout? (env: cloud, kinematic stand-in)
+# WP6-18: which range-sensor layout? (env: cloud, kinematic stand-in)
 
 Kinematic stand-in with yaw drift 0.06 rad/s and stop sway (0.6 / 0.1 rad/s), odometry (gain 0.9,
 gyro bias 0.005 rad/s), navigator unchanged. Random courses seeds 0–99; tours = 3 legs, 4 s stops,
@@ -41,3 +41,16 @@ Sources: https://www.direnc.net/tof-arduino-mesafe-sensoru-modulu-cjmcu-530-vl53
 https://www.motorobit.com/tof0200c-vl53l0x-2m-distance-sensor-module , https://www.pololu.com/product/3417 ,
 https://www.robotistan.com/slamtec-c1-lazer-tarayici ,
 https://www.direnc.net/rplidar-c1-dtof-lidar-360-lazer-mesafe-tarayici-12m-ip54
+
+## WP6-19: tof5 retuned (env: cloud, kinematic)
+
+Moving the side cones from ±60° / ±30° to ±50° / ±25° (navigator unchanged) fixed tof5's static timeouts, the doorway
+and the tour timeouts on the tuning set (seeds 0–49, tours 0–24). Checked on courses it was not tuned on:
+
+| unseen set | tof3 | tof5 (±50° / ±25° / 0°) |
+|---|---|---|
+| static, seeds 100–199 | 99 | 97 (2 odometry misses within 0.05 m of the bar, 1 timeout) |
+| 1 mover, seeds 100–199 | 92 | 95 |
+| 2 movers, seeds 100–199 | 85 | **95** |
+| tours, seeds 50–99 | 49 | 49 |
+| fixed courses (8 runs) | 8 | 8 |
