@@ -3601,7 +3601,7 @@ verdict: met. The hold no longer touches the pre-mission settle; fixed courses a
 ---
 
 ## MAC-70 — keep a second copy of the reference policy (RISKS R-18)
-Status: `pending` · Deps: `<mac54>/runs/mac54/`
+Status: `archive made; waiting for the owner's off-Mac copy` · Deps: `<mac54>/runs/mac54/`
 
 The MAC-54 policy and its checkpoints exist only on this Mac; `runs/` is not in git. If the disk goes, so does
 the whole MAC-50 → 54 training lineage. Make one archive and let the owner put it somewhere off this Mac
@@ -3616,6 +3616,18 @@ shasum -a 256 ~/Desktop/mac54-policy.tgz
 **Acceptance:** the first two hashes are `e5720fca62fc5750660962384f6ce16c9ec80555818c6ef1b552963d30cffcb1` (onnx) and
 `4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98` (bpml); the archive's hash is recorded here;
 the owner confirms the copy exists.
+
+Result (env: mac-m5, 2026-12-22, revision 94d81af on claude/project-thread-8tmecl): archive made, owner copy pending
+```
+policy.onnx sha256 e5720fca62fc5750660962384f6ce16c9ec80555818c6ef1b552963d30cffcb1  (matches)
+policy.bpml sha256 4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98  (matches)
+archive ~/Desktop/mac54-policy.tgz, 5,706,007 bytes
+  sha256 d27f921505fdf12950bc2cb1bceff8993f9a18009f2cc8011c306aab9ba251db
+  contents: policy.onnx, policy.bpml, run.json, report.json, model_9600.pt (newest checkpoint,
+  sha256 c772080e3dc58739d33b32475d42d1db133a1dc3d590000c57203b0eaeb8ef6d)
+  checked: extracted to a scratch folder, onnx / bpml / checkpoint hashes equal the originals
+not published, not committed. Owner: copy the .tgz to an external disk or your own cloud drive and confirm here.
+```
 
 ---
 
