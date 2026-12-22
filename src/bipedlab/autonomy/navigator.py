@@ -101,6 +101,29 @@ class RangeFan:
             cones.append(tuple(range(first, len(angles))))
         return RangeFan(tuple(angles), max_range, tuple(cones))
 
+    @staticmethod
+    def multizone(
+        centers_deg: Sequence[float] = (0.0,),
+        fov_deg: float = 45.0,
+        zones: int = 8,
+        rays: int = 2,
+        max_range: float = 2.0,
+    ) -> RangeFan:
+        """WP6-15: multizone ToF (VL53L5CX: 45 deg square field, 8 x 8 zones, ~2 m
+        indoors at 15 Hz); each of the ``zones`` columns is a cone reporting its
+        nearest return (the rows are folded: the robot plans in 2D)."""
+        width = fov_deg / zones
+        centers = [c - fov_deg / 2 + width * (k + 0.5) for c in centers_deg for k in range(zones)]
+        return RangeFan.tof(centers_deg=centers, fov_deg=width, rays=rays, max_range=max_range)
+
+    @staticmethod
+    def lidar(beams: int = 180, max_range: float = 4.0) -> RangeFan:
+        """WP6-15: a cheap 360 deg 2D lidar (LD06 / RPLIDAR C1 class: ~1 deg, 10 Hz,
+        8-12 m); 2 deg beams and a 4 m cap are plenty for a 4 m room and cheaper."""
+        step = 360.0 / beams
+        return RangeFan(tuple(np.radians(np.arange(-180.0 + step, 180.0 + 1e-9, step)).tolist()),
+                        max_range)  # fmt: skip
+
     def apply_cones(self, ranges: Sequence[float]) -> list[float]:
         out = list(ranges)
         for cone in self.cones or ():

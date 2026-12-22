@@ -539,3 +539,18 @@ def test_prediction_blocks_where_a_steadily_moving_cluster_is_going():
     assert out and max(p[1] for p in out) == pytest.approx(0.04 + 0.1, abs=0.02)
     still = nv.Navigator([ms.Stop()], nv.NavLimits(predict_s=1.0))
     assert all(not still._predict(0.1 * k, [(1.0, 0.0), (1.05, 0.0)]) for k in range(5))
+
+
+def test_sensor_layouts_for_the_wp6_15_study():
+    from bipedlab.autonomy import cli
+
+    mz = nv.RangeFan.multizone(centers_deg=(-22.5, 22.5))
+    assert len(mz.cones) == 16 and len(mz.angles) == 32
+    assert math.degrees(min(mz.angles)) == pytest.approx(-45.0)
+    lid = nv.RangeFan.lidar()
+    assert len(lid.angles) == 180 and lid.cones is None and lid.max_range == 4.0
+    assert len(cli.SENSORS["tof5"]().cones) == 5
+    for name, make in cli.SENSORS.items():  # every layout finishes a fixed course
+        c = world.load_course(ROOT / "simulation/courses/obstacle.json")
+        r = runner.run_course_kinematic(c, fan=make())
+        assert runner.verdict(r) == (True, []), name

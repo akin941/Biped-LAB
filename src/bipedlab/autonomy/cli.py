@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -19,9 +21,14 @@ MODELS = {
     "biped_ds3218b": bve.DS3218B_SCENE,
     "biped_ds3218b_heavy": bve.DS3218B_HEAVY_SCENE,
 }
-SENSORS = {
+SENSORS: dict[str, Callable[[], RangeFan]] = {
     "fan31": RangeFan.default,  # 31 beams over +-75 deg, 2 m (idealised scanner)
     "tof3": RangeFan.tof,  # WP6-03: 3 x VL53L0X at -30 / 0 / +30 deg, 25 deg cones, 1.2 m
+    # WP6-15 sensor layout study:
+    "tof5": partial(RangeFan.tof, centers_deg=(-60.0, -30.0, 0.0, 30.0, 60.0)),
+    "mz1": partial(RangeFan.multizone, centers_deg=(0.0,)),  # 1 x VL53L5CX, 8 columns
+    "mz2": partial(RangeFan.multizone, centers_deg=(-22.5, 22.5)),  # 2 x VL53L5CX
+    "lidar": RangeFan.lidar,  # cheap 360 deg 2D lidar (LD06 / RPLIDAR C1 class)
 }
 
 
