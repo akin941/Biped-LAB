@@ -3600,5 +3600,64 @@ verdict: met. The hold no longer touches the pre-mission settle; fixed courses a
 
 ---
 
-## Later Mac tasks (not ready yet)
-- MAC-05 live telemetry overlay (after WP2-01)
+## MAC-70 — keep a second copy of the reference policy (RISKS R-18)
+Status: `pending` · Deps: `<mac54>/runs/mac54/`
+
+The MAC-54 policy and its checkpoints exist only on this Mac; `runs/` is not in git. If the disk goes, so does
+the whole MAC-50 → 54 training lineage. Make one archive and let the owner put it somewhere off this Mac
+(external disk or their own cloud drive). Do not publish it, and do not commit it to the repository.
+```bash
+P=<mac54>/runs/mac54
+shasum -a 256 $P/policy.onnx $P/policy.bpml
+tar -czf ~/Desktop/mac54-policy.tgz -C $P policy.onnx policy.bpml run.json report.json \
+    $(cd $P && ls model_*.pt | sort -t_ -k2 -n | tail -1)
+shasum -a 256 ~/Desktop/mac54-policy.tgz
+```
+**Acceptance:** the first two hashes are `e5720fca62fc5750660962384f6ce16c9ec80555818c6ef1b552963d30cffcb1` (onnx) and
+`4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98` (bpml); the archive's hash is recorded here;
+the owner confirms the copy exists.
+
+---
+
+## MAC-71 — a mission on a robot in another process, with the live page (WP6-16, MAC-05)
+Status: `pending` · Deps: ADR-0016 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+
+Until now the navigator ran inside the simulator. `scripts/robot_mission.py` runs it in its own process and knows
+only what a real robot would send: gyro, gate output and three ranges over UDP. `scripts/sim_robot.py` plays the
+robot. The cloud checked the plumbing with a standing robot; walking needs the policy.
+```bash
+(cd runtime && cargo build --locked --release)
+P=<mac54>/runs/mac54
+# terminal 1 (the robot); once per course, Ctrl-C ends it and prints the ground truth
+uv run python scripts/sim_robot.py simulation/courses/doorway.json --port 9870 --torque-limit 1.96 \
+    --motor-no-load-speed 7.0 --controller policy:$P/policy.bpml --env-label mac-m5 \
+    --out runs/mac71/doorway-robot.json -- --joint-feedback commanded --hold-still 0.5:0.5
+# terminal 2 (the planner); open the address it prints
+uv run python scripts/robot_mission.py 127.0.0.1:9870 simulation/courses/doorway.json --odom-vx-gain 1.11 \
+    --dashboard 8765 --log runs/mac71/doorway.jsonl --out runs/mac71/doorway-client.json
+```
+Courses `square`, `obstacle`, `doorway`, then once `--say "2 metre ileri git, sola dön, 1 metre ileri, eve dön"` on
+`square.json`'s robot (no boxes). Report from the robot side: passed, path, min clearance, contacts, bits, deadline
+misses; from the client: done, time, `held_commands`; and the distance between the client's `est_end_pose` and
+the robot's `end_pose`.
+
+**Acceptance:** all four done and passed; pose error ≤ max(0.15 m, 10 % of the path); 0 falls, 0 bits, 0 contacts;
+≤ 10 deadline misses per run. Then the owner opens the page during one run and says whether it is readable
+(MAC-05: "owner sees live plots"). Summary JSON under `docs/experiments/mac71/`. No hardware.
+
+---
+
+## MAC-72 — electrical budget with the reference policy (WP4-42, G4.1)
+Status: `pending` · Deps: MAC-54 policy
+```bash
+P=<mac54>/runs/mac54
+for v in 0.15 0.25; do
+  uv run python scripts/power_budget.py --seconds 30 --env-label mac-m5 --out runs/mac72/v$v.json -- \
+      --controller policy:$P/policy.bpml --joint-feedback commanded --command 0:30:$v:0:0
+done
+```
+**Acceptance:** two JSONs with `ubec_ok`, no fall and no fault bit; commit them under `docs/experiments/mac72/` and
+put `supply_a_mean`, `supply_a_max`, `runtime_min` and the hottest joint here. If `supply_a_max` is above 10 A, say so:
+the BOM's regulator (item 5) must then change before anything is bought. No hardware.
+
+---

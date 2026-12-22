@@ -41,8 +41,8 @@ yavaşlar, tamamen kapalıysa yerinde döner. Her adımın süre sınırı var; 
 ## Sınırlar
 
 - Robotun nerede olduğunu simülasyon söylüyor. Gerçek robotta konum tahmini
-  (odometri) ve bir mesafe sensörü (ör. ToF) gerekecek; ikisi de henüz BOM'da yok.
-- Kinematik test yürüme kanıtı değildir; asıl ölçüm MAC-57 (Mac, MAC-54 politikası).
+  (odometri, WP6-02) ve bir mesafe sensörü gerekiyor; sensör BOM'un 12. maddesi (WP6-03).
+- Kinematik test yürüme kanıtı değildir; asıl ölçüm MAC-57'den sonraki Mac koşuları.
 
 ## Simülasyonun "sihirli" konumu olmadan (WP6-02)
 
@@ -108,3 +108,39 @@ yürüme yeniden başlayınca yavaşça geri bırakıyor. Güvenlik denetleyicis
 komutu süzüyor, ona dokunulmadı. Bulut modelinde 3 duraklı turlarda başarı 78'den 96'ya
 çıktı, yön hatası 27°'den 6°'ye indi. Asıl soru, yürüyen politikanın duruştan sonra düzgün
 yeniden yürüyüp yürüyemeyeceği; bunu Mac'teki MAC-68 gösterecek.
+
+**Sonuç (Mac, MAC-69):** politika duruştan sonra düzgün yeniden yürüyor. 3 duraklı turların
+19/20'si, engelli parkurların 40/40'ı geçti; hiç düşme yok.
+
+## Görevi robotun dışından yönetmek (WP6-15, 16, 17)
+
+Şimdiye kadar gezinme kodu simülatörün içinde çalışıyordu. Gerçek robotta bu mümkün değil;
+bu yüzden görev programı artık ayrı bir program. Robotu yalnızca robotun kendisinin
+gönderdikleriyle tanıyor: jiroskop, izin verilen hız ve üç mesafe sensörü. Aynı komut
+hem simülasyondaki hem de ileride gerçek robotu sürecek; yalnızca adres değişecek.
+
+İki terminal gerekiyor. Birincisi robotu oynuyor (politika dosyası yalnızca Mac'inde):
+
+```bash
+uv run python scripts/sim_robot.py simulation/courses/obstacle.json --port 9870 --controller policy:runs/mac54/policy.bpml -- --joint-feedback commanded --hold-still 0.5:0.5
+```
+
+İkincisi görevi veriyor. Yazdığı adresi tarayıcıda açarsan robotu canlı izlersin:
+
+```bash
+uv run python scripts/robot_mission.py 127.0.0.1:9870 --say "2 metre ileri git, eve dön" --odom-vx-gain 1.11 --dashboard
+```
+
+Bir şey ters giderse ne olur?
+
+- Bir mesafe sensörü susarsa robot durur. 3 saniye içinde düzelmezse görev biter. Susan
+  sensör asla "yol boş" sayılmaz.
+- Robottan 0,3 saniye haber gelmezse "dur" denir, 1 saniyede görev bırakılır.
+- Güvenlik denetçisi motorları kapatırsa görev hemen biter.
+- Görev programı çökerse robot kendi kendine durur: 0,5 saniye komut gelmemesi yeter.
+
+**Bilmen gereken:** Görev programının "bitti" demesi kendi tahminidir. Gerçekte ne olduğunu
+simülasyonda birinci terminal yazar; gerçek robotta bunu gözünle görmen gerekir.
+
+*Ortam: bulut. Bağlantı ve hata durumları, yerinde duran robotla denendi. Yürüyen
+politikayla deneme MAC-71'de. Mesafe sensörünün sürücüsü gerçek sensörde hiç çalışmadı.*

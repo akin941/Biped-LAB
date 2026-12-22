@@ -86,5 +86,10 @@ gate item has evidence in the named environment.
   bounded command schema (ADR-0006). Detailed gates defined at Phase 5 exit.
 - Sim-only groundwork while parts wait (2026-12-18): WP6-01 bounded mission schema +
   navigator + simulated range fan, driving the runtime through the authenticated command
-  channel; walking runs = MAC-57. Pose comes from the simulator; real localisation and a
-  range sensor are Phase 6 hardware questions.
+  channel; walking runs = MAC-57.
+- Status 2026-12-22, all in simulation: dead reckoning instead of the oracle pose, three ToF
+  sensors, obstacle memory, tours, typed commands (WP6-02 … WP6-13; latest walking evidence
+  mac-m5 MAC-63 / 67 / 69). The planner now runs outside the simulator and knows only the
+  robot's status stream (ADR-0016, WP6-15 … 17; cloud with a standing robot, walking = MAC-71).
+  Weak spot: two moving boxes, 25 / 40 (MAC-66). Open for hardware: the ToF driver has never
+  met a real sensor.

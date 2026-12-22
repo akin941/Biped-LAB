@@ -41,3 +41,9 @@ aynı bilgisayardan (localhost) komut kabul ediyor. Ayrıntı: ADR-0014.
 **Durum:** güvenlik katmanı kodunu 2026-11-06'da onayladın ve birleştirildi.
 Denetçinin sınırlarında yapılacak her değişiklik yine senin onayını gerektirir.
 Mac'te çalıştırma adımları `MAC-09` olarak eklendi.
+
+**Sonradan eklenenler (2026-12-22):** Program artık eğitilmiş yürüme politikasını
+çalıştırıyor (Mac, MAC-16 ve sonrası). Robotun durumunu ağdan bildirebiliyor (`--status`),
+mesafe sensörlerini okuyabiliyor (`--tof`) ve "dur" komutunda gerçekten hareketsiz
+durabiliyor (`--hold-still`). Robotu tarayıcıdan canlı izlemek için `teleop.py` ya da
+`robot_mission.py` komutuna `--dashboard` ekle. Ayrıntı: `07-faz6-otonom-gezinme.md`.
