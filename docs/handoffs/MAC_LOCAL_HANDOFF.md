@@ -3683,7 +3683,7 @@ the BOM's regulator (item 5) must then change before anything is bought. No hard
 ---
 
 ## MAC-73 — sensor layouts with the walking policy (WP6-18, WP6-19)
-Status: `pending` · Deps: WP6-18/19 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+Status: `done` · Deps: WP6-18/19 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
 
 Same setup as MAC-66 (odometry G 1.11, tof sensors as named), into `runs/mac73/`, for each of `--sensor tof3` and
 `--sensor tof5`: `nav_benchmark.py --movers 2 --seeds 0:40`, `--seeds 0:40` (static), the four fixed courses, and
@@ -3692,5 +3692,34 @@ Same setup as MAC-66 (odometry G 1.11, tof sensors as named), into `runs/mac73/`
 **Acceptance (WP6-19, a comparison):** report per layout pass rates, failed seeds with reasons, fixed-course results,
 0 falls / fault bits. Question: does tof5 (cloud kinematic: 2 movers 81 → 91 with tof3) keep its gain on the walking
 robot without losing static / fixed / tour results against tof3? Summary JSON under `docs/experiments/mac73/`. No hardware.
+
+Result (env: mac-m5, 2026-12-22, revision fe003d0 on claude/project-thread-8tmecl): comparison done
+```
+MAC-54 policy through the runtime, odometry G 1.11, navigator untouched; hold-still 0.5:0.5 for the tours
+                         tof3                                   tof5 (+-50 / +-25 / 0 deg)
+2 movers 0:40            25/40; 2135 contact periods            26/40; 1321 contact periods
+static 0:40              40/40                                  39/40 (seed 32 clearance 0.099 m)
+tour 3 pause 4, hold     19/20 (seed 17 clearance 0.094 m);     20/20; heading 4.0 / 10.0 deg;
+                         heading 3.6 / 7.9 deg; bias upd 20/20  bias upd 20/20
+square                   passed 29.88 s, 0.039 m, 7.7 deg       identical
+obstacle                 passed 15.46 s, clearance 0.171 m      passed 16.56 s, clearance 0.212 m
+doorway                  passed 18.68 s, 2.87 m, 0.146 m        passed 20.28 s, 3.04 m (through the gap), 0.246 m
+crossing                 passed, clearance at fault 0.110 m     passed, clearance at fault 0.136 m
+falls / fault bits       0 / 0 everywhere                       0 / 0 everywhere
+0x400 slew events        movers 2 seeds 14, 25                  movers 2 seed 38
+fixed courses: 0 contacts, 0 deadline misses with both
+2 movers failed seeds (all "clearance while approaching"):
+  tof3: 4 (0.075, 0 contacts) 6 (0.060, 14) 7 (0.077, 0) 9 (0.027 + odometry 0.96 m, 376) 11 (0.058, 82)
+        12 (0.047 + odometry 0.46, 215) 14 (0.010 + 0x400, 400) 20 (0.069, 14) 22 (0.075, 6) 23 (0.057, 2)
+        25 (0.037 + 0x400, 88) 29 (0.063, 17) 37 (0.059 + odometry 1.04, 227) 38 (0.046, 74)
+        39 (0.028 + odometry 1.58, 620)
+  tof5: 0 (0.038 + odometry 1.31, 625) 2 (0.068, 65) 6 (0.094, 0) 7 (0.096, 0) 9 (0.056 + odometry 1.06, 347)
+        11 (0.083, 0) 12 (0.052 + odometry 0.40, 217) 18 (0.097, 0) 20 (0.093, 0) 23 (0.085, 0) 29 (0.058, 40)
+        32 (0.085 + timeout step 0, 0) 37 (0.063, 4) 38 (0.053 + 0x400, 23)
+answer: mostly no. tof5's moving-box gain (cloud 81 -> 91 /100) shrinks to 25 -> 26 /40 on the walking robot.
+  It does make the misses gentler: contacts -38 %, and 7 of its 14 failures are 0-contact misses at
+  0.083-0.097 m. Static loses one seed by 1 mm, tours gain one, fixed courses keep passing (doorway 3.04 m
+  is just over WP6-07's 3 m bar but goes through the gap with more clearance). No hardware.
+```
 
 ---
