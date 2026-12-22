@@ -152,8 +152,9 @@ saniyede 87° (bulut). Şimdi `--hold-still` ile açılıştan bir saniye sonra 
 bağlanana kadar kıpırdamıyor. O ilk saniyede 3–8° dönüyor (bulut ve Mac).
 
 **Bilinen sorun:** Mac'te referans politikayla robot, kapıdan geçmek yerine üç denemenin üçünde de duvarın
-etrafından dolaştı. Görevi bitirdi, çarpmadı; ama bir denemede duvara 10 cm'den biraz fazla yaklaştı. Nedeni
-araştırılacak (WP6-23).
+etrafından dolaştı. Görevi bitirdi, çarpmadı; ama bir denemede duvara 10 cm'den biraz fazla yaklaştı. Nedeni:
+robot yürümeye başlarken 4–8° sağa savruluyor ve duvarın sağını daha boş sanıyor. Denenen ayar kapıyı
+düzeltti ama hareketli kutulara fazla yaklaştırdı; o yüzden alınmadı (WP6-23).
 
 **Sonuç (bulut, WP4-43):** bulutta eğitilen yürüyen robotla kare, engel, kapı ve yazılı
 görevin dördü de geçti. Düşme, çarpma ve güvenlik uyarısı yok; konum hatası 5–19 cm.
