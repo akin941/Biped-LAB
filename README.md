@@ -10,8 +10,7 @@ sonra gerçek donanımda geliştirmek.
 ## Şu an neredeyiz?
 
 **Kendi robotumuz simülasyonda yürüyor, engellerin arasından kendi başına geçiyor ve
-yazıyla verilen görevleri yapıyor. Gerçek robot henüz yok: parça alımı sizin onayınızı
-bekliyor.** Güncelleme: 2026-12-22.
+yazıyla verilen görevleri yapıyor. Gerçek robot henüz yok: şimdilik parça alınmayacak.** Güncelleme: 2026-12-22.
 Ayrıntılı durum: [yol haritası](docs/roadmap/ROADMAP.md) ve [görev listesi](docs/roadmap/BACKLOG.md).
 
 | Ne | Durum | Nerede doğrulandı |
@@ -26,8 +25,8 @@ Ayrıntılı durum: [yol haritası](docs/roadmap/ROADMAP.md) ve [görev listesi]
 | Görev programı ayrı süreçte: gerçek robottaki gibi yalnızca ağdan gelen bilgiyle çalışıyor (ADR-0016) | ✅ yürüyen robotla 4 görevin 4'ü; sizin Mac'inizde MAC-71 bekliyor | bulut, simülasyon |
 | Canlı izleme sayfası (`--dashboard`) | ✅ yürüyen robotla çalışıyor; siz daha bakmadınız (MAC-05/71) | bulut, simülasyon |
 | Güvenlik kartı (RP2040) yazılımı | ✅ kod ve testler hazır, gerçek kartta denenmedi | bulut / GitHub Linux |
-| Malzeme listesi ve servo seçimi (G4.5) | ⏳ servo seçildi; satın alma onayı sizde | — |
-| Fiziksel robot (Faz 5) | ❌ başlamadı (onayınız olmadan satın alma yok) | — |
+| Malzeme listesi ve servo seçimi (G4.5) | ✅ servo seçildi; şimdilik satın alma yok (22 Aralık kararınız) | — |
+| Fiziksel robot (Faz 5) | ⏸️ beklemede (onayınız olmadan satın alma yok) | — |
 
 ## Hızlı başlangıç (Mac'te)
 

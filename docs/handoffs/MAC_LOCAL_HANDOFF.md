@@ -3606,6 +3606,7 @@ Status: `pending` · Deps: `<mac54>/runs/mac54/`
 The MAC-54 policy and its checkpoints exist only on this Mac; `runs/` is not in git. If the disk goes, so does
 the whole MAC-50 → 54 training lineage. Make one archive and let the owner put it somewhere off this Mac
 (external disk or their own cloud drive). Do not publish it, and do not commit it to the repository.
+The owner chose iCloud Drive or Google Drive, at a later time (2026-12-22); not GitHub, this repository is public.
 ```bash
 P=<mac54>/runs/mac54
 shasum -a 256 $P/policy.onnx $P/policy.bpml

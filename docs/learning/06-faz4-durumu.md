@@ -6,11 +6,11 @@ için kanıt değildir. Hiçbir şey satın alınmadı.
 ## Kapılar
 | Kapı | Ne istiyor | Durum |
 |---|---|---|
-| G4.1 | Boyutlandırma hesapları (tork, hız, güç; 2× pay) | Hesaplar hazır, güç hesabı seçilen servoyla yenilendi (WP4-42). **Senin incelemen bekliyor** (`03-boyutlandirma-ozeti.md`). |
+| G4.1 | Boyutlandırma hesapları (tork, hız, güç; 2× pay) | Kabul ettin (22 Aralık): servo kalçada 2× yerine 1,8–1,9× pay bırakıyor (ADR-0017, `03-boyutlandirma-ozeti.md`). |
 | G4.2 | Kendi MJCF modelimiz, 10 eklem, 20–30 cm | Tamam (bulut, GitHub Linux CI). |
 | G4.3 | Rastgeleleştirmeyle yürüyen politika, itme/sürtünme/gecikme raporu | Tamam (Mac: MAC-14, seçilen servoyla MAC-54/55). |
 | G4.4 | Rust programı simülasyonu 50 Hz'de, güvenlik denetçisiyle sürüyor | Tamam (GitHub Linux CI + Mac). |
-| G4.5 | Malzeme listesi ve servo seçimi, fiyatıyla | Servo seçildi: **10 × DS3218MG** (23 Kasım). **Satın alma onayı verilmedi.** |
+| G4.5 | Malzeme listesi ve servo seçimi, fiyatıyla | Servo seçildi: **10 × DS3218MG** (23 Kasım). **Şimdilik satın alma yok** (kararın, 22 Aralık). |
 
 ## Robotun bugünkü hâli (`biped_ds3218b_heavy`)
 - 1,17 kg. Bu ağırlık, hazır alüminyum servo braketleri de sayılarak bulundu.
@@ -37,8 +37,7 @@ için kanıt değildir. Hiçbir şey satın alınmadı.
   zorlanırsa 10 A dolar. Bu yüzden robot önce askıda denenecek ve akım ölçülecek.
 - Bu sayılar satıcının servo verilerine dayanıyor; gerçek servoda ölçülmedi.
 
-## Senden beklenenler (acele yok)
-1. G4.1 hesaplarına göz atıp "tamam" demen.
-2. Satın alma kararı. İlk adım küçük tutulabilir: bir servo ve bir Pico'luk deneme
-   seti (`hardware/bom/bench_test_wp5_11.md`). Sepette fiyatı kontrol et; okunabilen
-   tek servo fiyatı ilk tahminin iki katıydı.
+## Karar bekleyen bir şey yok
+- Satın almaya karar verdiğinde ilk adım küçük tutulabilir: bir servo ve bir Pico'luk deneme
+  seti (`hardware/bom/bench_test_wp5_11.md`). Fiyatlar kasımdan; o gün yeniden bakılmalı.
+- Referans politikanın yedeği sonra iCloud'a ya da Google Drive'a konacak (MAC-70).
