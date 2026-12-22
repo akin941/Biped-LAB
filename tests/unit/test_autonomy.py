@@ -554,3 +554,19 @@ def test_sensor_layouts_for_the_wp6_18_study():
         c = world.load_course(ROOT / "simulation/courses/obstacle.json")
         r = runner.run_course_kinematic(c, fan=make())
         assert runner.verdict(r) == (True, []), name
+
+
+def test_moving_margin_is_off_by_default_and_widens_only_after_motion():
+    """WP6-21: the wider half width applies only after a cross-heading moving cluster."""
+    assert nv.NavLimits().moving_half_width == 0.0
+    lim = nv.NavLimits(moving_half_width=0.19)
+    nav = nv.Navigator([ms.GoTo(2.0, 0.0)], lim, nv.RangeFan.tof())
+    # A cluster 0.6 m ahead moving across the heading at 0.1 m/s for 4 readings.
+    for k in range(4):
+        nav._predict(0.1 * k, [(0.6, -0.2 + 0.01 * k)], 0.0)
+    assert nav._moving_seen == pytest.approx(0.3)
+    # The same cluster sliding along the heading does not count.
+    nav2 = nv.Navigator([ms.GoTo(2.0, 0.0)], lim, nv.RangeFan.tof())
+    for k in range(4):
+        nav2._predict(0.1 * k, [(0.6 + 0.01 * k, -0.2)], 0.0)
+    assert nav2._moving_seen == -math.inf
