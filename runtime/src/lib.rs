@@ -25,9 +25,11 @@ pub mod policy;
 pub mod protocol;
 pub mod pwmlink;
 pub mod safety;
+pub mod status;
 pub mod sts;
 pub mod stsbus;
 pub mod telemetry;
+pub mod vl53l0x;
 
 /// Tilt of the body z axis from vertical (rad), from a unit quaternion (w, x, y, z).
 pub fn tilt_from_quat(q: [f64; 4]) -> f64 {

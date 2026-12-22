@@ -22,12 +22,16 @@
 //! sender with a valid command becomes the only accepted peer. Without a key
 //! file the key is all zeros, and the runtime then refuses to bind anywhere but
 //! loopback.
+//!
+//! With `--status` the runtime also sends status packets (`status.rs`, ADR-0016)
+//! on this socket, to the locked peer only.
 
 use std::io::ErrorKind;
 use std::net::{SocketAddr, UdpSocket};
 
 use crate::auth::{ct_eq, hmac_sha256};
 use crate::gate::Command;
+use crate::status::{self, Status};
 
 pub const VERSION: u16 = 2;
 pub const HELLO: &[u8; 4] = b"BPCH";
@@ -43,11 +47,11 @@ pub const MAX_PER_POLL: usize = 64;
 /// Welcome replies per poll at most (no amplification: a welcome is 38 B for a 14 B hello).
 pub const MAX_WELCOMES_PER_POLL: usize = 2;
 
-fn tag(key: &[u8], msg: &[u8]) -> [u8; TAG] {
+pub(crate) fn tag(key: &[u8], msg: &[u8]) -> [u8; TAG] {
     hmac_sha256(key, msg)[..TAG].try_into().expect("16 bytes")
 }
 
-fn u64_at(b: &[u8], at: usize) -> u64 {
+pub(crate) fn u64_at(b: &[u8], at: usize) -> u64 {
     u64::from_le_bytes(b[at..at + 8].try_into().expect("8 bytes"))
 }
 
@@ -96,6 +100,9 @@ pub struct ChannelStats {
     /// Valid, but from another address than the locked peer.
     pub foreign: u64,
     pub hellos: u64,
+    pub status_sent: u64,
+    /// Status packets the socket did not take (full buffer, no route).
+    pub status_errors: u64,
 }
 
 pub enum Verdict {
@@ -233,6 +240,19 @@ impl CommandChannel {
         }
         newest
     }
+
+    /// Sends one status packet to the locked peer; nothing without one, so a
+    /// stranger gets no reply to reflect. Best effort: never blocks or fails
+    /// the loop. `seq` counts the packets that went out, so it starts at 1.
+    pub fn send_status(&mut self, s: &Status) {
+        let Some(peer) = self.filter.peer else { return };
+        let seq = self.filter.stats.status_sent + 1;
+        let b = status::encode(&self.filter.key, self.filter.session, seq, s);
+        match self.socket.send_to(&b, peer) {
+            Ok(_) => self.filter.stats.status_sent = seq,
+            Err(_) => self.filter.stats.status_errors += 1,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -301,7 +321,7 @@ mod tests {
                 unauthenticated: 3,
                 stale: 1,
                 foreign: 1,
-                hellos: 0
+                ..ChannelStats::default()
             }
         );
     }
@@ -349,6 +369,56 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(2));
         }
         assert_eq!(got, Some(0.2));
+    }
+
+    #[test]
+    fn status_goes_to_the_locked_peer_only() {
+        let mut ch = CommandChannel::bind("127.0.0.1:0", Some(KEY.to_vec()), 7).unwrap();
+        let to = ch.local_addr().unwrap();
+        let client = || {
+            let s = UdpSocket::bind("127.0.0.1:0").unwrap();
+            s.set_read_timeout(Some(std::time::Duration::from_millis(500))).unwrap();
+            s
+        };
+        let (host, other) = (client(), client());
+        let mut buf = [0u8; 512];
+        let poll_until = |ch: &mut CommandChannel, done: fn(&ChannelStats) -> bool| {
+            for _ in 0..500 {
+                ch.poll();
+                if done(&ch.filter.stats) {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            panic!("{:?}", ch.filter.stats);
+        };
+
+        // A hello gets its welcome but no status: only a valid command locks the peer.
+        other.send_to(&encode_hello(1), to).unwrap();
+        poll_until(&mut ch, |s| s.hellos == 1);
+        ch.send_status(&Status::default());
+        assert_eq!(other.recv(&mut buf).unwrap(), WELCOME_SIZE);
+        assert_eq!((ch.filter.stats.status_sent, ch.filter.stats.status_errors), (0, 0));
+
+        host.send_to(&encode_command(KEY, 7, 1, cmd(0.1)), to).unwrap();
+        poll_until(&mut ch, |s| s.accepted == 1);
+        other.send_to(&encode_command(KEY, 7, 2, cmd(0.1)), to).unwrap();
+        poll_until(&mut ch, |s| s.foreign == 1);
+        let sent = Status {
+            step: 5,
+            ranges: vec![0.4, 1.2, 0.7],
+            ..Status::default()
+        };
+        for want_seq in 1..=2 {
+            ch.send_status(&sent);
+            let (n, from) = host.recv_from(&mut buf).unwrap();
+            assert_eq!(from, to);
+            let (session, seq, got) = status::decode(KEY, &buf[..n]).unwrap();
+            assert_eq!((session, seq, got), (7, want_seq, sent.clone()));
+        }
+        assert_eq!(ch.filter.stats.status_sent, 2);
+        other.set_nonblocking(true).unwrap();
+        assert_eq!(other.recv(&mut buf).unwrap_err().kind(), ErrorKind::WouldBlock);
     }
 
     #[test]

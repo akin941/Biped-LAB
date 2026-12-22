@@ -43,7 +43,7 @@ use biped_runtime::calib;
 use biped_runtime::hwstate::UprightImu;
 use biped_runtime::jointmap::{set_offset, JointMap, BIPED_V1_JOINTS, MAX_OFFSET};
 use biped_runtime::protocol::Action;
-use biped_runtime::protocol::Hello;
+use biped_runtime::protocol::{Hello, HelloFrame};
 use biped_runtime::pwmlink::{PwmSource, SimMcu};
 use biped_runtime::sts::{self, addr};
 use biped_runtime::stsbus::{open_device, Bus, BusStats, Port, SimPort};
@@ -236,7 +236,9 @@ fn run<P: Port>(a: &Args, mut bus: Bus<P>) -> Result<bool, String> {
 fn load_hello(a: &Args) -> Result<Hello, String> {
     let path = a.hello.as_deref().ok_or("--hello FILE is needed")?;
     let mut f = std::fs::File::open(path).map_err(|e| format!("{path}: {e}"))?;
-    Hello::read(&mut f).map_err(|e| format!("{path}: {e}"))
+    HelloFrame::read(&mut f)
+        .map(|h| h.hello)
+        .map_err(|e| format!("{path}: {e}"))
 }
 
 /// `pwm-hold`: one joint at a sim angle through the PWM supervisor, the rest at

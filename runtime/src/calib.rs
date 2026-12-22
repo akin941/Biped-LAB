@@ -141,6 +141,7 @@ pub fn move_joint<P: Port>(bus: &mut Bus<P>, map: &JointMap, hello: &Hello, spec
 mod tests {
     use super::*;
     use crate::jointmap::BIPED_V1_JOINTS;
+    use crate::protocol::HelloFrame;
     use crate::stsbus::{Fault, SimPort};
 
     const MAP: &str = include_str!("../../hardware/calibration/biped_v1_joints.example.txt");
@@ -153,7 +154,7 @@ mod tests {
         for (_, t) in sim.tables.iter_mut() {
             t[56..58].copy_from_slice(&2048u16.to_le_bytes());
         }
-        let hello = Hello::read(&mut &HELLO[..]).unwrap();
+        let hello = HelloFrame::read(&mut &HELLO[..]).unwrap().hello;
         (Bus::new(SimPort::new(sim)), map, hello)
     }
 
