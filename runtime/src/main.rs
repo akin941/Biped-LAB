@@ -384,6 +384,10 @@ trait Link {
     /// Slow sensor I/O, after the action is out; its results come with the
     /// next state.
     fn poll_ranges(&mut self) {}
+    /// False when the state's temperature is a placeholder, not a measurement.
+    fn measures_temperature(&self) -> bool {
+        true
+    }
     /// Summary `exit` name for `Next::Closed`.
     fn closed_name(&self) -> &'static str;
 }
@@ -508,6 +512,9 @@ fn open_tof(spec: Option<&str>) -> Result<Option<TofArray>, String> {
 trait Robot {
     fn read(&mut self) -> Result<State, String>;
     fn apply(&mut self, action: &Action) -> Result<(), String>;
+    fn measures_temperature(&self) -> bool {
+        true
+    }
 }
 
 impl<P: Port, I: Imu> Robot for HwSource<P, I> {
@@ -527,6 +534,10 @@ impl<P: Port, I: Imu> Robot for PwmSource<P, I> {
 
     fn apply(&mut self, action: &Action) -> Result<(), String> {
         PwmSource::apply(self, action)
+    }
+
+    fn measures_temperature(&self) -> bool {
+        false // `pwmlink::NO_TEMPERATURE`
     }
 }
 
@@ -566,6 +577,10 @@ impl<R: Robot> Link for HwLink<R> {
         if let Some(t) = self.tof.as_mut() {
             t.poll(Instant::now());
         }
+    }
+
+    fn measures_temperature(&self) -> bool {
+        self.hw.measures_temperature()
     }
 
     fn closed_name(&self) -> &'static str {
@@ -777,7 +792,12 @@ fn run(args: &Args) -> Result<ExitCode, String> {
                 gyro: state.gyro,
                 cmd,
                 bus_voltage: state.bus_voltage,
-                max_temperature: state.max_temperature,
+                // The host must not show a placeholder as a healthy servo.
+                max_temperature: if link.measures_temperature() {
+                    state.max_temperature
+                } else {
+                    f64::NAN
+                },
                 bits: action.fault_bits,
                 torque_enable: action.torque_enable,
                 ranges,
@@ -914,6 +934,19 @@ mod tests {
             assert_eq!(r.iter().filter(|v| **v == 0.8).count(), k.min(3), "{r:?}");
             l.poll_ranges();
         }
+    }
+
+    #[test]
+    fn a_pwm_build_does_not_claim_a_temperature() {
+        assert!(link(&(1..=10).collect::<Vec<u8>>()).measures_temperature());
+        let imu: Box<dyn Imu> = Box::new(UprightImu);
+        let hw = PwmSource::new(SimMcu::ds3218(), imu, &[0.0; 10], 0.02).unwrap();
+        let l = HwLink {
+            hw,
+            tof: None,
+            end: None,
+        };
+        assert!(!l.measures_temperature());
     }
 
     #[test]

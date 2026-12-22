@@ -32,6 +32,7 @@ pub struct Status {
     /// The gate's output this period.
     pub cmd: Command,
     pub bus_voltage: f64,
+    /// NaN when the servos do not report one (PWM build).
     pub max_temperature: f64,
     /// The action's fault and event bits.
     pub bits: u32,

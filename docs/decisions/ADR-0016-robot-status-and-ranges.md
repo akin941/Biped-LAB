@@ -29,6 +29,8 @@ status robot -> host  (little-endian), 156 + 8 n bytes
   | n x range f64 (m) | tag[16]
 ```
   `seq` starts at 1 and rises by one per packet; a host drops anything not newer.
+- **Temperature:** NaN when the servos do not measure one (the DS3218MG build), so a host
+  never shows the runtime's internal placeholder as a healthy servo.
 - **Range values:** one per sensor in the order of `RangeFan.tof` (-30, 0, +30 deg, + = left:
   index 0 is the right-hand sensor). Metres; a value at or above the sensor's maximum means nothing in range; NaN means no
   fresh reading (sensor silent or older than 200 ms). NaN is never "free".
