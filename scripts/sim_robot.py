@@ -10,9 +10,9 @@ stream out, nothing else. Start it, then drive it from another terminal:
 It runs in real time until ``--max-s`` or Ctrl-C and then prints what really happened
 (the client only knows its own estimate): fall, supervisor bits, contacts, clearance,
 true final pose. Exit code 0 if none of these went wrong. ``scripts/compare_mission.py``
-sets the client's estimate against it. Start the client within a few seconds: a walking
-policy slowly turns on the spot until its first command, and the boxes do not turn with
-it. Arguments after ``--`` go to biped-runtime.
+sets the client's estimate against it. With a walking policy add ``--hold-still 0.5:0.5``
+to the runtime arguments: without it the robot steps and slowly turns until a client
+comes. Arguments after ``--`` go to biped-runtime.
 """
 
 from __future__ import annotations

@@ -30,8 +30,8 @@ için kanıt değildir. Hiçbir şey satın alınmadı.
 - **Bilinen sınır:** "dur" komutunda yerinde adım atmayı sürdürüyor. `--hold-still`
   seçeneği robotu gerçekten durduruyor (Mac, MAC-69).
 
-## Güç: ne kadar akım, ne kadar pil? (WP4-42, bulut, simülasyon)
-- Ayakta 1 A, yürürken ortalama 2,5–3,2 A, en fazla 7,9 A. 1200 mAh pil ayakta ~44,
+## Güç: ne kadar akım, ne kadar pil? (WP4-42; bulut ve Mac, simülasyon)
+- Ayakta 1 A, yürürken ortalama 2,5–3,2 A, en fazla 7,2 A (Mac, referans politika; bulutta 7,9 A). 1200 mAh pil ayakta ~44,
   yürürken ~18–22 dakika yeter.
 - Listedeki 10 A'lik regülatör yürüyüşe yetiyor, ama payı az. Dört servo birden
   zorlanırsa 10 A dolar. Bu yüzden robot önce askıda denenecek ve akım ölçülecek.

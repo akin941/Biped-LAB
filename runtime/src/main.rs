@@ -7,7 +7,8 @@
 //!                  [--tof vl53l0x:I2C_DEV:GPIOCHIP:PIN,PIN,PIN|vl53l0x:sim]
 //!                  --torque-fraction F [--seconds S])
 //!               [--controller stand|sit:AT:SECONDS:KNEE|policy:MLP_FILE|nan-at:T|jump-at:T:JOINT:DELTA]
-//!               [--hold-still AFTER:BLEND]  (WP6-13: stand pose after AFTER s of zero command)
+//!               [--hold-still AFTER:BLEND]  (WP6-13: stand pose after AFTER s of zero command,
+//!                also while no client has commanded yet)
 //!               [--command START:END:VX:VY:WZ]... [--state-timeout-ms 500] [--realtime]
 //!               [--torque-fraction F] [--action-scale 0.5] [--no-joint-vel-lag]
 //!               [--joint-feedback measured|commanded] [--log FILE]
@@ -773,6 +774,7 @@ fn run(args: &Args) -> Result<ExitCode, String> {
             stats.channel = ch.filter.stats;
         }
         let cmd = gate.output(state.time, dt);
+        controller.waiting(channel.as_ref().is_some_and(|ch| ch.filter.peer().is_none()));
         let wanted = controller.targets(&state, cmd);
         let out = sup.filter(&state, &wanted, dt);
         let action = Action {
