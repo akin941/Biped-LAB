@@ -2,8 +2,24 @@
 
 **Status:** plan only, written in the cloud on 2026-11-23. Nothing here has run on hardware.
 Every step below is `env: hw`, needs the owner's approval to start (no power-on without it),
-and is closed only by evidence from the robot (S-6). It assumes the G4.5 decision (servo,
-bus voltage, e-stop form) is made; servo-specific notes are for the STS3215 candidate.
+and is closed only by evidence from the robot (S-6). The owner picked the servo on
+2026-11-23 (10 × DS3218MG, PWM); the purchase is not approved. Notes that name the STS3215
+are for the bus-servo upgrade path. What differs on the DS3218MG build is in the next section.
+
+## What differs on the DS3218MG (PWM) build
+The servos report nothing back and the RP2040 supervisor drives them (ADR-0015).
+
+| Stage | On this build |
+|---|---|
+| 0 (before 1) | Bench kit: board alone, battery divider, one servo, kill switch: `hardware/bom/bench_test_wp5_11.md` |
+| 1 E-stop | The switch cuts the 6 V servo supply. Pulses stopping is not a stop: a digital servo may hold its last position |
+| 2 Bus and ids | No ids and no readback. Pass = each GPIO moves the right joint (`biped-bench pwm-hold`), one servo connected at a time, and the supervisor reports the battery within ±0.1 V of a multimeter |
+| 3 Calibration | `scripts/pwm_calibration.py plan`, hold each angle with `biped-bench pwm-hold`, measure it by hand, then `fit` (WP5-18) |
+| 4 to 6 | `--servos pwm --joint-feedback commanded --imu mpu6050:/dev/i2c-1`. There is no current, temperature or torque reading: feel the servos every minute and stop when one is too hot to hold. `--torque-fraction` cannot limit a PWM servo's torque |
+| 7 Report | Joint tracking and torque cannot be compared; yaw rate and tilt can |
+
+Energising all ten servos at once can draw more than the UBEC's rating (WP4-42). Put the
+robot in its stand pose by hand before the first enable.
 
 ## Rules for every session
 - E-stop in hand and tested at the start of the session (S-3). It cuts motor power in
@@ -58,7 +74,8 @@ bus voltage, e-stop form) is made; servo-specific notes are for the STS3215 cand
    end). The sign is checked by eye: the joint must turn the way it turns in the sim viewer;
    the readback only shows that the servo followed its goal. The STS torque limit register
    (address 48) is from the memory table and is confirmed on the first servo.
-4. IMU driver: depends on the IMU part in the BOM (G4.5).
+4. ~~IMU driver~~ done for the MPU6050 (WP5-07, `runtime/src/mpu6050.rs`): `--imu
+   mpu6050:/dev/i2c-1[:MOUNT]`. Never used on a real chip yet.
 5. ~~Stage 7 report~~ done (WP5-05): `scripts/sim_vs_real.py REAL.bplog --torque-limit 1.91
    --motor-no-load-speed 5.45 --env-label hw -- --controller policy:FILE --torque-fraction F`
    replays the logged command in the sim and compares yaw rate, tilt, joint tracking, torque

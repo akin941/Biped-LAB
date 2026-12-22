@@ -1,36 +1,37 @@
 # Faz 4 (kendi robotumuz simülasyonda): durum özeti
 
-**Tarih:** 2026-11-23. **Ortam:** her satırda yazıyor. Hepsi simülasyon; donanım
+**Tarih:** 2026-12-22. **Ortam:** her satırda yazıyor. Hepsi simülasyon; donanım
 için kanıt değildir. Hiçbir şey satın alınmadı.
 
 ## Kapılar
 | Kapı | Ne istiyor | Durum |
 |---|---|---|
-| G4.1 | Boyutlandırma hesapları (tork, hız, güç; 2× pay) | Hesaplar hazır (bulut + Mac). **Senin incelemen bekliyor** (`03-boyutlandirma-ozeti.md`). |
+| G4.1 | Boyutlandırma hesapları (tork, hız, güç; 2× pay) | Hesaplar hazır, güç hesabı seçilen servoyla yenilendi (WP4-42). **Senin incelemen bekliyor** (`03-boyutlandirma-ozeti.md`). |
 | G4.2 | Kendi MJCF modelimiz, 10 eklem, 20–30 cm | Tamam (bulut, GitHub Linux CI). |
-| G4.3 | Rastgeleleştirmeyle yürüyen politika, itme/sürtünme/gecikme raporu | Tamam (Mac, MAC-14). Sonra STS3215 servo eğrisiyle (MAC-37) ve 10 mm engebeli zeminde (MAC-42) de geçti. |
+| G4.3 | Rastgeleleştirmeyle yürüyen politika, itme/sürtünme/gecikme raporu | Tamam (Mac: MAC-14, seçilen servoyla MAC-54/55). |
 | G4.4 | Rust programı simülasyonu 50 Hz'de, güvenlik denetçisiyle sürüyor | Tamam (GitHub Linux CI + Mac). |
-| G4.5 | Malzeme listesi ve servo seçimi, fiyatıyla | **Senin kararın.** Servo kararı "şimdilik bekle". |
+| G4.5 | Malzeme listesi ve servo seçimi, fiyatıyla | Servo seçildi: **10 × DS3218MG** (23 Kasım). **Satın alma onayı verilmedi.** |
 
-## Son durum: yürüme politikası
-- Seçilen politika **k3_6900** (engebeli zeminde eğitilmiş, üç komşu kontrol
-  noktasının ortalaması).
-- Rust programı üzerinden, STS3215 servo modeliyle, 8 farklı başlangıçtan 0.15 ve
-  0.25 m/s'de yürüdü: düşme yok, hata yok. Sola/sağa kayma en fazla 0.056 rad/s
-  (Mac, MAC-46).
-- Bundan önce program, politikaya eklem hızlarını eğitimden farklı (bir adım
-  erken) veriyordu; robot hep sola dönüyordu. Bu düzeltildi (WP4-37/38).
-- Gerçek zamanlı koşu da geçti (Mac, Mac yüklüyken): düşme yok, hata yok, 1000
-  döngünün hiçbiri gecikmedi; dönme en fazla 0.041 rad/s.
+## Robotun bugünkü hâli (`biped_ds3218b_heavy`)
+- 1,17 kg. Bu ağırlık, hazır alüminyum servo braketleri de sayılarak bulundu.
+- Servolar açı bilgisi geri vermiyor. Politika bu yüzden ölçülen açı yerine
+  gönderdiği hedefleri kullanıyor; gövdeyi IMU ile ölçüyor.
+- Servolara doğrudan Pi değil, ayrı bir kart (RP2040) hükmediyor. Eğilme, düşük pil
+  ve sessiz kalan Pi durumlarında servo sinyalini o kart kesiyor. Kod hazır, gerçek
+  kartta hiç denenmedi.
 
-## Servo konusunda bilinenler
-- `04-servo-secenekleri.md` eski hesaba dayanıyor. Kendi yürüyüşümüzden
-  ölçünce (MAC-36) asıl sınırın **hız** olduğu çıktı: kalça ve dizde ~7 rad/s.
-- Simülasyonda gerçek eğrisiyle yürüyen aday **Feetech STS3215, 7.4 V (2S pil)**:
-  tüm eklemlerde 2× tork payı var; kalça ve dizde hız payı 2×'in altında
-  (gereken ~4.8, servonun yüksüz hızı 5.45 rad/s). Yürüyüş yine de tutuyor.
-- Programda STS3215 haberleşme kodu hazır, ama gerçek cihazla denenmedi.
+## Yürüme politikası: MAC-54
+- 0,15 ve 0,25 m/s'de istenen hızın en az %86'sı, hiç düşme yok (Mac).
+- Hiçbir eklem 1,08 N·m'yi aşmıyor; servonun sınırı 1,96 N·m.
+- %15'e varan voltaj düşüşünde, itmelerde, 20–60 ms gecikmede ve 5 mm engebede de
+  düşmüyor (Mac, MAC-55).
+- **Bilinen sınır:** 10 mm engebede 8 denemenin 5'inde düşüyor. Bunu düzelten
+  eğitimler düz yürüyüşü bozduğu için politika değiştirilmedi. Şimdilik düz zemin.
+- **Bilinen sınır:** "dur" komutunda yerinde adım atmayı sürdürüyor. `--hold-still`
+  seçeneği robotu gerçekten durduruyor (Mac, MAC-69).
 
 ## Senden beklenenler (acele yok)
 1. G4.1 hesaplarına göz atıp "tamam" demen.
-2. G4.5: servo ve pil voltajı kararı. Satın alma ancak senin açık onayınla olur.
+2. Satın alma kararı. İlk adım küçük tutulabilir: bir servo ve bir Pico'luk deneme
+   seti (`hardware/bom/bench_test_wp5_11.md`). Sepette fiyatı kontrol et; okunabilen
+   tek servo fiyatı ilk tahminin iki katıydı.

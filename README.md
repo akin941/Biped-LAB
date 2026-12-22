@@ -9,24 +9,23 @@ sonra gerçek donanımda geliştirmek.
 
 ## Şu an neredeyiz?
 
-**Kendi robotumuz `biped_v1` simülasyonda yürüyor (G4.3, Mac'te ölçüldü). Sıradaki adım:
-eğitilmiş politikayı Rust çalışma zamanı üzerinden yürütmek (MAC-16), sonra donanım
-kararları.** Güncelleme: 2026-11-19.
+**Kendi robotumuz simülasyonda yürüyor, engellerin arasından kendi başına geçiyor ve
+yazıyla verilen görevleri yapıyor. Gerçek robot henüz yok: parça alımı sizin onayınızı
+bekliyor.** Güncelleme: 2026-12-22.
 Ayrıntılı durum: [yol haritası](docs/roadmap/ROADMAP.md) ve [görev listesi](docs/roadmap/BACKLOG.md).
 
 | Ne | Durum | Nerede doğrulandı |
 |---|---|---|
-| Microduck'ın resmi modeli ve resmi politikaları (yürüme, ayakta durma, oturma, top vurma) bizim çalıştırıcımızda | ✅ çalışıyor; resmi yürüme politikası G1.3 hız eşiğini geçemiyor (politikanın sınırı, bizim hatamız değil) | GitHub Linux |
+| Microduck'ın resmi modeli ve politikaları bizim çalıştırıcımızda | ✅ çalışıyor; resmi yürüme politikası hız eşiğini (G1.3) geçemiyor, bu politikanın sınırı | GitHub Linux |
 | Telemetri kaydı ve tek dosyalık HTML rapor | ✅ | GitHub Linux |
-| Pekiştirmeli öğrenme ortamı + her gece kısa PPO eğitimi | ✅ ödül 3 tohumda artıyor | GitHub Linux |
-| Microduck için tam PPO eğitimi (G3.3) | ⏳ basit motor modeliyle yürüyor, gerçekçi motor modeliyle (BAM) henüz sadece ayakta duruyor; ince ayar denemesi sürüyor (MAC-15) | Mac (M5) |
-| Kendi robotumuz `biped_v1`: model, boyutlandırma, servo araştırması | ✅ | bulut / GitHub Linux |
-| `biped_v1` eğitim ortamı, titreme düzeltmesi, sağlamlık testleri (itme, sürtünme, gecikme) | ✅ | bulut / GitHub Linux |
-| `biped_v1` tam eğitimi ve diz torku ölçümü (G4.3) | ✅ istenen hızın %100 / %91'i, düşme yok, 40 ms gecikmede %86; diz p95 0.19–0.22 N·m (MAC-14) | Mac (M5) |
-| Rust çalışma zamanı ve güvenlik denetleyicisi (G4.4) | ✅ 50 Hz, 1500 periyotta en fazla 1 gecikme (MAC-11); eğitilmiş politikayla çalıştırma sırada (MAC-16) | GitHub Linux + Mac (M5) |
-| Malzeme listesi (BOM) taslağı | ⏳ taslak hazır; voltaj, acil durdurma ve satın alma zamanı sizin kararınız | — |
-| Mac'te kurulum, görsel simülatör, hız ölçümü | ⏳ bekliyor | [Mac görevleri](docs/handoffs/MAC_LOCAL_HANDOFF.md) |
-| Fiziksel donanım | ❌ başlamadı (onayınız olmadan satın alma yok) | — |
+| Microduck için sıfırdan PPO eğitimi (G3.3) | ✅ gerçekçi motor modeliyle yürüyor; dönüş hâlâ açık konu | Mac (M5) |
+| Kendi robotumuz: 1,17 kg, 10 eklem, 10 × DS3218MG servo | ✅ yürüyor: istenen hızın en az %86'sı, düşme yok (MAC-54). Sınır: 5 mm'ye kadar engebe | Mac (M5) |
+| Rust çalışma zamanı ve güvenlik denetleyicisi (G4.4) | ✅ 50 Hz, eğitilmiş politikayla | GitHub Linux + Mac (M5) |
+| Otonom gezinme: 3 mesafe sensörü, konum tahmini | ✅ 40 rastgele parkurun 40'ı, 3 duraklı turların 19/20'si (MAC-63, MAC-69). Hareketli iki kutuyla zayıf: 25/40 | Mac (M5), simülasyon |
+| Türkçe/İngilizce yazılı komut ("2 metre ileri git, eve dön") | ✅ (MAC-67) | Mac (M5), simülasyon |
+| Güvenlik kartı (RP2040) yazılımı | ✅ kod ve testler hazır, gerçek kartta denenmedi | bulut / GitHub Linux |
+| Malzeme listesi ve servo seçimi (G4.5) | ⏳ servo seçildi; satın alma onayı sizde | — |
+| Fiziksel robot (Faz 5) | ❌ başlamadı (onayınız olmadan satın alma yok) | — |
 
 ## Hızlı başlangıç (Mac'te)
 
@@ -45,6 +44,7 @@ uv run mjpython -m bipedlab.cli view microduck           # 3B pencere (yalnızca
 
 - [Temel kavramlar (Türkçe)](docs/learning/01-temel-kavramlar.md): MuJoCo, PPO, ONNX, Rust neden var?
 - [Faz 4 durum özeti (Türkçe)](docs/learning/06-faz4-durumu.md): hangi kapı geçti, senden ne bekleniyor
+- [Otonom gezinme (Türkçe)](docs/learning/07-faz6-otonom-gezinme.md): robot engellerden nasıl kaçıyor, yazıyla nasıl yönetiliyor
 - [Faz 0 raporu (Türkçe)](docs/reports/PHASE0_RAPOR.md)
 - [Araştırma özeti](docs/research/SUMMARY.md) ve ayrıntılı raporlar
 - [Mimari](docs/architecture/ARCHITECTURE.md), [teknoloji kararları](docs/architecture/TECH_DECISION_MATRIX.md), [ADR'ler](docs/decisions/README.md)
