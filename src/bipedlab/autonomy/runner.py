@@ -8,12 +8,16 @@ Runtime loop (``run_course_with_runtime``)::
 The navigator sits in the bridge's ``on_step`` hook, so it runs in lockstep with the
 simulation whether the runtime is paced (``--realtime``) or not; its commands use
 the same authenticated channel and gate a planner on the robot's computer would use.
+
+:func:`run_virtual_robot` is the same simulated robot without a navigator: a mission
+client in another process (``bipedlab.autonomy.live``, ADR-0016) drives it as it would
+the real one, and this side only keeps the ground truth.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -175,6 +179,23 @@ def _bias_fields(odometry: DeadReckoning | None) -> dict[str, Any]:
             "gyro_bias_est": round(odometry.gyro_bias_est, 5)}  # fmt: skip
 
 
+class ObstacleContacts:
+    """Counts control periods in which anything touches an obstacle."""
+
+    def __init__(self, model: mujoco.MjModel) -> None:
+        self.geoms = {
+            g for g in range(model.ngeom) if (model.geom(g).name or "").startswith(OBSTACLE_PREFIX)
+        }
+        self.periods = 0
+
+    def check(self, d: mujoco.MjData) -> None:
+        if any(
+            d.contact[i].geom1 in self.geoms or d.contact[i].geom2 in self.geoms
+            for i in range(d.ncon)
+        ):
+            self.periods += 1
+
+
 class MissionDriver:
     """The bridge's ``on_step`` hook: pose + ranges -> navigator -> command channel."""
 
@@ -202,10 +223,7 @@ class MissionDriver:
         self.cmd = (0.0, 0.0)
         self.ended_at: float | None = None
         self.connected_at: float | None = None
-        self.obstacle_geoms = {
-            g for g in range(model.ngeom) if (model.geom(g).name or "").startswith(OBSTACLE_PREFIX)
-        }
-        self.contacts = 0  # periods with robot-obstacle contact
+        self.contacts = ObstacleContacts(model)
         # WP6-02: without the oracle the navigator sees dead reckoning from the gate's
         # output (mirrored here) and the IMU gyro, as the robot itself could.
         self.odometry = odometry
@@ -237,11 +255,7 @@ class MissionDriver:
             self.track.est = seen
             self.track.max_pose_error = max(self.track.max_pose_error, pose_error(seen, pose)[0])
         self.prev_t = t
-        if any(
-            d.contact[i].geom1 in self.obstacle_geoms or d.contact[i].geom2 in self.obstacle_geoms
-            for i in range(d.ncon)
-        ):
-            self.contacts += 1
+        self.contacts.check(d)
         if t >= self.next_nav:
             self.next_nav = t + NAV_PERIOD_S - 1e-9
             if t >= self.settle_s:
@@ -301,7 +315,7 @@ def run_course_with_runtime(
         pose_source="oracle" if odometry is None else "odometry",
         **_bias_fields(odometry),
         connected_at_s=driver.connected_at,
-        obstacle_contact_periods=driver.contacts,
+        obstacle_contact_periods=driver.contacts.periods,
         fell=sim.get("fell"),
         max_tilt_deg=sim.get("max_tilt_deg"),
         bits_seen=sim.get("bits_seen"),
@@ -309,6 +323,73 @@ def run_course_with_runtime(
         exit_code=result["exit_code"],
         stderr=result["stderr"][-2000:],
     )
+
+
+def run_virtual_robot(
+    course: Course,
+    scene: str | Path,
+    command_udp: str,
+    runtime_args: Sequence[str] = (),
+    max_s: float = 300.0,
+    binary: str | Path = rb.DEFAULT_BINARY,
+    bridge: rb.BridgeConfig | None = None,
+    fan: RangeFan | None = None,
+    stop: Callable[[], bool] = lambda: False,
+) -> dict[str, Any]:
+    """The simulated robot behind its command channel, for a client in another process.
+
+    Runs ``biped-runtime --realtime --status --command-udp command_udp`` until ``max_s``
+    or until ``stop()`` is true, and returns the ground truth, which the client never
+    sees. The course's mission is not used; its start must be the origin (as in
+    :func:`run_course_with_runtime`)."""
+    model = add_obstacles(scene, course.obstacles)
+    fan = fan or RangeFan.tof()
+    sensor = MjRangeSensor(model, fan)
+    contacts = ObstacleContacts(model)
+    track = Track()
+
+    def on_step(m: mujoco.MjModel, d: mujoco.MjData) -> bool:
+        t = float(d.time)
+        set_moving_obstacles(m, d, course.obstacles, t)
+        contacts.check(d)
+        track.add(t, pose_from_data(m, d), (0.0, 0.0), boxes_at(course.obstacles, t))
+        return stop()
+
+    cfg = bridge or rb.BridgeConfig()
+    cfg.seconds = max_s
+    cfg.on_step = on_step
+    cfg.ranges = lambda m, d: fan.per_sensor(sensor.read(d))
+    cfg.n_ranges = len(fan.cones or fan.angles)
+    args = ["--realtime", "--status", "--command-udp", command_udp, *runtime_args]
+    result = rb.run_with_runtime(binary, args, cfg, model=model, timeout_s=10.0)
+    sim = result["sim"]
+    end = track.pose[-1] if track.pose else course.start
+    r = {
+        "course": course.name,
+        "mode": "runtime",
+        "time_s": track.t[-1] if track.t else 0.0,
+        "path_m": round(track.path_length(), 3),
+        "end_pose": {"x": end.x, "y": end.y, "yaw_deg": math.degrees(end.yaw)},
+        "min_clearance_m": _finite(track.min_clearance),
+        "min_clearance_at_fault_m": _finite(track.min_clearance_at_fault),
+        "moving_obstacles": any(b.moving for b in course.obstacles),
+        "obstacle_contact_periods": contacts.periods,
+        "fell": sim.get("fell"),
+        "max_tilt_deg": sim.get("max_tilt_deg"),
+        "bits_seen": sim.get("bits_seen"),
+        "sim_error": sim.get("error"),
+        "runtime": result["runtime"],
+        "exit_code": result["exit_code"],
+        "stderr": result["stderr"][-2000:],
+    }
+    reasons = robot_reasons(r)
+    if r["sim_error"]:
+        reasons.append(f"sim: {r['sim_error']}")
+    return {**r, "passed": not reasons, "reasons": reasons}
+
+
+def _finite(v: float) -> float | None:
+    return None if math.isinf(v) else v
 
 
 def _free_udp_port() -> int:
@@ -319,10 +400,9 @@ def _free_udp_port() -> int:
         return int(s.getsockname()[1])
 
 
-def verdict(r: dict[str, Any]) -> tuple[bool, list[str]]:
+def robot_reasons(r: dict[str, Any]) -> list[str]:
+    """What went wrong with the robot itself, whatever the mission's outcome."""
     why = []
-    if not r["done"]:
-        why.append(f"not done: {r['failed']}")
     # With moving boxes (WP6-08) only the robot's own approach counts; a box that
     # runs into it while it stands or backs off is reported, not failed (a fall is).
     moving = r.get("moving_obstacles", False)
@@ -330,10 +410,6 @@ def verdict(r: dict[str, Any]) -> tuple[bool, list[str]]:
     if clearance is not None and clearance < MIN_CLEARANCE_M:
         what = "clearance while approaching" if moving else "clearance"
         why.append(f"{what} {clearance:.3f} m < {MIN_CLEARANCE_M}")
-    if r["pose_source"] == "odometry":
-        allowed = max(POSE_ERROR_FLOOR_M, POSE_ERROR_PER_M * r["path_m"])
-        if r["final_pose_error_m"] > allowed:
-            why.append(f"odometry off by {r['final_pose_error_m']:.3f} m > {allowed:.3f}")
     if r["mode"] == "runtime":
         if r["fell"]:
             why.append("fell")
@@ -343,4 +419,14 @@ def verdict(r: dict[str, Any]) -> tuple[bool, list[str]]:
             why.append(f"touched an obstacle in {r['obstacle_contact_periods']} periods")
         if r["exit_code"] != 0:
             why.append(f"runtime exit {r['exit_code']}")
+    return why
+
+
+def verdict(r: dict[str, Any]) -> tuple[bool, list[str]]:
+    why = [] if r["done"] else [f"not done: {r['failed']}"]
+    why += robot_reasons(r)
+    if r["pose_source"] == "odometry":
+        allowed = max(POSE_ERROR_FLOOR_M, POSE_ERROR_PER_M * r["path_m"])
+        if r["final_pose_error_m"] > allowed:
+            why.append(f"odometry off by {r['final_pose_error_m']:.3f} m > {allowed:.3f}")
     return not why, why

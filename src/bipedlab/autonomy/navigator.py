@@ -109,6 +109,23 @@ class RangeFan:
                 out[i] = m
         return out
 
+    def per_sensor(self, ranges: Sequence[float]) -> list[float]:
+        """One value per sensor (cone minimum), in the order of the cones; without
+        cones every beam is a sensor."""
+        if self.cones is None:
+            return list(ranges)
+        return [min(ranges[i] for i in cone) for cone in self.cones]
+
+    def per_beam(self, readings: Sequence[float]) -> list[float]:
+        """The inverse of :meth:`per_sensor`: every beam of a cone gets its reading."""
+        if self.cones is None:
+            return list(readings)
+        out = [self.max_range] * len(self.angles)
+        for cone, r in zip(self.cones, readings, strict=True):
+            for i in cone:
+                out[i] = r
+        return out
+
 
 @dataclass
 class Status:

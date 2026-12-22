@@ -247,6 +247,17 @@ def test_tof_cones_report_the_nearest_return():
     assert nv.RangeFan.default().apply_cones([1.0, 2.0]) == [1.0, 2.0]
 
 
+def test_ranges_per_sensor_and_back():
+    fan = nv.RangeFan.tof(rays=3)
+    beams = fan.apply_cones([0.9, 0.8, 1.2, 1.2, 1.2, 1.2, 0.4, 1.2, 0.5])
+    assert fan.per_sensor(beams) == [0.8, 1.2, 0.4]  # index 0 = right-hand sensor
+    assert fan.per_beam([0.8, 1.2, 0.4]) == beams
+    with pytest.raises(ValueError):
+        fan.per_beam([0.8, 1.2])
+    scan = nv.RangeFan.default()
+    assert scan.per_beam(scan.per_sensor([1.0] * 31)) == [1.0] * 31
+
+
 @pytest.mark.parametrize("course", COURSES, ids=lambda p: p.stem)
 @pytest.mark.parametrize("bias", [0.06, -0.06])
 def test_courses_finish_with_three_tof_sensors_and_odometry(course, bias):

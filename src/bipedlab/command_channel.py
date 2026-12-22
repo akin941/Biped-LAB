@@ -7,6 +7,9 @@ with HMAC-SHA256 over a pre-shared key. The runtime's command gate clamps them,
 limits their rate and stops the robot 0.5 s after the last accepted packet, so a
 sender just keeps sending at 10-50 Hz; stopping to send means stop.
 
+With ``--status`` the runtime answers its locked peer with one :class:`RobotStatus`
+per control period (ADR-0016); :meth:`CommandSender.poll_status` reads them.
+
 Without a key file both sides use an all-zero key, which the runtime allows only
 on a loopback address.
 
@@ -28,10 +31,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 VERSION = 2
-HELLO, WELCOME, COMMAND = b"BPCH", b"BPCN", b"BPCM"
+HELLO, WELCOME, COMMAND, STATUS = b"BPCH", b"BPCN", b"BPCM", b"BPST"
 HELLO_FMT = struct.Struct("<4sHQ")  # 14
 WELCOME_FMT = struct.Struct("<4sHQQ")  # 22 + 16 tag
 COMMAND_FMT = struct.Struct("<4sHQQ3d")  # 46 + 16 tag
+# session, seq, step, time, quat, gyro, command, volts, deg C, bits, torque_enable, n
+STATUS_FMT = struct.Struct("<4sHQQQd4d3d3d2dIBB")  # 140 + 8 n ranges + 16 tag
+MAX_RANGES = 16  # sanity bound on n; the robot has three sensors
+RECV_SIZE = 2048  # larger than any packet: a truncated one could never be told apart
+MAX_PER_POLL = 256  # datagrams read per poll_status at most, so a flood cannot hang it
 TAG = 16
 MIN_KEY = 16
 ZERO_KEY = bytes(32)
@@ -73,6 +81,67 @@ def encode_command(key: bytes, session: int, seq: int, vx: float, vy: float, wz:
     return body + tag(key, body)
 
 
+@dataclass(frozen=True)
+class RobotStatus:
+    """What the runtime knew and did in one control period (ADR-0016)."""
+
+    seq: int
+    step: int
+    time: float  # s, the runtime's clock
+    quat: tuple[float, ...]  # w x y z
+    gyro: tuple[float, ...]  # rad/s, body
+    command: tuple[float, ...]  # vx vy wz, the gate's output this period
+    bus_voltage: float = 7.4  # V
+    max_temperature: float = 35.0  # deg C
+    bits: int = 0  # the action's fault (low 8, latched) and event bits
+    torque_enable: bool = True
+    ranges: tuple[float, ...] = ()  # m, one per sensor; NaN = no fresh reading
+
+    @property
+    def faults(self) -> int:
+        return self.bits & 0xFF
+
+
+def encode_status(key: bytes, session: int, s: RobotStatus) -> bytes:
+    """The runtime's side of the format, for tests and fake robots."""
+    if len(s.ranges) > MAX_RANGES:
+        raise ValueError(f"at most {MAX_RANGES} ranges")
+    body = STATUS_FMT.pack(
+        STATUS, VERSION, session, s.seq, s.step, s.time, *s.quat, *s.gyro, *s.command,
+        s.bus_voltage, s.max_temperature, s.bits, int(s.torque_enable), len(s.ranges),
+    ) + struct.pack(f"<{len(s.ranges)}d", *s.ranges)  # fmt: skip
+    return body + tag(key, body)
+
+
+def decode_status(key: bytes, session: int, buf: bytes) -> RobotStatus:
+    """The status in ``buf``, if it is authentic and of this session (else ValueError)."""
+    if len(buf) < STATUS_FMT.size + TAG:
+        raise ValueError("not a status")
+    head = STATUS_FMT.unpack_from(buf)
+    n = head[-1]
+    if head[0] != STATUS or head[1] != VERSION or n > MAX_RANGES:
+        raise ValueError("not a status")
+    if len(buf) != STATUS_FMT.size + 8 * n + TAG:
+        raise ValueError("not a status")
+    if not hmac.compare_digest(tag(key, buf[:-TAG]), buf[-TAG:]):
+        raise ValueError("status fails authentication")
+    if head[2] != session:
+        raise ValueError("status of another session")
+    return RobotStatus(
+        seq=head[3], step=head[4], time=head[5], quat=head[6:10], gyro=head[10:13],
+        command=head[13:16], bus_voltage=head[16], max_temperature=head[17], bits=head[18],
+        torque_enable=bool(head[19]), ranges=struct.unpack_from(f"<{n}d", buf, STATUS_FMT.size),
+    )  # fmt: skip
+
+
+@dataclass
+class StatusStats:
+    accepted: int = 0
+    rejected: int = 0  # malformed, wrong key, tampered, or another session
+    stale: int = 0  # authentic but not newer than the last one (replayed, reordered)
+    foreign: int = 0  # not from the robot's address
+
+
 def load_key(path: str | Path) -> bytes:
     key = bytes.fromhex(Path(path).read_text().strip())
     if len(key) < MIN_KEY:
@@ -93,11 +162,14 @@ class CommandSender:
     """Handshakes with the runtime, then sends tagged commands with rising ``seq``."""
 
     def __init__(self, host: str, port: int, key: bytes | None = None) -> None:
-        self.addr = (host, port)
+        # Resolved once: replies are compared with it, and no DNS lookup per packet.
+        self.addr: tuple[str, int] = (socket.gethostbyname(host), port)
         self.key = key or ZERO_KEY
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.session: int | None = None
         self.seq = 0
+        self.status_seq = 0
+        self.status_stats = StatusStats()
         self._nonce: int | None = None  # poll_connect's hello
 
     def connect(self, timeout_s: float = 5.0, retry_s: float = 0.05) -> int:
@@ -109,8 +181,10 @@ class CommandSender:
             with contextlib.suppress(ConnectionRefusedError):
                 self.sock.sendto(encode_hello(nonce), self.addr)
             try:
-                buf, _ = self.sock.recvfrom(64)
+                buf, sender = self.sock.recvfrom(RECV_SIZE)
             except (TimeoutError, ConnectionRefusedError):
+                continue
+            if sender != self.addr:
                 continue
             with contextlib.suppress(ValueError):
                 self.session = decode_welcome(self.key, buf, nonce)
@@ -130,9 +204,11 @@ class CommandSender:
             self.sock.setblocking(False)
         while True:
             try:
-                buf, _ = self.sock.recvfrom(64)
+                buf, sender = self.sock.recvfrom(RECV_SIZE)
             except (BlockingIOError, ConnectionRefusedError):
                 break
+            if sender != self.addr:
+                continue
             with contextlib.suppress(ValueError):
                 self.session = decode_welcome(self.key, buf, self._nonce)
                 return True
@@ -149,6 +225,38 @@ class CommandSender:
             self.sock.sendto(
                 encode_command(self.key, self.session, self.seq, vx, vy, wz), self.addr
             )
+
+    def poll_status(self) -> list[RobotStatus]:
+        """The new statuses waiting in the socket, oldest first; never blocks."""
+        if self.session is None:
+            raise RuntimeError("connect() first")
+        self.sock.setblocking(False)
+        new: list[RobotStatus] = []
+        stats = self.status_stats
+        for _ in range(MAX_PER_POLL):
+            try:
+                buf, sender = self.sock.recvfrom(RECV_SIZE)
+            except BlockingIOError:
+                break
+            except ConnectionRefusedError:
+                continue
+            if sender != self.addr:
+                stats.foreign += 1
+                continue
+            if buf[:4] == WELCOME:  # the answer to an extra hello
+                continue
+            try:
+                s = decode_status(self.key, self.session, buf)
+            except ValueError:
+                stats.rejected += 1
+                continue
+            if s.seq <= self.status_seq:
+                stats.stale += 1
+                continue
+            self.status_seq = s.seq
+            stats.accepted += 1
+            new.append(s)
+        return new
 
     def close(self) -> None:
         self.sock.close()

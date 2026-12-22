@@ -32,6 +32,14 @@ def _pair(text: str | None) -> tuple[float, float] | None:
     return after, blend
 
 
+def add_robot_arguments(p: argparse.ArgumentParser) -> None:
+    """The simulated robot itself (also ``scripts/sim_robot.py``)."""
+    p.add_argument("--model", choices=sorted(MODELS), default="biped_ds3218b_heavy")
+    p.add_argument("--binary", type=Path, default=rb.DEFAULT_BINARY)
+    p.add_argument("--torque-limit", type=float, default=None, help="N*m (WP4-30)")
+    p.add_argument("--motor-no-load-speed", type=float, default=None, help="rad/s (WP4-28)")
+
+
 def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--kinematic", action="store_true", help="no runtime, unicycle stand-in")
     p.add_argument("--wz-bias", type=float, default=0.06, help="kinematic yaw drift, rad/s")
@@ -49,12 +57,9 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--stop-drift", type=float, default=0.1, help="kinematic: net yaw rate after stopping"
     )
-    p.add_argument("--model", choices=sorted(MODELS), default="biped_ds3218b_heavy")
-    p.add_argument("--binary", type=Path, default=rb.DEFAULT_BINARY)
+    add_robot_arguments(p)
     p.add_argument("--max-s", type=float, default=120.0)
     p.add_argument("--realtime", action="store_true", help="runtime paces at 50 Hz wall clock")
-    p.add_argument("--torque-limit", type=float, default=None, help="N*m (WP4-30)")
-    p.add_argument("--motor-no-load-speed", type=float, default=None, help="rad/s (WP4-28)")
     p.add_argument(
         "--pose",
         choices=["oracle", "odometry"],
