@@ -97,6 +97,8 @@ def test_client_and_virtual_robot(tmp_path):
     assert max(vx) == pytest.approx(0.15) and vx[0] == vx[-1] == 0.0
     # The robot stood still, and only the ground truth knows it.
     assert r["est_end_pose"]["x"] > 0.1 and abs(truth["end_pose"]["x"]) < 0.02
+    c = runner.compare_with_truth(r, truth)
+    assert c["final_pose_error_m"] == pytest.approx(r["est_end_pose"]["x"], abs=0.03)
 
 
 def test_estop_ends_the_mission(tmp_path):

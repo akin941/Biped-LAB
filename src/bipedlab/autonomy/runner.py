@@ -26,7 +26,7 @@ import mujoco
 
 from bipedlab import command_channel as cc
 from bipedlab import runtime_bridge as rb
-from bipedlab.autonomy.navigator import Navigator, NavLimits, Pose2D, RangeFan
+from bipedlab.autonomy.navigator import Navigator, NavLimits, Pose2D, RangeFan, wrap
 from bipedlab.autonomy.odometry import DeadReckoning, GateMirror, pose_error
 from bipedlab.autonomy.world import (
     OBSTACLE_PREFIX,
@@ -382,10 +382,55 @@ def run_virtual_robot(
         "exit_code": result["exit_code"],
         "stderr": result["stderr"][-2000:],
     }
+    r["path"] = [
+        (round(t, 3), round(p.x, 4), round(p.y, 4), round(p.yaw, 4))
+        for t, p in zip(track.t, track.pose, strict=True)
+    ]
     reasons = robot_reasons(r)
     if r["sim_error"]:
         reasons.append(f"sim: {r['sim_error']}")
     return {**r, "passed": not reasons, "reasons": reasons}
+
+
+def compare_with_truth(client: dict[str, Any], robot: dict[str, Any]) -> dict[str, Any]:
+    """The mission client's pose estimate against :func:`run_virtual_robot`'s ground truth.
+
+    The client's origin is where the robot stood at its first status. The walking policy
+    steps in place and turns while it waits for a client, so that is not the course's
+    origin, and the two end poses cannot be subtracted directly."""
+    truth = [Pose2D(x, y, yaw) for _, x, y, yaw in robot["path"]]
+    times = [row[0] for row in robot["path"]]
+    est = [(t, Pose2D(x, y, yaw)) for t, x, y, yaw in client["path"]]
+
+    def at(t: float) -> Pose2D:
+        k = min(range(len(times)), key=lambda i: abs(times[i] - t))
+        if abs(times[k] - t) > 0.03:
+            raise ValueError(f"no ground truth at {t} s: not the same run?")
+        return truth[k]
+
+    t0, e0 = est[0]
+    start = at(t0)
+    turn = start.yaw - e0.yaw
+    c, s = math.cos(turn), math.sin(turn)
+    errors = []
+    for t, e in est:
+        p = at(t)
+        dx, dy = p.x - start.x, p.y - start.y
+        seen = Pose2D(e0.x + c * dx + s * dy, e0.y - s * dx + c * dy, wrap(p.yaw - turn))
+        errors.append(pose_error(e, seen))
+    walked = [p for t, p in zip(times, truth, strict=True) if t0 <= t <= est[-1][0]]
+    path = sum(math.dist((a.x, a.y), (b.x, b.y)) for a, b in zip(walked, walked[1:], strict=False))
+    final, allowed = errors[-1][0], max(0.15, 0.1 * path)
+    return {
+        "final_pose_error_m": round(final, 3),
+        "allowed_m": round(allowed, 3),
+        "max_pose_error_m": round(max(e for e, _ in errors), 3),
+        "final_heading_error_deg": round(math.degrees(errors[-1][1]), 1),
+        "path_m": round(path, 3),
+        "moved_before_start_m": round(math.dist((start.x, start.y), (truth[0].x, truth[0].y)), 3),
+        "turned_before_start_deg": round(math.degrees(wrap(start.yaw - truth[0].yaw)), 1),
+        "passed": bool(client["done"] and robot["passed"] and final <= allowed),
+    }
 
 
 def _finite(v: float) -> float | None:

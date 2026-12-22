@@ -19,7 +19,7 @@ import pytest
 
 from bipedlab import command_channel as cc
 from bipedlab import runtime_bridge as rb
-from bipedlab.autonomy import live, world
+from bipedlab.autonomy import live, runner, world
 from bipedlab.autonomy import mission as ms
 from bipedlab.autonomy.navigator import NavLimits, Pose2D, RangeFan
 from bipedlab.autonomy.odometry import DeadReckoning, GateMirror, pose_error
@@ -602,3 +602,23 @@ def test_script_refuses_before_connecting(tmp_path, capsys):
         with pytest.raises(SystemExit) as e:
             rm.main(args)
         assert e.value.code == 2
+
+
+def test_the_estimate_is_compared_from_where_the_mission_began():
+    # The robot turned 90 deg and slid 0.3 m before the client came, then walked 2 m
+    # "ahead" by its own estimate and 0.1 m further in truth, now along +y.
+    robot = {"passed": True, "path": [(0.0, 0.0, 0.0, 0.0), (1.0, 0.3, 0.0, math.pi / 2)]}
+    robot["path"] += [(1.0 + k, 0.3, 0.7 * k, math.pi / 2) for k in (1, 2, 3)]
+    client = {"done": True, "path": [(1.0 + k, 2.0 / 3 * k, 0.0, 0.0) for k in range(4)]}
+    r = runner.compare_with_truth(client, robot)
+    assert r["final_pose_error_m"] == pytest.approx(0.1) == r["max_pose_error_m"]
+    assert r["final_heading_error_deg"] == 0.0 and r["path_m"] == pytest.approx(2.1)
+    assert r["moved_before_start_m"] == 0.3 and r["turned_before_start_deg"] == 90.0
+    assert r["passed"] and r["allowed_m"] == 0.21
+    robot["path"][-1] = (4.0, 0.6, 2.1, math.pi / 2)  # and 0.3 m to its right
+    r = runner.compare_with_truth(client, robot)
+    assert not r["passed"] and r["final_pose_error_m"] == pytest.approx(
+        math.hypot(0.1, 0.3), abs=1e-3
+    )
+    with pytest.raises(ValueError, match="same run"):
+        runner.compare_with_truth({"done": True, "path": [(9.0, 0, 0, 0)]}, robot)

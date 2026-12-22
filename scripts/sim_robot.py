@@ -9,8 +9,10 @@ stream out, nothing else. Start it, then drive it from another terminal:
 
 It runs in real time until ``--max-s`` or Ctrl-C and then prints what really happened
 (the client only knows its own estimate): fall, supervisor bits, contacts, clearance,
-true final pose. Exit code 0 if none of these went wrong. Arguments after ``--`` go to
-biped-runtime.
+true final pose. Exit code 0 if none of these went wrong. ``scripts/compare_mission.py``
+sets the client's estimate against it. Start the client within a few seconds: a walking
+policy slowly turns on the spot until its first command, and the boxes do not turn with
+it. Arguments after ``--`` go to biped-runtime.
 """
 
 from __future__ import annotations
@@ -61,11 +63,10 @@ def main() -> int:
         stop=stop.is_set,
     )
     r.update(model=a.model, env_label=a.env_label)
-    text = json.dumps(r, indent=2)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
-        a.out.write_text(text + "\n")
-    print(text)
+        a.out.write_text(json.dumps(r) + "\n")
+    print(json.dumps({k: v for k, v in r.items() if k != "path"}, indent=2))
     return 0 if r["passed"] else 1
 
 
