@@ -22,6 +22,10 @@ gate item has evidence in the named environment.
     - Status 2026-10-26 (`gha-linux`): **fails** with the official `alpha_walking`; its own
       upstream sim eval gives 0.4 → 0.17 m/s, which we reproduce (0.155). The gate stays as
       written; it needs a better policy (see `docs/experiments/2026-10-26-wp1-13-walking-command-response.md`).
+    - Status 2026-12-22 (`cloud`): **fails** also with `velstand.onnx` v8, the walking policy
+      robotd ships: it stands 20 s with 0 falls, but 0.2 m/s gives 0.030–0.034 m/s with BAM
+      (WP1-14, `docs/experiments/2026-12-22-wp1-14-velstand.md`). The gate stays as written;
+      our `model_19700` meets its thresholds (G3.3).
   - G1.4 walking, turning, sit/stand, recovery behaviours characterized in a report — `gha-linux`
   - G1.5 interactive viewer of the policy on the M5 — `mac-m5`
   - G1.6 cross-check against the official HF Space visually (owner) — `mac-m5`

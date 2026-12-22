@@ -76,6 +76,7 @@ def _cmd_eval_policy(args: argparse.Namespace) -> int:
         ),
         repeats=args.repeats,
         scenario_set=args.scenarios,
+        seconds=args.seconds,
     )
     text = json.dumps(report, indent=2)
     if args.out:
@@ -303,6 +304,7 @@ def main(argv: list[str] | None = None) -> int:
         help="walking: twist commands; standing: zero twist + body roll/pitch (alpha_stand); "
         "sweep: commands across the training range",
     )
+    p.add_argument("--seconds", type=float, help="run every scenario this long (default: 10 s)")
     p.set_defaults(func=_cmd_eval_policy)
 
     from bipedlab.sim.microduck_behaviours import BEHAVIOURS

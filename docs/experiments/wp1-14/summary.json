@@ -1,0 +1,2173 @@
+{
+ "environment": "cloud (Linux x86_64, MuJoCo 3.10.0), 2026-12-22",
+ "policy": {
+  "file": "velstand.onnx",
+  "tag": "v8",
+  "revision": "665ae4eb20bfe13bca1ef4ea6d4bb6b4a096e448",
+  "sha256": "2fc7f8ee6acd7d0d3f66a99927b5d5a56589aeed02ec714de329b252d5ccf492"
+ },
+ "units": "m/s, rad/s; triples are [min, mean, max] over repeats",
+ "g1_3": {
+  "met": false,
+  "stand_20s_met": true,
+  "walk_0.2_met": false,
+  "walk_band_mps": [0.14, 0.26]
+ },
+ "eval_policy": {
+  "robotd_bam": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [0.0001, 0.0007, 0.0011],
+     "max_tilt_deg_first_run": 0.43
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0303, 0.0322, 0.0341],
+     "vy_mps": [-0.032, -0.0303, -0.0292],
+     "yaw_rate": [-0.2253, -0.2156, -0.1975],
+     "max_tilt_deg_first_run": 4.52
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0002, -0.0001, 0.0],
+     "max_tilt_deg_first_run": 0.35
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [-0.0002, -0.0002, -0.0002],
+     "yaw_rate": [0.0005, 0.0011, 0.0013],
+     "max_tilt_deg_first_run": 0.78
+    }
+   }
+  },
+  "robotd_bam_sweep": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "forward_0.1": {
+     "command": [0.1, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [0.0015, 0.0018, 0.0023],
+     "max_tilt_deg_first_run": 1.11
+    },
+    "forward_0.3": {
+     "command": [0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0791, 0.0799, 0.0805],
+     "vy_mps": [-0.0154, -0.0114, -0.0079],
+     "yaw_rate": [-0.0548, -0.0428, -0.0322],
+     "max_tilt_deg_first_run": 4.74
+    },
+    "forward_0.4": {
+     "command": [0.4, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.1162, 0.1174, 0.1184],
+     "vy_mps": [-0.0059, -0.0041, -0.0019],
+     "yaw_rate": [0.0178, 0.0246, 0.0336],
+     "max_tilt_deg_first_run": 4.88
+    },
+    "backward_0.3": {
+     "command": [-0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [-0.0001, 0.0, 0.0],
+     "yaw_rate": [-0.0006, -0.0006, -0.0005],
+     "max_tilt_deg_first_run": 0.85
+    },
+    "lateral_0.3": {
+     "command": [0.0, 0.3, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0006, 0.0006, 0.0006],
+     "vy_mps": [0.0003, 0.0003, 0.0004],
+     "yaw_rate": [-0.0004, -0.0001, 0.0003],
+     "max_tilt_deg_first_run": 2.31
+    },
+    "turn_1.0": {
+     "command": [0.0, 0.0, 1.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.0009, -0.0006, -0.0001],
+     "vy_mps": [0.0012, 0.0019, 0.0021],
+     "yaw_rate": [0.9933, 1.006, 1.0208],
+     "max_tilt_deg_first_run": 5.5
+    }
+   }
+  },
+  "robotd_bam_20s": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0001, 0.0003, 0.0007],
+     "max_tilt_deg_first_run": 0.43
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [-0.0042, -0.0028, -0.0013],
+     "vy_mps": [-0.0269, -0.0267, -0.0266],
+     "yaw_rate": [-0.1924, -0.1833, -0.1749],
+     "max_tilt_deg_first_run": 4.52
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [0.0, 0.0, 0.0001],
+     "max_tilt_deg_first_run": 0.36
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0002, 0.0002, 0.0002],
+     "vy_mps": [-0.0001, -0.0001, -0.0001],
+     "yaw_rate": [0.0003, 0.0006, 0.0008],
+     "max_tilt_deg_first_run": 1.11
+    }
+   }
+  },
+  "robotd_bam_walkscene": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene_walk.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [0.0001, 0.0007, 0.0011],
+     "max_tilt_deg_first_run": 0.43
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0303, 0.0322, 0.0341],
+     "vy_mps": [-0.032, -0.0303, -0.0292],
+     "yaw_rate": [-0.2253, -0.2156, -0.1975],
+     "max_tilt_deg_first_run": 4.52
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0002, -0.0001, 0.0],
+     "max_tilt_deg_first_run": 0.35
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [-0.0002, -0.0002, -0.0002],
+     "yaw_rate": [0.0005, 0.0011, 0.0013],
+     "max_tilt_deg_first_run": 0.78
+    }
+   }
+  },
+  "robotd_bam_walkscene_20s": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene_walk.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0001, 0.0003, 0.0007],
+     "max_tilt_deg_first_run": 0.43
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [-0.0042, -0.0028, -0.0013],
+     "vy_mps": [-0.0269, -0.0267, -0.0266],
+     "yaw_rate": [-0.1924, -0.1833, -0.1749],
+     "max_tilt_deg_first_run": 4.52
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [0.0, 0.0, 0.0001],
+     "max_tilt_deg_first_run": 0.36
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0002, 0.0002, 0.0002],
+     "vy_mps": [-0.0001, -0.0001, -0.0001],
+     "yaw_rate": [0.0003, 0.0006, 0.0008],
+     "max_tilt_deg_first_run": 1.11
+    }
+   }
+  },
+  "robotd_bam_delay4_lag1": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 4,
+    "vin": 7.4,
+    "joint_vel_lag": 1,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [-0.0001, -0.0001, 0.0],
+     "yaw_rate": [-0.0004, 0.0006, 0.0012],
+     "max_tilt_deg_first_run": 0.92
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0616, 0.0635, 0.0664],
+     "vy_mps": [-0.027, -0.0245, -0.0195],
+     "yaw_rate": [-0.1381, -0.1281, -0.1076],
+     "max_tilt_deg_first_run": 4.68
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [0.0001, 0.0002, 0.0004],
+     "max_tilt_deg_first_run": 0.41
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0003, 0.0003, 0.0004],
+     "vy_mps": [-0.0002, -0.0002, -0.0001],
+     "yaw_rate": [0.0009, 0.0012, 0.0015],
+     "max_tilt_deg_first_run": 0.8
+    }
+   }
+  },
+  "robotd_bam_delay4_lag1_sweep": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 4,
+    "vin": 7.4,
+    "joint_vel_lag": 1,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "forward_0.1": {
+     "command": [0.1, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [-0.0001, 0.0, 0.0],
+     "yaw_rate": [0.001, 0.0013, 0.0017],
+     "max_tilt_deg_first_run": 1.6
+    },
+    "forward_0.3": {
+     "command": [0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.09, 0.092, 0.0949],
+     "vy_mps": [0.0365, 0.0402, 0.0429],
+     "yaw_rate": [0.0598, 0.0764, 0.085],
+     "max_tilt_deg_first_run": 5.09
+    },
+    "forward_0.4": {
+     "command": [0.4, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.1334, 0.1339, 0.1345],
+     "vy_mps": [0.0627, 0.0643, 0.0654],
+     "yaw_rate": [0.105, 0.1122, 0.1193],
+     "max_tilt_deg_first_run": 6.07
+    },
+    "backward_0.3": {
+     "command": [-0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.0001, -0.0001, 0.0],
+     "vy_mps": [0.0001, 0.0001, 0.0001],
+     "yaw_rate": [-0.0003, -0.0002, -0.0001],
+     "max_tilt_deg_first_run": 1.0
+    },
+    "lateral_0.3": {
+     "command": [0.0, 0.3, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0154, 0.0172, 0.0193],
+     "vy_mps": [0.0425, 0.0434, 0.0442],
+     "yaw_rate": [0.0103, 0.0271, 0.0363],
+     "max_tilt_deg_first_run": 4.81
+    },
+    "turn_1.0": {
+     "command": [0.0, 0.0, 1.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.0029, -0.0021, -0.0014],
+     "vy_mps": [0.0, 0.0006, 0.0012],
+     "yaw_rate": [1.1912, 1.243, 1.3031],
+     "max_tilt_deg_first_run": 5.9
+    }
+   }
+  },
+  "robotd_mjcf": {
+   "actuator": "mjcf-position (not BAM; known sim-to-sim gap)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [-0.0002, -0.0002, -0.0001],
+     "yaw_rate": [-0.0027, -0.0021, -0.0016],
+     "max_tilt_deg_first_run": 0.57
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.065, 0.0657, 0.0672],
+     "vy_mps": [-0.0181, -0.0166, -0.013],
+     "yaw_rate": [-0.039, -0.0249, -0.0121],
+     "max_tilt_deg_first_run": 4.22
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0004, -0.0004, -0.0003],
+     "max_tilt_deg_first_run": 0.71
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0003, 0.0013, 0.003],
+     "vy_mps": [0.0034, 0.0051, 0.006],
+     "yaw_rate": [0.3674, 0.3942, 0.4251],
+     "max_tilt_deg_first_run": 4.27
+    }
+   }
+  },
+  "robotd_mjcf_sweep": {
+   "actuator": "mjcf-position (not BAM; known sim-to-sim gap)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "forward_0.1": {
+     "command": [0.1, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [0.0002, 0.0002, 0.0002],
+     "yaw_rate": [0.0005, 0.0008, 0.0012],
+     "max_tilt_deg_first_run": 0.95
+    },
+    "forward_0.3": {
+     "command": [0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0925, 0.0936, 0.0949],
+     "vy_mps": [-0.0302, -0.0247, -0.022],
+     "yaw_rate": [-0.0618, -0.0457, -0.0204],
+     "max_tilt_deg_first_run": 3.9
+    },
+    "forward_0.4": {
+     "command": [0.4, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.1343, 0.1346, 0.1349],
+     "vy_mps": [-0.0171, -0.0142, -0.0125],
+     "yaw_rate": [0.0206, 0.0238, 0.0306],
+     "max_tilt_deg_first_run": 4.58
+    },
+    "backward_0.3": {
+     "command": [-0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.1068, -0.1043, -0.1024],
+     "vy_mps": [0.0404, 0.0438, 0.0463],
+     "yaw_rate": [-0.1208, -0.1099, -0.0963],
+     "max_tilt_deg_first_run": 4.72
+    },
+    "lateral_0.3": {
+     "command": [0.0, 0.3, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0288, 0.0298, 0.0308],
+     "vy_mps": [0.0238, 0.0249, 0.0271],
+     "yaw_rate": [-0.1578, -0.1497, -0.1406],
+     "max_tilt_deg_first_run": 4.45
+    },
+    "turn_1.0": {
+     "command": [0.0, 0.0, 1.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.0001, -0.0001, 0.0],
+     "vy_mps": [-0.0001, 0.0003, 0.001],
+     "yaw_rate": [1.1146, 1.1335, 1.1488],
+     "max_tilt_deg_first_run": 5.17
+    }
+   }
+  },
+  "robotd_mjcf_20s": {
+   "actuator": "mjcf-position (not BAM; known sim-to-sim gap)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [-0.0002, -0.0002, -0.0001],
+     "yaw_rate": [-0.0026, -0.0021, -0.0017],
+     "max_tilt_deg_first_run": 0.57
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.056, 0.0594, 0.0637],
+     "vy_mps": [-0.0339, -0.03, -0.0239],
+     "yaw_rate": [-0.0725, -0.0547, -0.0379],
+     "max_tilt_deg_first_run": 4.22
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0007, -0.0005, -0.0002],
+     "max_tilt_deg_first_run": 0.71
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [-0.0009, 0.0, 0.0009],
+     "vy_mps": [-0.0007, 0.0001, 0.0008],
+     "yaw_rate": [0.3845, 0.3888, 0.3924],
+     "max_tilt_deg_first_run": 4.33
+    }
+   }
+  },
+  "plain_bam": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 1.0,
+    "effective_scale": 1.0,
+    "head_lowpass": null,
+    "legs_lowpass": null,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [-0.0001, -0.0001, 0.0],
+     "yaw_rate": [0.0001, 0.0003, 0.0006],
+     "max_tilt_deg_first_run": 0.4
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0376, 0.0381, 0.0385],
+     "vy_mps": [-0.0332, -0.0323, -0.0318],
+     "yaw_rate": [-0.1976, -0.1803, -0.1451],
+     "max_tilt_deg_first_run": 4.96
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0001],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0001, 0.0001, 0.0003],
+     "max_tilt_deg_first_run": 0.58
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [-0.0002, -0.0002, -0.0002],
+     "yaw_rate": [0.0011, 0.0015, 0.0017],
+     "max_tilt_deg_first_run": 0.9
+    }
+   }
+  },
+  "plain_bam_sweep": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 1.0,
+    "effective_scale": 1.0,
+    "head_lowpass": null,
+    "legs_lowpass": null,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "forward_0.1": {
+     "command": [0.1, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [-0.0001, -0.0001, -0.0001],
+     "yaw_rate": [0.0002, 0.0008, 0.0016],
+     "max_tilt_deg_first_run": 0.69
+    },
+    "forward_0.3": {
+     "command": [0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0817, 0.0822, 0.083],
+     "vy_mps": [-0.0026, 0.0016, 0.0063],
+     "yaw_rate": [0.0306, 0.0353, 0.0412],
+     "max_tilt_deg_first_run": 4.27
+    },
+    "forward_0.4": {
+     "command": [0.4, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.1065, 0.111, 0.1165],
+     "vy_mps": [0.0195, 0.0315, 0.0404],
+     "yaw_rate": [0.0977, 0.1034, 0.1064],
+     "max_tilt_deg_first_run": 4.12
+    },
+    "backward_0.3": {
+     "command": [-0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.0001, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0001],
+     "yaw_rate": [-0.0015, -0.0007, -0.0001],
+     "max_tilt_deg_first_run": 0.95
+    },
+    "lateral_0.3": {
+     "command": [0.0, 0.3, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0007, 0.0007, 0.0007],
+     "vy_mps": [0.0003, 0.0003, 0.0003],
+     "yaw_rate": [-0.0007, -0.0003, -0.0001],
+     "max_tilt_deg_first_run": 2.08
+    },
+    "turn_1.0": {
+     "command": [0.0, 0.0, 1.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0005, 0.0009, 0.0013],
+     "vy_mps": [-0.0015, -0.0004, 0.0002],
+     "yaw_rate": [1.0164, 1.0238, 1.0331],
+     "max_tilt_deg_first_run": 5.02
+    }
+   }
+  },
+  "plain_bam_20s": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 1.0,
+    "effective_scale": 1.0,
+    "head_lowpass": null,
+    "legs_lowpass": null,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [-0.0001, 0.0, 0.0],
+     "yaw_rate": [-0.0001, 0.0001, 0.0002],
+     "max_tilt_deg_first_run": 0.47
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [-0.0016, -0.0004, 0.0008],
+     "vy_mps": [-0.0334, -0.0322, -0.031],
+     "yaw_rate": [-0.1953, -0.1818, -0.1684],
+     "max_tilt_deg_first_run": 4.96
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0001, 0.0, 0.0001],
+     "max_tilt_deg_first_run": 0.61
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0002, 0.0002, 0.0002],
+     "vy_mps": [-0.0001, -0.0001, -0.0001],
+     "yaw_rate": [0.0007, 0.0008, 0.0008],
+     "max_tilt_deg_first_run": 1.08
+    }
+   }
+  },
+  "plain_mjcf": {
+   "actuator": "mjcf-position (not BAM; known sim-to-sim gap)",
+   "postprocess": {
+    "action_scale": 1.0,
+    "effective_scale": 1.0,
+    "head_lowpass": null,
+    "legs_lowpass": null,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0001, 0.0001],
+     "vy_mps": [-0.0002, -0.0002, -0.0002],
+     "yaw_rate": [-0.0025, -0.0017, -0.0012],
+     "max_tilt_deg_first_run": 0.82
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0685, 0.0701, 0.0725],
+     "vy_mps": [-0.0299, -0.0243, -0.0184],
+     "yaw_rate": [-0.0533, -0.0361, -0.0247],
+     "max_tilt_deg_first_run": 4.33
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0007, -0.0004, -0.0001],
+     "max_tilt_deg_first_run": 0.89
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0017, -0.0014, -0.0012],
+     "max_tilt_deg_first_run": 1.49
+    }
+   }
+  },
+  "plain_mjcf_sweep": {
+   "actuator": "mjcf-position (not BAM; known sim-to-sim gap)",
+   "postprocess": {
+    "action_scale": 1.0,
+    "effective_scale": 1.0,
+    "head_lowpass": null,
+    "legs_lowpass": null,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "forward_0.1": {
+     "command": [0.1, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [0.0001, 0.0001, 0.0001],
+     "yaw_rate": [-0.0003, 0.0, 0.0003],
+     "max_tilt_deg_first_run": 0.5
+    },
+    "forward_0.3": {
+     "command": [0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.1003, 0.1015, 0.103],
+     "vy_mps": [0.0094, 0.0121, 0.0144],
+     "yaw_rate": [0.0385, 0.0523, 0.0654],
+     "max_tilt_deg_first_run": 3.94
+    },
+    "forward_0.4": {
+     "command": [0.4, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.1321, 0.1375, 0.141],
+     "vy_mps": [0.0241, 0.0313, 0.0418],
+     "yaw_rate": [0.0551, 0.0761, 0.0874],
+     "max_tilt_deg_first_run": 4.24
+    },
+    "backward_0.3": {
+     "command": [-0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.1283, -0.1248, -0.1212],
+     "vy_mps": [0.0278, 0.0351, 0.0433],
+     "yaw_rate": [-0.0975, -0.0793, -0.0627],
+     "max_tilt_deg_first_run": 4.49
+    },
+    "lateral_0.3": {
+     "command": [0.0, 0.3, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0279, 0.029, 0.0303],
+     "vy_mps": [0.0172, 0.0186, 0.02],
+     "yaw_rate": [-0.2026, -0.1946, -0.1889],
+     "max_tilt_deg_first_run": 4.8
+    },
+    "turn_1.0": {
+     "command": [0.0, 0.0, 1.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0016, 0.0017, 0.0017],
+     "vy_mps": [0.0008, 0.0011, 0.0012],
+     "yaw_rate": [1.1211, 1.1317, 1.1421],
+     "max_tilt_deg_first_run": 5.78
+    }
+   }
+  },
+  "plain_mjcf_20s": {
+   "actuator": "mjcf-position (not BAM; known sim-to-sim gap)",
+   "postprocess": {
+    "action_scale": 1.0,
+    "effective_scale": 1.0,
+    "head_lowpass": null,
+    "legs_lowpass": null,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 4,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [-0.0002, -0.0002, -0.0002],
+     "yaw_rate": [-0.002, -0.0018, -0.0016],
+     "max_tilt_deg_first_run": 0.82
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0528, 0.0614, 0.066],
+     "vy_mps": [-0.0471, -0.038, -0.0325],
+     "yaw_rate": [-0.0672, -0.0491, -0.0387],
+     "max_tilt_deg_first_run": 4.33
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0006, -0.0003, -0.0001],
+     "max_tilt_deg_first_run": 0.89
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 20.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0001, 0.0001, 0.0001],
+     "yaw_rate": [-0.0023, -0.0018, -0.001],
+     "max_tilt_deg_first_run": 1.49
+    }
+   }
+  }
+ },
+ "velocity_env_bam": [
+  {
+   "twist": [0.2, 0.0, 0.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0624,
+   "vx_body_per_env": [0.063, 0.0619, 0.0628, 0.0653, 0.0594, 0.0615, 0.0625, 0.0626],
+   "wz_mean": -0.0962
+  },
+  {
+   "twist": [0.2, 0.0, 0.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0604,
+   "vx_body_per_env": [0.0615, 0.0605, 0.0598, 0.0598, 0.0609, 0.0605, 0.0592, 0.0612],
+   "wz_mean": -0.1933
+  },
+  {
+   "twist": [0.3, 0.0, 0.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0961,
+   "vx_body_per_env": [0.094, 0.0941, 0.0944, 0.1015, 0.095, 0.0961, 0.0969, 0.0968],
+   "wz_mean": 0.037
+  },
+  {
+   "twist": [0.3, 0.0, 0.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0855,
+   "vx_body_per_env": [0.0846, 0.0856, 0.0832, 0.0841, 0.0854, 0.0865, 0.0874, 0.087],
+   "wz_mean": 0.0439
+  },
+  {
+   "twist": [0.4, 0.0, 0.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.1506,
+   "vx_body_per_env": [0.1546, 0.1456, 0.1525, 0.1601, 0.1454, 0.147, 0.1538, 0.146],
+   "wz_mean": 0.0675
+  },
+  {
+   "twist": [0.4, 0.0, 0.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.1268,
+   "vx_body_per_env": [0.1259, 0.1256, 0.1271, 0.1249, 0.1288, 0.1279, 0.1271, 0.1268],
+   "wz_mean": 0.0897
+  },
+  {
+   "twist": [-0.15, 0.0, 0.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0,
+   "vx_body_per_env": [-0.0001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "wz_mean": 0.0016
+  },
+  {
+   "twist": [-0.15, 0.0, 0.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0,
+   "vx_body_per_env": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "wz_mean": 0.0008
+  },
+  {
+   "twist": [-0.3, 0.0, 0.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": -0.0856,
+   "vx_body_per_env": [-0.0974, -0.0861, -0.1027, -0.0995, -0.0077, -0.1044, -0.0846, -0.1028],
+   "wz_mean": -0.0336
+  },
+  {
+   "twist": [-0.3, 0.0, 0.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0001,
+   "vx_body_per_env": [0.0001, 0.0, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001],
+   "wz_mean": -0.0004
+  },
+  {
+   "twist": [0.0, 0.0, 0.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0,
+   "vx_body_per_env": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "wz_mean": 0.0004
+  },
+  {
+   "twist": [0.0, 0.0, 0.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0,
+   "vx_body_per_env": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "wz_mean": 0.0004
+  },
+  {
+   "twist": [0.0, 0.0, 0.3],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": -0.0001,
+   "vx_body_per_env": [-0.0001, -0.0001, -0.0001, -0.0001, -0.0001, 0.0, 0.0, -0.0001],
+   "wz_mean": 0.0012
+  },
+  {
+   "twist": [0.0, 0.0, 0.3],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0,
+   "vx_body_per_env": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "wz_mean": 0.0013
+  },
+  {
+   "twist": [0.0, 0.0, 0.6],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0162,
+   "vx_body_per_env": [0.0196, 0.0168, 0.0156, 0.0148, 0.007, 0.0191, 0.0171, 0.0197],
+   "wz_mean": 0.5954
+  },
+  {
+   "twist": [0.0, 0.0, 0.6],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": -0.0001,
+   "vx_body_per_env": [-0.0001, -0.0001, -0.0001, -0.0001, -0.0001, -0.0001, -0.0001, -0.0001],
+   "wz_mean": 0.0026
+  },
+  {
+   "twist": [0.0, 0.0, -0.6],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0207,
+   "vx_body_per_env": [0.0212, 0.0194, 0.0209, 0.0258, 0.0179, 0.0183, 0.0222, 0.0196],
+   "wz_mean": -0.6631
+  },
+  {
+   "twist": [0.0, 0.0, -0.6],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0202,
+   "vx_body_per_env": [0.0205, 0.02, 0.0205, 0.0195, 0.0202, 0.02, 0.0205, 0.0205],
+   "wz_mean": -0.5865
+  },
+  {
+   "twist": [0.0, 0.0, 1.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0098,
+   "vx_body_per_env": [0.0129, 0.0108, 0.0089, 0.0088, 0.0073, 0.0095, 0.0117, 0.0089],
+   "wz_mean": 1.2289
+  },
+  {
+   "twist": [0.0, 0.0, 1.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0003,
+   "vx_body_per_env": [0.0001, 0.0, 0.0002, 0.0003, 0.0001, 0.0008, 0.0008, -0.0001],
+   "wz_mean": 1.0266
+  },
+  {
+   "twist": [0.0, 0.0, -1.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.018,
+   "vx_body_per_env": [0.02, 0.0162, 0.0184, 0.0213, 0.0138, 0.0167, 0.019, 0.0189],
+   "wz_mean": -1.0971
+  },
+  {
+   "twist": [0.0, 0.0, -1.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0162,
+   "vx_body_per_env": [0.0147, 0.016, 0.0157, 0.0177, 0.0167, 0.0154, 0.0173, 0.0159],
+   "wz_mean": -0.944
+  },
+  {
+   "twist": [0.2, 0.0, 0.6],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0686,
+   "vx_body_per_env": [0.0692, 0.0672, 0.0681, 0.0752, 0.068, 0.0665, 0.0701, 0.0649],
+   "wz_mean": 0.6699
+  },
+  {
+   "twist": [0.2, 0.0, 0.6],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0567,
+   "vx_body_per_env": [0.0555, 0.057, 0.0571, 0.0579, 0.0566, 0.0568, 0.0563, 0.0566],
+   "wz_mean": 0.5458
+  },
+  {
+   "twist": [0.2, 0.0, -0.6],
+   "noise": true,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0607,
+   "vx_body_per_env": [0.0607, 0.06, 0.0628, 0.0635, 0.0581, 0.0592, 0.0614, 0.0601],
+   "wz_mean": -0.6867
+  },
+  {
+   "twist": [0.2, 0.0, -0.6],
+   "noise": false,
+   "dr": false,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0567,
+   "vx_body_per_env": [0.0568, 0.0568, 0.0556, 0.0573, 0.0559, 0.0575, 0.0571, 0.0567],
+   "wz_mean": -0.6166
+  },
+  {
+   "twist": [0.0, 0.0, 0.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 20.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0,
+   "vx_body_per_env": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+   "wz_mean": 0.0
+  },
+  {
+   "twist": [0.0, 0.0, 0.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 20.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0001,
+   "vx_body_per_env": [0.0001, 0.0, 0.0, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001],
+   "wz_mean": 0.0002
+  },
+  {
+   "twist": [0.2, 0.0, 0.0],
+   "noise": true,
+   "dr": false,
+   "seconds": 20.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.062,
+   "vx_body_per_env": [0.0625, 0.061, 0.062, 0.0633, 0.0615, 0.062, 0.061, 0.0624],
+   "wz_mean": -0.0867
+  },
+  {
+   "twist": [0.2, 0.0, 0.0],
+   "noise": false,
+   "dr": false,
+   "seconds": 20.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0602,
+   "vx_body_per_env": [0.0608, 0.0607, 0.0597, 0.06, 0.0605, 0.06, 0.0598, 0.0599],
+   "wz_mean": -0.1833
+  }
+ ],
+ "velocity_env_bam_dr": [
+  {
+   "twist": [0.2, 0.0, 0.0],
+   "noise": true,
+   "dr": true,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0639,
+   "vx_body_per_env": [0.0595, 0.0804, 0.084, 0.0752, 0.0579, 0.0469, 0.0384, 0.0686],
+   "wz_mean": -0.0454
+  },
+  {
+   "twist": [0.2, 0.0, 0.0],
+   "noise": false,
+   "dr": true,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0547,
+   "vx_body_per_env": [0.059, 0.0793, 0.0522, 0.0692, 0.0559, 0.0387, 0.0137, 0.0693],
+   "wz_mean": -0.09
+  },
+  {
+   "twist": [0.4, 0.0, 0.0],
+   "noise": true,
+   "dr": true,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.1693,
+   "vx_body_per_env": [0.1478, 0.1336, 0.211, 0.2019, 0.1343, 0.2653, 0.134, 0.1265],
+   "wz_mean": 0.0965
+  },
+  {
+   "twist": [0.4, 0.0, 0.0],
+   "noise": false,
+   "dr": true,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 1,
+   "vx_body_mean": 0.1912,
+   "vx_body_per_env": [0.1378, 0.11, 0.1947, 0.1616, 0.1189, 0.5589, 0.1214, 0.1209],
+   "wz_mean": 0.088
+  },
+  {
+   "twist": [0.0, 0.0, 0.6],
+   "noise": true,
+   "dr": true,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0008,
+   "vx_body_per_env": [0.0234, 0.0523, 0.0074, 0.023, 0.0055, 0.0037, -0.1197, 0.0108],
+   "wz_mean": 0.5776
+  },
+  {
+   "twist": [0.0, 0.0, 0.6],
+   "noise": false,
+   "dr": true,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 1,
+   "vx_body_mean": -0.0153,
+   "vx_body_per_env": [0.0079, 0.0197, 0.0036, -0.0001, -0.002, -0.0099, -0.4053, 0.0093],
+   "wz_mean": 0.3735
+  },
+  {
+   "twist": [0.0, 0.0, -0.6],
+   "noise": true,
+   "dr": true,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0182,
+   "vx_body_per_env": [0.0198, 0.0213, 0.0311, 0.0336, 0.0187, 0.0295, -0.0274, 0.0186],
+   "wz_mean": -0.7086
+  },
+  {
+   "twist": [0.0, 0.0, -0.6],
+   "noise": false,
+   "dr": true,
+   "seconds": 10.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": 0.0169,
+   "vx_body_per_env": [0.0218, 0.0202, 0.0224, 0.0207, 0.0158, 0.0235, 0.0032, 0.0075],
+   "wz_mean": -0.6263
+  },
+  {
+   "twist": [0.0, 0.0, 0.0],
+   "noise": true,
+   "dr": true,
+   "seconds": 20.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": -0.0076,
+   "vx_body_per_env": [-0.0062, -0.0017, 0.0011, 0.0013, 0.0, -0.0005, -0.0536, -0.0011],
+   "wz_mean": -0.0098
+  },
+  {
+   "twist": [0.0, 0.0, 0.0],
+   "noise": false,
+   "dr": true,
+   "seconds": 20.0,
+   "envs": 8,
+   "falls": 0,
+   "vx_body_mean": -0.0158,
+   "vx_body_per_env": [-0.0057, -0.0013, 0.0056, 0.0031, 0.0, -0.0001, -0.1268, -0.0008],
+   "wz_mean": -0.0223
+  }
+ ],
+ "diagnostic_bam": {
+  "note": "body-frame vx after 2 s; script not committed (see report)",
+  "robotd": [
+   {
+    "twist": [0.2, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0553, 0.0557, 0.056],
+    "vx_world": [0.0303, 0.0322, 0.0341],
+    "wz": [-0.205, -0.2, -0.1952]
+   },
+   {
+    "twist": [0.3, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0854, 0.0863, 0.0873],
+    "vx_world": [0.0791, 0.0799, 0.0805],
+    "wz": [-0.0532, -0.0439, -0.0293]
+   },
+   {
+    "twist": [0.4, 0, 0],
+    "falls": 0,
+    "vx_body": [0.1224, 0.1236, 0.1244],
+    "vx_world": [0.1162, 0.1174, 0.1184],
+    "wz": [0.0111, 0.0164, 0.019]
+   },
+   {
+    "twist": [-0.15, 0, 0],
+    "falls": 0,
+    "vx_body": [-0.0, -0.0, 0.0],
+    "vx_world": [0.0, 0.0, 0.0],
+    "wz": [-0.0, 0.0, 0.0]
+   },
+   {
+    "twist": [-0.3, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0001, 0.0001, 0.0001],
+    "vx_world": [0.0, 0.0, 0.0],
+    "wz": [-0.0006, -0.0005, -0.0004]
+   },
+   {
+    "twist": [0, 0.3, 0],
+    "falls": 0,
+    "vx_body": [0.0, 0.0, 0.0001],
+    "vx_world": [0.0006, 0.0006, 0.0006],
+    "wz": [-0.0011, -0.0005, -0.0001]
+   },
+   {
+    "twist": [0, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0, 0.0, 0.0],
+    "vx_world": [0.0001, 0.0001, 0.0001],
+    "wz": [0.0002, 0.0008, 0.0013]
+   },
+   {
+    "twist": [0, 0, 0.3],
+    "falls": 0,
+    "vx_body": [-0.0, 0.0, 0.0],
+    "vx_world": [0.0003, 0.0004, 0.0004],
+    "wz": [0.0011, 0.0016, 0.0018]
+   },
+   {
+    "twist": [0, 0, -0.3],
+    "falls": 0,
+    "vx_body": [0.0, 0.0001, 0.0001],
+    "vx_world": [0.0004, 0.0004, 0.0005],
+    "wz": [-0.0013, -0.0012, -0.0007]
+   },
+   {
+    "twist": [0, 0, 0.5],
+    "falls": 0,
+    "vx_body": [0.0, 0.0001, 0.0001],
+    "vx_world": [0.0004, 0.0004, 0.0004],
+    "wz": [0.0017, 0.0018, 0.0019]
+   },
+   {
+    "twist": [0, 0, 0.6],
+    "falls": 0,
+    "vx_body": [-0.0001, -0.0001, -0.0001],
+    "vx_world": [0.0002, 0.0002, 0.0003],
+    "wz": [0.0024, 0.0026, 0.003]
+   },
+   {
+    "twist": [0, 0, -0.6],
+    "falls": 0,
+    "vx_body": [0.0256, 0.0262, 0.0267],
+    "vx_world": [-0.0027, -0.0019, -0.0011],
+    "wz": [-0.5791, -0.5721, -0.5679]
+   },
+   {
+    "twist": [0, 0, 1.0],
+    "falls": 0,
+    "vx_body": [0.0061, 0.0067, 0.0074],
+    "vx_world": [-0.0009, -0.0006, -0.0001],
+    "wz": [0.9879, 0.9947, 1.0013]
+   },
+   {
+    "twist": [0, 0, -1.0],
+    "falls": 0,
+    "vx_body": [0.0234, 0.0244, 0.0257],
+    "vx_world": [-0.0006, 0.0004, 0.0012],
+    "wz": [-0.8962, -0.8773, -0.8547]
+   },
+   {
+    "twist": [0.2, 0, 0.6],
+    "falls": 0,
+    "vx_body": [0.0547, 0.0551, 0.0554],
+    "vx_world": [-0.0094, -0.0085, -0.0073],
+    "wz": [0.4787, 0.4839, 0.4889]
+   },
+   {
+    "twist": [0.2, 0, -0.6],
+    "falls": 0,
+    "vx_body": [0.0583, 0.0596, 0.0608],
+    "vx_world": [-0.0059, -0.0048, -0.0041],
+    "wz": [-0.5723, -0.5637, -0.5553]
+   }
+  ],
+  "robotd_command_ema": [
+   {
+    "twist": [0.2, 0, 0],
+    "falls": 0,
+    "vx_body": [-0.0, -0.0, -0.0],
+    "vx_world": [0.0008, 0.0008, 0.0008],
+    "wz": [0.0004, 0.0004, 0.0005]
+   },
+   {
+    "twist": [0.3, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0865, 0.087, 0.0874],
+    "vx_world": [0.0777, 0.0784, 0.0788],
+    "wz": [-0.029, -0.0266, -0.0239]
+   },
+   {
+    "twist": [0.4, 0, 0],
+    "falls": 0,
+    "vx_body": [0.1222, 0.1234, 0.1241],
+    "vx_world": [0.1135, 0.1142, 0.1152],
+    "wz": [0.0078, 0.0113, 0.0171]
+   },
+   {
+    "twist": [-0.15, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0, 0.0, 0.0],
+    "vx_world": [0.0, 0.0, 0.0],
+    "wz": [0.0002, 0.0003, 0.0004]
+   },
+   {
+    "twist": [-0.3, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0001, 0.0001, 0.0001],
+    "vx_world": [0.0, 0.0001, 0.0001],
+    "wz": [-0.0012, -0.001, -0.0006]
+   },
+   {
+    "twist": [0, 0.3, 0],
+    "falls": 0,
+    "vx_body": [0.0001, 0.0001, 0.0001],
+    "vx_world": [0.0006, 0.0006, 0.0006],
+    "wz": [-0.0016, -0.0013, -0.0008]
+   },
+   {
+    "twist": [0, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0, 0.0, 0.0],
+    "vx_world": [0.0001, 0.0001, 0.0001],
+    "wz": [0.0002, 0.0008, 0.0013]
+   },
+   {
+    "twist": [0, 0, 0.3],
+    "falls": 0,
+    "vx_body": [0.0, 0.0, 0.0],
+    "vx_world": [0.0004, 0.0004, 0.0004],
+    "wz": [0.001, 0.0014, 0.0018]
+   },
+   {
+    "twist": [0, 0, -0.3],
+    "falls": 0,
+    "vx_body": [0.0, 0.0, 0.0001],
+    "vx_world": [0.0005, 0.0005, 0.0005],
+    "wz": [-0.0022, -0.0019, -0.0014]
+   },
+   {
+    "twist": [0, 0, 0.5],
+    "falls": 0,
+    "vx_body": [0.0, 0.0, 0.0001],
+    "vx_world": [0.0004, 0.0004, 0.0004],
+    "wz": [0.0031, 0.0032, 0.0034]
+   },
+   {
+    "twist": [0, 0, 0.6],
+    "falls": 0,
+    "vx_body": [-0.0001, -0.0001, -0.0001],
+    "vx_world": [0.0003, 0.0003, 0.0003],
+    "wz": [0.0037, 0.004, 0.0041]
+   },
+   {
+    "twist": [0, 0, -0.6],
+    "falls": 0,
+    "vx_body": [0.0259, 0.0261, 0.0264],
+    "vx_world": [-0.0048, -0.0044, -0.0041],
+    "wz": [-0.5679, -0.5609, -0.5557]
+   },
+   {
+    "twist": [0, 0, 1.0],
+    "falls": 0,
+    "vx_body": [0.0066, 0.0073, 0.0077],
+    "vx_world": [-0.0005, -0.0001, 0.0004],
+    "wz": [0.9899, 0.9951, 0.999]
+   },
+   {
+    "twist": [0, 0, -1.0],
+    "falls": 0,
+    "vx_body": [0.0245, 0.0253, 0.0256],
+    "vx_world": [-0.0008, -0.0004, -0.0001],
+    "wz": [-0.8931, -0.8678, -0.8568]
+   },
+   {
+    "twist": [0.2, 0, 0.6],
+    "falls": 0,
+    "vx_body": [0.0557, 0.0559, 0.0562],
+    "vx_world": [-0.013, -0.0123, -0.0113],
+    "wz": [0.4854, 0.4906, 0.4986]
+   },
+   {
+    "twist": [0.2, 0, -0.6],
+    "falls": 0,
+    "vx_body": [0.0595, 0.0604, 0.0608],
+    "vx_world": [-0.008, -0.0076, -0.0074],
+    "wz": [-0.5709, -0.5623, -0.554]
+   }
+  ],
+  "robotd_command_ema_backlash": [
+   {
+    "twist": [0.2, 0, 0],
+    "falls": 0,
+    "vx_body": [-0.0002, -0.0001, -0.0],
+    "vx_world": [0.0007, 0.0007, 0.0008],
+    "wz": [0.0022, 0.0027, 0.0033]
+   },
+   {
+    "twist": [0.3, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0941, 0.0945, 0.0947],
+    "vx_world": [0.0809, 0.0831, 0.0851],
+    "wz": [-0.1306, -0.1122, -0.0971]
+   },
+   {
+    "twist": [0.4, 0, 0],
+    "falls": 0,
+    "vx_body": [0.1305, 0.1313, 0.1319],
+    "vx_world": [0.1217, 0.1231, 0.1241],
+    "wz": [0.0174, 0.0271, 0.0346]
+   },
+   {
+    "twist": [-0.15, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0001, 0.0001, 0.0001],
+    "vx_world": [0.0, 0.0, 0.0],
+    "wz": [-0.0011, 0.0004, 0.0009]
+   },
+   {
+    "twist": [-0.3, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0, 0.0, 0.0001],
+    "vx_world": [0.0, 0.0001, 0.0001],
+    "wz": [-0.0016, -0.0013, -0.0011]
+   },
+   {
+    "twist": [0, 0.3, 0],
+    "falls": 0,
+    "vx_body": [0.0, 0.0175, 0.0239],
+    "vx_world": [0.0006, 0.0231, 0.0322],
+    "wz": [-0.0757, -0.0544, 0.0001]
+   },
+   {
+    "twist": [0, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0001, 0.0001, 0.0001],
+    "vx_world": [0.0, 0.0, 0.0],
+    "wz": [-0.0022, -0.002, -0.0018]
+   },
+   {
+    "twist": [0, 0, 0.3],
+    "falls": 0,
+    "vx_body": [0.0, 0.0001, 0.0001],
+    "vx_world": [0.0004, 0.0004, 0.0004],
+    "wz": [0.001, 0.0013, 0.0016]
+   },
+   {
+    "twist": [0, 0, -0.3],
+    "falls": 0,
+    "vx_body": [-0.0, 0.0, 0.0001],
+    "vx_world": [0.0004, 0.0004, 0.0004],
+    "wz": [-0.0019, -0.0007, 0.0008]
+   },
+   {
+    "twist": [0, 0, 0.5],
+    "falls": 0,
+    "vx_body": [-0.0, -0.0, -0.0],
+    "vx_world": [0.0004, 0.0004, 0.0004],
+    "wz": [0.002, 0.002, 0.0021]
+   },
+   {
+    "twist": [0, 0, 0.6],
+    "falls": 0,
+    "vx_body": [-0.0001, -0.0001, -0.0],
+    "vx_world": [0.0002, 0.0002, 0.0003],
+    "wz": [0.0006, 0.0016, 0.0026]
+   },
+   {
+    "twist": [0, 0, -0.6],
+    "falls": 0,
+    "vx_body": [0.0345, 0.0348, 0.0357],
+    "vx_world": [0.0005, 0.0007, 0.001],
+    "wz": [-0.671, -0.6585, -0.6429]
+   },
+   {
+    "twist": [0, 0, 1.0],
+    "falls": 0,
+    "vx_body": [0.0085, 0.0093, 0.0099],
+    "vx_world": [0.0011, 0.0015, 0.0018],
+    "wz": [0.9472, 0.9499, 0.9561]
+   },
+   {
+    "twist": [0, 0, -1.0],
+    "falls": 0,
+    "vx_body": [0.0277, 0.0281, 0.0283],
+    "vx_world": [-0.0016, -0.0013, -0.0009],
+    "wz": [-0.9543, -0.9376, -0.9256]
+   },
+   {
+    "twist": [0.2, 0, 0.6],
+    "falls": 0,
+    "vx_body": [0.0637, 0.0644, 0.0651],
+    "vx_world": [-0.0096, -0.0069, -0.005],
+    "wz": [0.351, 0.3557, 0.361]
+   },
+   {
+    "twist": [0.2, 0, -0.6],
+    "falls": 0,
+    "vx_body": [0.066, 0.0669, 0.0673],
+    "vx_world": [-0.0108, -0.0095, -0.0087],
+    "wz": [-0.5587, -0.546, -0.5404]
+   }
+  ],
+  "plain_backlash": [
+   {
+    "twist": [0.2, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0741, 0.0748, 0.0754],
+    "vx_world": [0.0208, 0.0234, 0.0252],
+    "wz": [-0.2759, -0.2728, -0.2697]
+   },
+   {
+    "twist": [0.3, 0, 0],
+    "falls": 0,
+    "vx_body": [0.1003, 0.1009, 0.1018],
+    "vx_world": [0.068, 0.0754, 0.0792],
+    "wz": [-0.1301, -0.1202, -0.1042]
+   },
+   {
+    "twist": [0.4, 0, 0],
+    "falls": 0,
+    "vx_body": [0.1448, 0.1454, 0.1458],
+    "vx_world": [0.1384, 0.1391, 0.1403],
+    "wz": [0.0176, 0.0291, 0.0479]
+   },
+   {
+    "twist": [-0.15, 0, 0],
+    "falls": 0,
+    "vx_body": [-0.0001, -0.0, 0.0],
+    "vx_world": [-0.0, -0.0, -0.0],
+    "wz": [-0.0005, -0.0001, 0.0004]
+   },
+   {
+    "twist": [-0.3, 0, 0],
+    "falls": 0,
+    "vx_body": [-0.0919, -0.0229, 0.0001],
+    "vx_world": [-0.0844, -0.0211, 0.0],
+    "wz": [-0.0721, -0.0194, -0.0014]
+   },
+   {
+    "twist": [0, 0.3, 0],
+    "falls": 0,
+    "vx_body": [0.0, 0.0053, 0.0209],
+    "vx_world": [0.0007, 0.009, 0.034],
+    "wz": [-0.132, -0.0335, -0.0005]
+   },
+   {
+    "twist": [0, 0, 0],
+    "falls": 0,
+    "vx_body": [0.0, 0.0001, 0.0001],
+    "vx_world": [-0.0, -0.0, 0.0],
+    "wz": [-0.0028, -0.0023, -0.0014]
+   },
+   {
+    "twist": [0, 0, 0.3],
+    "falls": 0,
+    "vx_body": [-0.0, -0.0, 0.0],
+    "vx_world": [0.0003, 0.0003, 0.0003],
+    "wz": [-0.0013, -0.0004, 0.0004]
+   },
+   {
+    "twist": [0, 0, -0.3],
+    "falls": 0,
+    "vx_body": [-0.0001, -0.0001, -0.0001],
+    "vx_world": [0.0003, 0.0003, 0.0003],
+    "wz": [-0.0006, 0.0001, 0.001]
+   },
+   {
+    "twist": [0, 0, 0.5],
+    "falls": 0,
+    "vx_body": [-0.0, -0.0, 0.0],
+    "vx_world": [0.0003, 0.0003, 0.0004],
+    "wz": [0.0018, 0.0022, 0.0025]
+   },
+   {
+    "twist": [0, 0, 0.6],
+    "falls": 0,
+    "vx_body": [-0.0001, -0.0001, -0.0],
+    "vx_world": [0.0001, 0.0001, 0.0002],
+    "wz": [0.0004, 0.0015, 0.0025]
+   },
+   {
+    "twist": [0, 0, -0.6],
+    "falls": 0,
+    "vx_body": [0.0264, 0.027, 0.0279],
+    "vx_world": [0.0017, 0.002, 0.0027],
+    "wz": [-0.6808, -0.6753, -0.669]
+   },
+   {
+    "twist": [0, 0, 1.0],
+    "falls": 0,
+    "vx_body": [0.0071, 0.0072, 0.0075],
+    "vx_world": [-0.001, -0.0006, -0.0004],
+    "wz": [1.0421, 1.0468, 1.051]
+   },
+   {
+    "twist": [0, 0, -1.0],
+    "falls": 0,
+    "vx_body": [0.0185, 0.019, 0.0194],
+    "vx_world": [-0.0021, -0.0015, -0.0012],
+    "wz": [-1.0467, -1.0379, -1.0263]
+   },
+   {
+    "twist": [0.2, 0, 0.6],
+    "falls": 0,
+    "vx_body": [0.0669, 0.0675, 0.0678],
+    "vx_world": [-0.0138, -0.0132, -0.0117],
+    "wz": [0.404, 0.413, 0.4336]
+   },
+   {
+    "twist": [0.2, 0, -0.6],
+    "falls": 0,
+    "vx_body": [0.0691, 0.0697, 0.0706],
+    "vx_world": [-0.0025, 0.0006, 0.0021],
+    "wz": [-0.6618, -0.6383, -0.6036]
+   }
+  ]
+ },
+ "v12_not_pinned": {
+  "revision": "9a27b7ae49d1d1fadfaeb8e0a4a783514319d8dc",
+  "sha256": "ce894d30b3343036d499bfac1102bdaa58d59a21c1b58401ecb70fb6a2f63e0a",
+  "robotd_bam": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 2,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [0.0002, 0.0002, 0.0002],
+     "yaw_rate": [0.0011, 0.0013, 0.0016],
+     "max_tilt_deg_first_run": 1.75
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0009, 0.0009, 0.0009],
+     "vy_mps": [0.0002, 0.0002, 0.0002],
+     "yaw_rate": [-0.0005, 0.0, 0.0004],
+     "max_tilt_deg_first_run": 2.17
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.0001, -0.0001, -0.0001],
+     "vy_mps": [0.0, 0.0, 0.0001],
+     "yaw_rate": [0.0, 0.0001, 0.0002],
+     "max_tilt_deg_first_run": 1.06
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0002, 0.0002, 0.0002],
+     "vy_mps": [0.0004, 0.0004, 0.0004],
+     "yaw_rate": [-0.0012, -0.001, -0.0009],
+     "max_tilt_deg_first_run": 1.12
+    }
+   }
+  },
+  "robotd_bam_sweep": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 0.9,
+    "effective_scale": 0.9,
+    "head_lowpass": 0.5,
+    "legs_lowpass": 0.7,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 2,
+   "scenarios": {
+    "forward_0.1": {
+     "command": [0.1, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [0.0003, 0.0003, 0.0003],
+     "yaw_rate": [-0.0012, -0.0012, -0.0011],
+     "max_tilt_deg_first_run": 1.79
+    },
+    "forward_0.3": {
+     "command": [0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0874, 0.0881, 0.0889],
+     "vy_mps": [-0.0386, -0.0363, -0.0341],
+     "yaw_rate": [-0.0867, -0.0823, -0.0779],
+     "max_tilt_deg_first_run": 3.99
+    },
+    "forward_0.4": {
+     "command": [0.4, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.128, 0.1303, 0.1326],
+     "vy_mps": [-0.0568, -0.0524, -0.048],
+     "yaw_rate": [-0.078, -0.0726, -0.0673],
+     "max_tilt_deg_first_run": 4.65
+    },
+    "backward_0.3": {
+     "command": [-0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.0001, 0.0, 0.0],
+     "vy_mps": [0.0001, 0.0001, 0.0001],
+     "yaw_rate": [-0.001, -0.001, -0.001],
+     "max_tilt_deg_first_run": 1.56
+    },
+    "lateral_0.3": {
+     "command": [0.0, 0.3, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0154, 0.0163, 0.0171],
+     "vy_mps": [0.0474, 0.0475, 0.0476],
+     "yaw_rate": [-0.0144, -0.014, -0.0136],
+     "max_tilt_deg_first_run": 4.6
+    },
+    "turn_1.0": {
+     "command": [0.0, 0.0, 1.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0002, 0.0002, 0.0002],
+     "vy_mps": [0.0006, 0.0006, 0.0006],
+     "yaw_rate": [0.0018, 0.0021, 0.0025],
+     "max_tilt_deg_first_run": 2.16
+    }
+   }
+  }
+ },
+ "alpha_walking_same_machine": {
+  "plain_bam": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 1.0,
+    "effective_scale": 1.0,
+    "head_lowpass": null,
+    "legs_lowpass": null,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 2,
+   "scenarios": {
+    "stand_still": {
+     "command": [0.0, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0002, 0.0002, 0.0002],
+     "vy_mps": [0.0, 0.0, 0.0],
+     "yaw_rate": [-0.0004, -0.0004, -0.0004],
+     "max_tilt_deg_first_run": 0.92
+    },
+    "walk_forward_0.2": {
+     "command": [0.2, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.001, 0.001, 0.001],
+     "vy_mps": [0.0004, 0.0004, 0.0004],
+     "yaw_rate": [0.0, 0.0, 0.0],
+     "max_tilt_deg_first_run": 1.18
+    },
+    "walk_backward_0.15": {
+     "command": [-0.15, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0, 0.0, 0.0],
+     "vy_mps": [0.0001, 0.0001, 0.0001],
+     "yaw_rate": [-0.0018, -0.0017, -0.0017],
+     "max_tilt_deg_first_run": 0.7
+    },
+    "turn_left_0.5": {
+     "command": [0.0, 0.0, 0.5],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0004, 0.0004, 0.0004],
+     "vy_mps": [0.0004, 0.0004, 0.0004],
+     "yaw_rate": [0.0005, 0.0006, 0.0007],
+     "max_tilt_deg_first_run": 0.72
+    }
+   }
+  },
+  "plain_bam_sweep": {
+   "actuator": "bam-xl330-m6 (CPU port of Rhoban/bam@62bd8ce12154340be97e06f7f41a0ca8f116d967 (Apache-2.0); drop gain 0.1)",
+   "postprocess": {
+    "action_scale": 1.0,
+    "effective_scale": 1.0,
+    "head_lowpass": null,
+    "legs_lowpass": null,
+    "supply_voltage": null
+   },
+   "training_match": {
+    "bam_delay_steps": 0,
+    "vin": 7.4,
+    "joint_vel_lag": 0,
+    "bam_kp": 200.0
+   },
+   "scene": "scene.xml",
+   "repeats": 2,
+   "scenarios": {
+    "forward_0.1": {
+     "command": [0.1, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0006, 0.0006, 0.0006],
+     "vy_mps": [0.0002, 0.0002, 0.0002],
+     "yaw_rate": [0.0013, 0.0013, 0.0013],
+     "max_tilt_deg_first_run": 0.9
+    },
+    "forward_0.3": {
+     "command": [0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0949, 0.0971, 0.0993],
+     "vy_mps": [-0.0325, -0.0283, -0.0242],
+     "yaw_rate": [-0.0676, -0.0578, -0.048],
+     "max_tilt_deg_first_run": 4.12
+    },
+    "forward_0.4": {
+     "command": [0.4, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.152, 0.155, 0.158],
+     "vy_mps": [0.0302, 0.042, 0.0538],
+     "yaw_rate": [-0.0182, 0.0367, 0.0915],
+     "max_tilt_deg_first_run": 4.53
+    },
+    "backward_0.3": {
+     "command": [-0.3, 0.0, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [-0.0002, -0.0002, -0.0002],
+     "vy_mps": [0.0003, 0.0003, 0.0003],
+     "yaw_rate": [-0.0004, -0.0003, -0.0003],
+     "max_tilt_deg_first_run": 2.3
+    },
+    "lateral_0.3": {
+     "command": [0.0, 0.3, 0.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0166, 0.0171, 0.0175],
+     "vy_mps": [0.0442, 0.0442, 0.0443],
+     "yaw_rate": [-0.0561, -0.0431, -0.0302],
+     "max_tilt_deg_first_run": 4.53
+    },
+    "turn_1.0": {
+     "command": [0.0, 0.0, 1.0],
+     "seconds": 10.0,
+     "falls": 0,
+     "vx_mps": [0.0001, 0.0001, 0.0001],
+     "vy_mps": [0.0004, 0.0004, 0.0004],
+     "yaw_rate": [0.0081, 0.0099, 0.0118],
+     "max_tilt_deg_first_run": 2.67
+    }
+   }
+  }
+ }
+}

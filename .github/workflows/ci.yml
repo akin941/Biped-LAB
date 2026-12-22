@@ -163,7 +163,7 @@ jobs:
       - run: >-
           uv run python scripts/fetch_policies.py alpha_walking.onnx alpha_stand.onnx
           alpha_sitstand.onnx alpha_ground_pick.onnx ball_kick_left.onnx ball_kick_right.onnx
-          roulade.onnx
+          roulade.onnx velstand.onnx
       - name: Contract tests on real weights
         run: uv run pytest -m policy -rs
       - name: Runtime MLP export and Rust parity on the official policies (WP4-09, evidence only)

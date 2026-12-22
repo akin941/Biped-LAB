@@ -23,6 +23,7 @@ NAMES = [
     "ball_kick_left.onnx",
     "ball_kick_right.onnx",
     "roulade.onnx",
+    "velstand.onnx",
 ]
 
 

@@ -217,6 +217,14 @@ def test_evaluate_rejects_zero_repeats(scene, tmp_path):
         mp.evaluate(scene, path, repeats=0)
 
 
+def test_evaluate_seconds_replaces_the_scenario_duration(scene, tmp_path):
+    path = linear_policy(tmp_path / "z.onnx", np.zeros((61, 14)), np.zeros(14))
+    report = mp.evaluate(scene, path, seconds=0.2)
+    assert {s["duration_s"] for s in report["scenarios"].values()} == {0.2}
+    with pytest.raises(ValueError):
+        mp.evaluate(scene, path, seconds=0.0)
+
+
 def test_trunk_roll_pitch_from_projected_gravity():
     p = np.radians(12.0)
     r = np.radians(-7.0)
