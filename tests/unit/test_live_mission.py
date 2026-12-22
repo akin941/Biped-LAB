@@ -12,6 +12,7 @@ import math
 import socket
 import subprocess
 import sys
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -184,6 +185,9 @@ def test_course_completes_from_status_only(name):
     assert m.sender.status_stats.rejected == m.sender.status_stats.foreign == 0
 
 
+WIRE_S = 0.001  # real time given to a loopback datagram
+
+
 class UdpRobot(FakeRobot):
     """The same robot on a real loopback socket."""
 
@@ -193,9 +197,19 @@ class UdpRobot(FakeRobot):
         self.sock.bind(("127.0.0.1", 0))
         self.sock.setblocking(False)
         self.addr = self.sock.getsockname()
+        self.on_the_way = 0
 
     def reply(self, buf, to):
         self.sock.sendto(buf, to)
+        self.on_the_way += 1
+
+    def sleep(self, seconds):
+        super().sleep(seconds)
+        # The clock is fake but the socket is not: macOS delivers loopback datagrams a
+        # moment after ``sendto``, which must not count as minutes of silence.
+        if self.on_the_way:
+            time.sleep(WIRE_S)
+            self.on_the_way = 0
 
     def period(self):
         while True:

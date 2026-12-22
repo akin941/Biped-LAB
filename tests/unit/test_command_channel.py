@@ -6,6 +6,7 @@ import math
 import socket
 import stat
 import struct
+import time
 from dataclasses import replace
 
 import pytest
@@ -129,6 +130,15 @@ def robot_socket():
         yield s
 
 
+def until(condition, timeout_s=2.0):
+    """Repeats ``condition`` until it holds: macOS delivers loopback datagrams a moment
+    after ``sendto`` returns, so one non-blocking read may come too early."""
+    end = time.monotonic() + timeout_s
+    while not (ok := condition()) and time.monotonic() < end:
+        time.sleep(0.002)
+    return ok
+
+
 def test_handshake_ignores_statuses_and_strangers(robot_socket):
     """Statuses for an earlier client on this port, and welcomes from another address."""
     tx = cc.CommandSender("localhost", robot_socket.getsockname()[1], KEY)
@@ -138,10 +148,10 @@ def test_handshake_ignores_statuses_and_strangers(robot_socket):
     robot_socket.sendto(cc.encode_status(KEY, SESSION, STATUS), client)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as stranger:
         stranger.sendto(cc.encode_welcome(KEY, nonce, 1), client)
-    assert not tx.poll_connect() and tx.session is None
+    assert not until(tx.poll_connect, timeout_s=0.1) and tx.session is None
     robot_socket.sendto(cc.encode_status(KEY, SESSION, STATUS), client)
     robot_socket.sendto(cc.encode_welcome(KEY, nonce, SESSION), client)
-    assert tx.poll_connect() and tx.session == SESSION
+    assert until(tx.poll_connect) and tx.session == SESSION
     tx.close()
 
 
@@ -160,7 +170,13 @@ def test_poll_status_keeps_only_new_ones_from_the_robot(robot_socket):
     robot_socket.sendto(cc.encode_welcome(KEY, 5, SESSION), client)  # late, not an attack
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as stranger:
         stranger.sendto(cc.encode_status(KEY, SESSION, replace(STATUS, seq=9)), client)
-    assert [s.seq for s in tx.poll_status()] == [1, 2, 4, 5]
+    seen = []
+
+    def all_counted():
+        seen.extend(s.seq for s in tx.poll_status())
+        return sum(vars(tx.status_stats).values()) >= 8  # all but the welcome
+
+    assert until(all_counted) and seen == [1, 2, 4, 5]
     assert tx.status_stats == cc.StatusStats(accepted=4, rejected=1, stale=2, foreign=1)
     assert tx.poll_status() == []
     tx.close()
