@@ -3723,3 +3723,22 @@ answer: mostly no. tof5's moving-box gain (cloud 81 -> 91 /100) shrinks to 25 ->
 ```
 
 ---
+
+## MAC-74 — how fast does the walking robot answer a command? (WP6-20)
+Status: `pending` · Deps: branch at or after this commit, MAC-54 policy, no hold-still
+
+Cloud finding (WP6-20, kinematic stand-in, 2 movers, seeds 0–99, tof3): with a velocity lag of tau 0.3 s the stand-in
+passes 81, with tau 1.0 s only 67 (the walking robot: 25 / 40 = 62 %); faster than 0.3 s gains nothing. So the
+question is the walking robot's real lag. Run, lockstep, a mission of `walk` steps (no navigator) through the runtime
+(`scripts/run_mission.py` on a course with no obstacles, or your own probe script reusing `runner.MissionDriver`):
+vx 0 → 0.2 m/s for 4 s, stop 3 s, wz 0 → 0.6 rad/s for 3 s, stop 3 s, vx 0.2 for 3 s then vx 0.2 + wz 0.6 for 3 s.
+Record the true trunk planar velocity (body frame vx, wz) at 50 Hz and the gate output. For each step change report
+the dead time (gate starts moving → trunk responds) and the time to 63 % and 90 % of the change, for gate and trunk
+separately, plus the peak overshoot. Repeat 3 times from different start seeds if you can.
+
+**Acceptance (measurement):** a table of these times per step, and one number per axis: the first-order lag tau that
+best fits trunk vs gate output (vx and wz). Raw traces in `runs/mac74/`, summary JSON under `docs/experiments/mac74/`.
+No hardware.
+
+---
+
