@@ -40,6 +40,7 @@ RESET_Z_LIFT = (0.0, 0.01)  # m
 
 MAGIC = b"BPLB"
 VERSION = 2
+VERSION_RANGES = 3  # ADR-0016: the hello also says how many ranges each state carries
 TAG_STATE = 1
 TAG_ACTION = 2
 # Mirrors runtime/src/safety.rs.
@@ -69,15 +70,19 @@ def encode_hello(
     default: Sequence[float],
     kp: Sequence[float],
     torque_limit: Sequence[float],
+    n_ranges: int = 0,
 ) -> bytes:
+    """Version 2 without ranges, version 3 with."""
     n = len(default)
     cols = (lower, upper, default, kp, torque_limit)
     rows = [float(c[j]) for j in range(n) for c in cols]
-    return MAGIC + struct.pack(f"<HHd{JOINT_FIELDS * n}d", VERSION, n, control_dt, *rows)
+    counts = (VERSION_RANGES, n, n_ranges) if n_ranges else (VERSION, n)
+    head = struct.pack(f"<{len(counts)}H", *counts)
+    return MAGIC + head + struct.pack(f"<d{JOINT_FIELDS * n}d", control_dt, *rows)
 
 
-def hello_size(n: int) -> int:
-    return 4 + 2 + 2 + 8 + 8 * JOINT_FIELDS * n
+def hello_size(n: int, n_ranges: int = 0) -> int:
+    return 4 + 2 + 2 + (2 if n_ranges else 0) + 8 + 8 * JOINT_FIELDS * n
 
 
 def encode_state(
@@ -90,13 +95,14 @@ def encode_state(
     bus_voltage: float = 7.4,
     max_temperature: float = 35.0,
     estop: bool = False,
+    ranges: Sequence[float] = (),
 ) -> bytes:
-    values = [t, *quat, *gyro, bus_voltage, max_temperature, *qpos, *qvel]
+    values = [t, *quat, *gyro, bus_voltage, max_temperature, *qpos, *qvel, *ranges]
     return struct.pack(f"<BQ{len(values)}dB", TAG_STATE, step, *values, int(estop))
 
 
-def state_size(n: int) -> int:
-    return 1 + 8 + 8 * (1 + 4 + 3 + 2 + 2 * n) + 1
+def state_size(n: int, n_ranges: int = 0) -> int:
+    return 1 + 8 + 8 * (1 + 4 + 3 + 2 + 2 * n + n_ranges) + 1
 
 
 def action_size(n: int) -> int:
@@ -194,6 +200,14 @@ class BridgeConfig:
     # sent (a mission driver reads the pose / ranges and sends commands here); a
     # True return ends the episode after this period.
     on_step: Callable[[mujoco.MjModel, mujoco.MjData], bool | None] | None = None
+    # Called after every physics step (``substeps`` per control period), e.g. to see the
+    # torque peak right after a new target, which is gone by the next ``on_step``.
+    on_substep: Callable[[mujoco.MjModel, mujoco.MjData], None] | None = None
+    # ADR-0016: range sensors, read once per control period after ``on_step``: exactly
+    # ``n_ranges`` values (m, NaN = no reading). None keeps the version 2 frames.
+    ranges: Callable[[mujoco.MjModel, mujoco.MjData], Sequence[float]] | None = None
+    n_ranges: int = 0
+    gyro_bias: float = 0.0  # rad/s added to the yaw rate the runtime sees
 
 
 class SimBridge:
@@ -216,6 +230,8 @@ class SimBridge:
             m.actuator_forcelimited[:] = 1
         if self.cfg.motor_no_load_speed is not None and self.cfg.motor_no_load_speed <= 0:
             raise ValueError("motor_no_load_speed must be > 0")
+        if (self.cfg.ranges is None) != (self.cfg.n_ranges == 0) or self.cfg.n_ranges < 0:
+            raise ValueError("ranges and n_ranges go together")
         self.torque_limit = m.actuator_forcerange[:, 1].copy()
         self.substeps = round(self.cfg.control_dt / m.opt.timestep)
         if not math.isclose(self.substeps * m.opt.timestep, self.cfg.control_dt):
@@ -237,7 +253,7 @@ class SimBridge:
 
     def hello(self) -> bytes:
         return encode_hello(self.cfg.control_dt, self.lower, self.upper, self.default,
-                            self.kp, self.torque_limit)  # fmt: skip
+                            self.kp, self.torque_limit, self.cfg.n_ranges)  # fmt: skip
 
     def serve(self, conn: socket.socket) -> dict[str, Any]:
         """Run one episode with a connected runtime; returns what the sim saw."""
@@ -299,10 +315,16 @@ class SimBridge:
             estop = cfg.estop_at is not None and d.time >= cfg.estop_at
             volts = cfg.bus_voltage + cfg.voltage_drift * d.time
             temp = cfg.temperature + cfg.temperature_drift * d.time
-            gyro = d.sensordata[gyro_adr : gyro_adr + 3]
+            gyro = d.sensordata[gyro_adr : gyro_adr + 3].copy()
+            if cfg.gyro_bias:
+                gyro[2] += cfg.gyro_bias
+            ranges = [] if cfg.ranges is None else list(cfg.ranges(m, d))
+            if len(ranges) != cfg.n_ranges:
+                raise ValueError(f"{len(ranges)} ranges, expected {cfg.n_ranges}")
             q_sent = d.qpos[self.qadr].copy()
             conn.sendall(encode_state(step, d.time, quat, gyro, d.qpos[self.qadr],
-                                      d.qvel[self.vadr], volts, temp, estop))  # fmt: skip
+                                      d.qvel[self.vadr], volts, temp, estop,
+                                      ranges))  # fmt: skip
             got, enable, bits, targets = decode_action(
                 _recv_exact(conn, action_size(self.n)), self.n
             )
@@ -310,7 +332,7 @@ class SimBridge:
                 raise ValueError(f"action for step {got}, expected {step}")
             out["bits_seen"] |= bits
             if cfg.record:
-                rec: dict[str, Any] = {"time": float(d.time), "quat": quat, "gyro": gyro.copy()}
+                rec: dict[str, Any] = {"time": float(d.time), "quat": quat, "gyro": gyro}
                 rec.update(qpos=q_sent, qvel=d.qvel[self.vadr].copy(), torque_enable=enable)
                 trace.append({**rec, "bits": bits, "targets": targets})
             for b in range(32):
@@ -340,6 +362,8 @@ class SimBridge:
                     )
                     m.actuator_forcerange[:, 0], m.actuator_forcerange[:, 1] = lo, hi
                 mujoco.mj_step(m, d)
+                if cfg.on_substep is not None:
+                    cfg.on_substep(m, d)
             if d.time >= cfg.measure_from - 1e-9:
                 if start_xy is None:
                     start_xy = d.qpos[0:2].copy()
@@ -375,7 +399,11 @@ def run_with_runtime(
         server.settimeout(10.0)
         port = server.getsockname()[1]
         cmd = [str(binary), "--connect", f"127.0.0.1:{port}", *runtime_args]
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        # Its own session: Ctrl-C in the terminal stops the sim side, which then ends the
+        # episode in order (the runtime exits when the connection closes).
+        proc = subprocess.Popen(
+            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True
+        )
         try:
             conn, _ = server.accept()
             with conn:

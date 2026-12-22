@@ -5,6 +5,7 @@ import struct
 import threading
 
 import numpy as np
+import pytest
 
 from bipedlab import runtime_bridge as rb
 
@@ -149,3 +150,66 @@ def test_init_seed_perturbs_the_start_and_still_stands():
     assert a["trunk_height_m"] != b["trunk_height_m"] != base["trunk_height_m"]
     for out in (a, b):
         assert out["steps"] == 100 and not out["fell"] and out["max_tilt_deg"] < 5.0
+
+
+def test_frames_without_ranges_are_still_version_2():
+    cols = ([-1, -0.1], [1, 2.2], [0, 0.6], [5, 5], [0.52, 0.52])
+    rows = [-1, 1, 0, 5, 0.52, -0.1, 2.2, 0.6, 5, 0.52]
+    assert rb.encode_hello(0.02, *cols) == b"BPLB" + struct.pack("<HHd10d", 2, 2, 0.02, *rows)
+    args = ([1, 0, 0, 0], [0.1, -0.2, 0.3], [0.5, 0.6], [-1, 1])
+    want = [0.14, 1, 0, 0, 0, 0.1, -0.2, 0.3, 7.4, 35.0, 0.5, 0.6, -1, 1]
+    assert rb.encode_state(7, 0.14, *args) == struct.pack("<BQ14dB", 1, 7, *want, 0)
+
+
+def test_frames_with_ranges_are_version_3():
+    cols = ([-1, -0.1], [1, 2.2], [0, 0.6], [5, 5], [0.52, 0.52])
+    v2, v3 = rb.encode_hello(0.02, *cols), rb.encode_hello(0.02, *cols, n_ranges=3)
+    assert len(v3) == rb.hello_size(2, 3) == rb.hello_size(2) + 2
+    assert v3 == b"BPLB" + struct.pack("<HHH", 3, 2, 3) + v2[8:]
+    args = (7, 0.14, [1, 0, 0, 0], [0.1, -0.2, 0.3], [0.5, 0.6], [-1, 1])
+    s2 = rb.encode_state(*args, estop=True)
+    s3 = rb.encode_state(*args, estop=True, ranges=[0.4, float("nan"), 1.2])
+    assert len(s3) == rb.state_size(2, 3)
+    assert s3 == s2[:-1] + struct.pack("<3d", 0.4, float("nan"), 1.2) + b"\x01"
+
+
+def test_bridge_sends_ranges_and_gyro_bias():
+    cfg = rb.BridgeConfig(
+        seconds=0.1, ranges=lambda m, d: [d.time, 1.2], n_ranges=2, gyro_bias=0.25, record=True
+    )
+    bridge = rb.SimBridge(cfg=cfg)
+    plain = rb.SimBridge(cfg=rb.BridgeConfig(seconds=0.1, record=True))
+    a, b = socket.socketpair()
+    frames = []
+
+    def client():
+        assert len(rb._recv_exact(b, rb.hello_size(bridge.n, 2))) == len(bridge.hello())
+        for _ in range(5):
+            frames.append(rb._recv_exact(b, rb.state_size(bridge.n, 2)))
+            step = struct.unpack_from("<Q", frames[-1], 1)[0]
+            b.sendall(struct.pack(f"<BQBI{bridge.n}d", 2, step, 1, 0, *bridge.default))
+
+    t = threading.Thread(target=client)
+    t.start()
+    with a:
+        out = bridge.serve(a)
+    t.join(timeout=10)
+    b.close()
+    for f in frames:
+        time = struct.unpack_from("<d", f, 9)[0]
+        assert struct.unpack_from("<2dB", f, len(f) - 17) == (time, 1.2, 0)
+    a, b = socket.socketpair()
+    t = threading.Thread(target=_python_runtime, args=(b, plain.n, None))
+    t.start()
+    with a:
+        ref = plain.serve(a)
+    t.join(timeout=10)
+    b.close()
+    for biased, clean in zip(out["trace"], ref["trace"], strict=True):
+        np.testing.assert_allclose(biased["gyro"] - clean["gyro"], [0, 0, 0.25], atol=1e-12)
+
+
+def test_ranges_need_a_matching_sensor_count():
+    for cfg in (rb.BridgeConfig(n_ranges=3), rb.BridgeConfig(ranges=lambda m, d: [1.0])):
+        with pytest.raises(ValueError, match="go together"):
+            rb.SimBridge(cfg=cfg)

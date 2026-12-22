@@ -113,21 +113,32 @@ pub struct LinuxI2c {
 }
 
 #[cfg(target_os = "linux")]
-mod sys {
+pub(crate) mod sys {
     extern "C" {
         pub fn ioctl(fd: i32, request: std::ffi::c_ulong, ...) -> i32;
     }
     pub const I2C_SLAVE: std::ffi::c_ulong = 0x0703;
+    pub const I2C_TIMEOUT: std::ffi::c_ulong = 0x0702;
+    /// Longest wait for one transfer, in 10 ms units. The kernel default (1 s on
+    /// most adapters) would let one device that holds the bus stall the control
+    /// loop past the supervisor's watchdog.
+    pub const TIMEOUT_10MS: std::ffi::c_ulong = 2;
 }
 
 impl LinuxI2c {
     #[cfg(target_os = "linux")]
     pub fn open(path: &str) -> Result<Self, String> {
+        use std::os::fd::AsRawFd;
         let file = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
             .open(path)
             .map_err(|e| format!("{path}: {e}"))?;
+        // SAFETY: I2C_TIMEOUT takes an integer argument; no memory is passed.
+        let rc = unsafe { sys::ioctl(file.as_raw_fd(), sys::I2C_TIMEOUT, sys::TIMEOUT_10MS) };
+        if rc < 0 {
+            return Err(format!("{path}: I2C_TIMEOUT: {}", std::io::Error::last_os_error()));
+        }
         Ok(LinuxI2c { file, current: None })
     }
 

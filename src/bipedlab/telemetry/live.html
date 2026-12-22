@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot canlı izleme</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f9f9f9; --card: #ffffff; --ink: #191919; --ink2: #5c5c5c;
+  --grid: #e7e7e7; --axis: #c2c2c2; --edge: rgba(11,11,11,0.12);
+  --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  --good: #006c10; --warn: #8a5800; --bad: #b3261e;
+  --good-bg: #e4f5e6; --warn-bg: #fdf0d3; --bad-bg: #fbe3e1; --none-bg: #ececec;
+  --gap: rgba(90,90,90,0.13);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b0b0b; --card: #191919; --ink: #efefef; --ink2: #a6a6a6;
+    --grid: #303030; --axis: #474747; --edge: rgba(255,255,255,0.12);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    --good: #53c556; --warn: #fbb315; --bad: #ff8d86;
+    --good-bg: #14301a; --warn-bg: #3a2c0c; --bad-bg: #431b19; --none-bg: #2b2b2b;
+    --gap: rgba(170,170,170,0.16);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header > div { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+header { position: sticky; top: 0; z-index: 1; background: var(--card);
+  border-bottom: 1px solid var(--edge); }
+header > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px;
+  padding-top: 10px; padding-bottom: 10px; }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 16px; margin: 0; }
+p { margin: 0; }
+[hidden] { display: none !important; }
+#link { display: flex; align-items: center; gap: 8px; margin-left: auto; font-weight: 600;
+  padding: 4px 12px 4px 6px; border-radius: 8px; }
+#demo { font-weight: 700; padding: 3px 10px; border: 2px solid var(--ink); border-radius: 8px; }
+.badge { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid;
+  place-items: center; font-weight: 700; font-size: 14px; line-height: 1; }
+.good { background: var(--good-bg); color: var(--good); }
+.warn { background: var(--warn-bg); color: var(--warn); }
+.bad { background: var(--bad-bg); color: var(--bad); }
+.none { background: var(--none-bg); color: var(--ink2); }
+#lost { margin-top: 16px; padding: 12px 16px; border-radius: 10px; background: var(--bad-bg);
+  border: 2px solid var(--bad); }
+#lost strong { display: block; font-size: 18px; }
+#tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px; margin: 16px 0 12px; }
+@media (max-width: 1080px) { #tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { #tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.card { background: var(--card); border: 1px solid var(--edge); border-radius: 10px;
+  padding: 14px 16px; min-width: 0; }
+.tile .label { color: var(--ink2); font-size: 14px; }
+.tile .value { display: flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 600;
+  line-height: 1.25; margin: 4px 0; min-height: 30px; overflow-wrap: anywhere; }
+.tile .note { color: var(--ink2); font-size: 14px; min-height: 20px; }
+#safety { margin-bottom: 12px; min-height: 92px; }
+#safety ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+#safety li { display: flex; gap: 10px; align-items: flex-start; }
+#safety small, .hint { color: var(--ink2); font-size: 14px; }
+#plots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { #plots { grid-template-columns: minmax(0, 1fr); } }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 6px 0; font-size: 14px;
+  color: var(--ink2); min-height: 21px; }
+.legend span { white-space: nowrap; }
+.legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px;
+  margin-right: 6px; vertical-align: middle; }
+canvas { display: block; width: 100%; height: 190px; touch-action: pan-y; }
+#map canvas { height: 300px; }
+#map { grid-column: 1 / -1; }
+.hint { margin-top: 6px; max-width: 75ch; }
+canvas:focus-visible, summary:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.s1 { background: var(--s1); } .s2 { background: var(--s2); } .s3 { background: var(--s3); }
+details { margin: 12px 0; }
+summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid);
+  font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+footer { color: var(--ink2); font-size: 14px; padding: 4px 0 24px; }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>Robot canlı izleme</h1>
+  <span id="demo" hidden>DEMO: uydurma veri, gerçek robot değil</span>
+  <div id="link" class="none" role="status"><span class="badge" aria-hidden="true">…</span><span>Bağlanıyor</span></div>
+</div></header>
+<main>
+  <section id="lost" hidden><strong id="lost-title"></strong><span id="lost-text"></span></section>
+  <section id="tiles" aria-label="Durum"></section>
+  <section id="safety" class="card">
+    <h2>Güvenlik uyarıları</h2>
+    <ul id="warnings"></ul>
+  </section>
+  <section id="plots" aria-label="Son 20 saniye"></section>
+  <details class="card" id="numbers">
+    <summary>Aynı bilgiler sayı olarak (son 20 saniye)</summary>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Ölçüm</th><th scope="col">Son</th><th scope="col">En düşük</th><th scope="col">En yüksek</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </details>
+  <footer>Bu sayfa yalnızca gösterir; robota komut gönderemez. Bir grafiğin üstünde gezinerek
+  ya da grafiği seçip sol ve sağ ok tuşlarına basarak geçmiş bir anın değerlerini okuyabilirsiniz.</footer>
+</main>
+<script>
+"use strict";
+const WINDOW = 20;        // seconds of history on the plots
+const STALE = 0.5;        // no sample for this long = not live
+const HOLD = 2;           // seconds a one-period event stays listed, so it can be read
+const FREE = 1.2;         // m; VL53L0X default mode sees no further
+const DEG = 180 / Math.PI;
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const dark = matchMedia("(prefers-color-scheme: dark)");
+
+let samples = [];         // last WINDOW seconds, oldest first; "at" is the server's clock
+let latest = null;        // newest sample, kept after it leaves the window
+let trail = [];           // estimated path
+let bits = {};            // bit -> [latching, name, meaning]
+let run = null;
+let offset = null;        // server clock minus this page's clock
+let lastEvent = -Infinity;  // when the server last said anything
+let state = "wait";
+
+// --- small helpers. All text goes through textContent.
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function setText(e, text) { if (e.textContent !== text) e.textContent = text; }
+function fmt(v, digits, unit = "") {
+  if (typeof v !== "number") return "yok";
+  let s = v.toFixed(digits);
+  if (Number(s) === 0) s = (0).toFixed(digits);
+  return s.replace(".", ",").replace("-", "−") + unit;
+}
+const item = (list, i) => (Array.isArray(list) && typeof list[i] === "number" ? list[i] : null);
+const times = (v, k) => (typeof v === "number" ? v * k : null);
+const clock = () => performance.now() / 1000;
+const serverNow = () => (offset === null ? 0 : clock() + offset);
+const age = () => (latest ? serverNow() - latest.at : Infinity);
+
+// --- data
+function onBatch(batch) {
+  offset = batch.now - clock();
+  lastEvent = clock();
+  for (const s of batch.samples) {
+    if (latest && s.n <= latest.n) continue;  // resent after a reconnect
+    if (latest && typeof s.t === "number" && s.t < latest.t) trail = [];  // robot restarted
+    const x = item(s.pose, 0), y = item(s.pose, 1);
+    if (x !== null && y !== null) {
+      const last = trail[trail.length - 1];
+      if (!last || Math.hypot(x - last[0], y - last[1]) > 0.02) trail.push([x, y]);
+      if (trail.length > 3000) trail = trail.filter((_, i) => i % 2 === 0);
+    }
+    samples.push(s);
+    latest = s;
+  }
+  const from = batch.now - WINDOW;
+  let drop = 0;
+  while (drop < samples.length && samples[drop].at < from) drop++;
+  if (drop) samples = samples.slice(drop);
+}
+function connect() {
+  const source = new EventSource("/events");
+  source.addEventListener("hello", (e) => {
+    const hello = JSON.parse(e.data);
+    if (hello.run !== run) { samples = []; trail = []; latest = null; }
+    run = hello.run;
+    bits = hello.bits;
+    $("demo").hidden = !hello.demo;
+  });
+  source.onmessage = (e) => onBatch(JSON.parse(e.data));
+  source.onerror = () => {  // some browsers give up instead of trying again
+    if (source.readyState === EventSource.CLOSED) setTimeout(connect, 2000);
+  };
+}
+
+// --- status strip
+const tiles = {};
+for (const [id, label] of [["motor", "Motorlar"], ["safe", "Güvenlik"], ["battery", "Pil"],
+  ["heat", "En sıcak motor"], ["step", "Görev"], ["front", "Önündeki engel"]]) {
+  const card = el("div", "card tile");
+  const value = el("div", "value"), badge = el("span", "badge none"), text = el("span");
+  const note = el("div", "note");
+  badge.setAttribute("aria-hidden", "true");
+  value.append(badge, text);
+  card.append(el("div", "label", label), value, note);
+  $("tiles").append(card);
+  tiles[id] = { badge, text, note };
+}
+const MARK = { good: "✓", warn: "!", bad: "✕", none: "?" };
+function tile(id, level, text, note, last) {
+  const t = tiles[id];
+  if (state !== "live") {  // never leave an old value looking current
+    note = last ? "son bilinen: " + last : "";
+    text = "Bilinmiyor";
+    level = "none";
+  }
+  t.badge.className = "badge " + level;
+  t.badge.hidden = level === "";
+  setText(t.badge, MARK[level] || "");
+  setText(t.text, text);
+  setText(t.note, note);
+}
+function level(v, warn, bad, texts) {
+  if (typeof v !== "number") return ["none", "Ölçüm yok"];
+  const s = Math.sign(bad - warn);  // +1: high is bad, -1: low is bad
+  if (s * v > s * bad) return ["bad", texts[2]];
+  return s * v > s * warn ? ["warn", texts[1]] : ["good", texts[0]];
+}
+function activeBits() {
+  const seen = new Map();
+  if (!latest) return seen;
+  const add = (value, latchingOnly) => {
+    for (let b = 0; b < 32; b++) {
+      if (!(Math.floor(value / 2 ** b) % 2)) continue;
+      const known = bits[b] || [false, "Bilinmeyen uyarı (bit " + b + ")", "Bu sayfa bu uyarıyı tanımıyor."];
+      if (!latchingOnly || !known[0]) seen.set(b, known);
+    }
+  };
+  add(latest.bits || 0, false);
+  for (let i = samples.length - 1; i >= 0 && samples[i].at > latest.at - HOLD; i--) {
+    add(samples[i].bits || 0, true);
+  }
+  return new Map([...seen].sort((a, b) => a[0] - b[0]));
+}
+let shownWarnings = null;
+function drawWarnings(active) {
+  const known = latest && typeof latest.bits === "number";
+  const key = JSON.stringify([state === "live", known, [...active.keys()]]);
+  if (key === shownWarnings) return;
+  shownWarnings = key;
+  const rows = [];
+  const row = (cls, title, text) => {
+    const li = el("li"), badge = el("span", "badge " + cls, MARK[cls]), body = el("div");
+    badge.setAttribute("aria-hidden", "true");
+    body.append(el("strong", "", title), el("br"), el("small", "", text));
+    li.append(badge, body);
+    rows.push(li);
+  };
+  if (state !== "live") {
+    row("none", "Şu an bilinmiyor", active.size
+      ? "Aşağıdakiler veri kesilmeden önceki son uyarılar."
+      : "Veri gelmediği için robotun güvenli olup olmadığı buradan görülemez.");
+  } else if (!known) {
+    row("none", "Bilgi yok", "Robot güvenlik durumunu bildirmiyor.");
+  } else if (!active.size) {
+    row("good", "Uyarı yok", "Güvenlik denetimi şu an bir şeye karışmıyor.");
+  }
+  for (const [latching, name, meaning] of active.values()) {
+    if (latching) row("bad", "Hata: " + name, meaning + " Motorlar kapatıldı; robot programı yeniden başlatılana kadar kapalı kalır.");
+    else row("warn", "Uyarı: " + name, meaning);
+  }
+  $("warnings").replaceChildren(...rows);
+}
+function drawStatus() {
+  const heard = clock() - lastEvent < 1.5;
+  state = age() < STALE ? "live" : latest ? "stale" : "wait";
+  const link = $("link"), [badge, text] = link.children;
+  if (state === "live") {
+    link.className = "good"; setText(badge, "✓"); setText(text, "Bağlantı canlı");
+  } else {
+    const waiting = state === "wait" && !heard && lastEvent === -Infinity;
+    link.className = waiting ? "none" : "bad";
+    setText(badge, waiting ? "…" : "✕");
+    setText(text, waiting ? "Bağlanıyor" : "Veri gelmiyor");
+  }
+  document.title = (state === "live" ? "" : "VERİ YOK: ") + "Robot canlı izleme";
+  $("lost").hidden = state === "live" || (state === "wait" && !heard && lastEvent === -Infinity);
+  setText($("lost-title"), latest
+    ? "Veri gelmiyor: son veri " + fmt(age(), age() < 10 ? 1 : 0) + " saniye önce geldi"
+    : "Veri gelmiyor: robottan henüz hiç veri gelmedi");
+  setText($("lost-text"), "Aşağıdakiler şu anki durum değildir. " + (heard
+    ? "İzleme sayfası çalışıyor ama robottan haber yok; robotun kendisine bakın."
+    : "İzleme programı da yanıt vermiyor; kapanmış olabilir. Yeniden başlatırsanız yazdığı yeni adresi açın."));
+
+  const s = latest || {};
+  const motor = s.torque === true ? "Açık" : s.torque === false ? "Kapalı" : "Bilgi yok";
+  tile("motor", s.torque === true ? "good" : s.torque === false ? "warn" : "none", motor,
+    s.torque === true ? "motorlara güç veriliyor" : s.torque === false ? "bacaklar gevşek" : "",
+    s.torque === undefined || s.torque === null ? "" : motor.toLowerCase());
+
+  const active = activeBits(), all = [...active.values()];
+  const faults = all.filter((b) => b[0]).length;
+  const word = faults ? "Hata var" : all.length ? "Uyarı var" : "Sorun yok";
+  if (typeof s.bits === "number" || state !== "live") {
+    tile("safe", faults ? "bad" : all.length ? "warn" : "good", word,
+      all.length ? "ayrıntısı aşağıda" : "", latest && typeof s.bits === "number" ? word.toLowerCase() : "");
+  } else tile("safe", "none", "Bilgi yok", "", "");
+  drawWarnings(active);
+
+  const volts = fmt(s.voltage, 1, " V"), heat = fmt(s.temperature, 0, " °C");
+  const [vl, vt] = level(s.voltage, 6.8, 6.4, ["yeterli", "azaldı, yakında şarj edin", "çok düşük, durdurun"]);
+  tile("battery", vl, volts, vt, typeof s.voltage === "number" ? volts : "");
+  const [hl, ht] = level(s.temperature, 60, 68, ["normal", "sıcak, dinlendirin", "çok sıcak, durdurun"]);
+  tile("heat", hl, heat, ht, typeof s.temperature === "number" ? heat : "");
+
+  const step = typeof s.step === "number" ? (s.step + 1) + ". adım" : s.step || "";
+  const m = s.mission_command;
+  tile("step", "", step || "Görev yok", item(m, 0) === null ? "" :
+    "isteği: " + fmt(item(m, 0), 2, " m/sn") + ", dönüş " + fmt(times(item(m, 2), DEG), 0, "°/sn"), step);
+  const near = typeof s.front !== "number" ? "" : s.front >= FREE ? "Yakında yok" : fmt(s.front, 2, " m");
+  tile("front", near ? "" : "none", near || "Ölçüm yok",
+    near ? (s.front >= FREE ? fmt(FREE, 1, " m") + " içinde engel yok" : "en yakın engele uzaklık") : "engel yok demek değildir",
+    near.toLowerCase());
+}
+
+// --- time plots
+const SENSORS = ["Sağ", "Orta", "Sol"];  // order of ranges, right to left
+const turnHint = "Mavi: robottan istenen dönüş. Turuncu: jiroskobun ölçtüğü gerçek dönüş. İki çizgi birbirini izlemeli; artı değer sola dönüştür. Turuncu çizginin adımlarla birlikte titremesi normaldir.";
+const plots = [
+  { title: "İstenen hız", unit: "m/sn", digits: 2, lo: -0.05, hi: 0.25,
+    hint: "Robottan ne kadar hızlı yürümesi istendiği. Gerçek hız robotta ölçülmez, bu yüzden burada yalnızca istek görünür. Sıfır: yerinde dur.",
+    series: [["İleri", (s) => item(s.command, 0)], ["Yana (sola)", (s) => item(s.command, 1)]] },
+  { title: "Dönüş: istenen ve ölçülen", unit: "°/sn", digits: 0, lo: -10, hi: 30, hint: turnHint,
+    series: [["İstenen", (s) => times(item(s.command, 2), DEG)], ["Ölçülen", (s) => times(item(s.gyro, 2), DEG)]] },
+  { title: "Gövde eğimi", unit: "derece", digits: 1, lo: 0, hi: 50, limit: [45, "45° sınırı: motorlar kapanır"],
+    hint: "0 derece dimdik demektir. Yürürken birkaç derece normaldir. Çizgi kesikli sınıra çıkarsa robot devriliyor sayılır ve motorlar kapatılır.",
+    series: [["Eğim", (s) => (typeof s.tilt_deg === "number" ? s.tilt_deg : null)]] },
+  { title: "Engele uzaklık", unit: "m", digits: 2, lo: 0, hi: 1.25, ranges: true,
+    hint: "Her sensörün gördüğü en yakın engel; küçük sayı yakın demektir. En üstte düz giden çizgi 1,2 m içinde engel yok demektir. Çizgi kesilirse o sensör okuma vermiyordur; yolun açık olduğunu göstermez.",
+    series: [0, 1, 2].map((i) => [SENSORS[i], (s) => item(s.ranges, i)]) },
+];
+for (const p of plots) {
+  const card = el("section", "card");
+  p.legend = el("div", "legend");
+  p.canvas = el("canvas");
+  p.canvas.tabIndex = 0;
+  p.canvas.setAttribute("role", "img");
+  p.canvas.setAttribute("aria-label", p.title + ", son 20 saniye. Sayılar sayfanın altındaki tabloda.");
+  p.back = null;  // seconds before now under the pointer
+  const point = (e) => {
+    const box = p.canvas.getBoundingClientRect();
+    const f = (e.clientX - box.left - LEFT) / (box.width - LEFT - RIGHT);
+    p.back = f < 0 || f > 1 ? null : (1 - f) * WINDOW;
+  };
+  p.canvas.addEventListener("pointermove", point);
+  p.canvas.addEventListener("pointerdown", point);
+  p.canvas.addEventListener("pointerleave", () => { p.back = null; });
+  p.canvas.addEventListener("blur", () => { p.back = null; });
+  p.canvas.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { p.back = null; return; }
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    p.back = Math.min(WINDOW, Math.max(0, (p.back ?? 0) + (e.key === "ArrowLeft" ? 0.5 : -0.5)));
+  });
+  card.append(el("h2", "", p.title + " (" + p.unit + ")"), p.legend, p.canvas, el("p", "hint", p.hint));
+  $("plots").append(card);
+}
+const LEFT = 44, RIGHT = 12, TOP = 12, BOTTOM = 24;
+let ink = {};
+function readColors() {
+  const css = getComputedStyle(document.documentElement);
+  for (const k of ["card", "ink", "ink2", "grid", "axis", "gap", "s1", "s2", "s3"]) {
+    ink[k] = css.getPropertyValue("--" + k).trim();
+  }
+}
+function prepare(canvas) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, r = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) {
+    canvas.width = Math.round(w * r);
+    canvas.height = Math.round(h * r);
+  }
+  const g = canvas.getContext("2d");
+  g.setTransform(r, 0, 0, r, 0, 0);
+  g.clearRect(0, 0, w, h);
+  g.font = "12px system-ui, -apple-system, 'Segoe UI', sans-serif";
+  g.lineJoin = g.lineCap = "round";
+  return [g, w, h];
+}
+function niceStep(span, count) {
+  const raw = span / count, mag = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map((k) => k * mag).find((s) => s >= raw * 0.999);
+}
+function line(g, points) {
+  g.beginPath();
+  points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.stroke();
+}
+// Series to show: extra range sensors get no invented colour, sideways speed only if used.
+function seriesOf(p) {
+  if (p.ranges) {
+    const n = latest && Array.isArray(latest.ranges) ? latest.ranges.length : 0;
+    return p.series.slice(0, n).map(([name, get], i) => [n === 3 ? name : "Sensör " + (i + 1), get]);
+  }
+  if (p === plots[0] && !samples.some((s) => Math.abs(item(s.command, 1) || 0) > 0.005)) return p.series.slice(0, 1);
+  return p.series;
+}
+function drawLegend(p, series, picked) {
+  if (p.legend.childElementCount !== series.length + 1) {
+    p.legend.replaceChildren(...series.map((_, i) => {
+      const e = el("span");
+      e.append(el("i", "s" + (i + 1)), el("span"), el("b"));
+      return e;
+    }), el("span"));
+  }
+  const s = picked || (state === "live" ? latest : null);
+  series.forEach(([name, get], i) => {
+    const [, label, value] = p.legend.children[i].children;
+    setText(label, name + " ");
+    let v = s ? get(s) : null;
+    setText(value, !s ? "bilinmiyor" : v === null ? "okuma yok"
+      : p.ranges && v >= FREE ? fmt(FREE, 1, " m içinde boş") : fmt(v, p.digits));
+  });
+  setText(p.legend.lastChild, picked ? "(" + fmt(serverNow() - picked.at, 1) + " sn önce)"
+    : p.back !== null ? "(o an veri yok)"
+    : p.ranges && latest && latest.ranges && latest.ranges.length > 3 ? "(yalnızca ilk 3 sensör)" : "");
+}
+function drawPlot(p) {
+  const [g, w, h] = prepare(p.canvas), now = serverNow(), series = seriesOf(p);
+  const X = (at) => LEFT + (1 - (now - at) / WINDOW) * (w - LEFT - RIGHT);
+  let lo = p.lo, hi = p.hi;
+  for (const s of samples) for (const [, get] of series) {
+    const v = get(s);
+    if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  }
+  const step = niceStep(hi - lo, 5);
+  const Y = (v) => h - BOTTOM - ((v - lo) / (hi - lo)) * (h - TOP - BOTTOM);
+  g.lineWidth = 1;
+  g.fillStyle = ink.ink2;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  const places = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  for (let k = Math.ceil(lo / step - 1e-9); k * step <= hi + 1e-9; k++) {
+    const y = Math.round(Y(k * step)) + 0.5;
+    g.strokeStyle = k === 0 ? ink.axis : ink.grid;
+    line(g, [[LEFT, y], [w - RIGHT, y]]);
+    g.fillText(fmt(k * step, places), LEFT - 6, y);
+  }
+  g.textBaseline = "alphabetic";
+  for (let back = WINDOW; back >= 0; back -= w < 420 ? 10 : 5) {
+    g.textAlign = back === WINDOW ? "left" : back ? "center" : "right";
+    g.fillText(back ? "−" + back + " sn" : "şimdi", X(now - back), h - 6);
+  }
+  if (!series.length || !samples.length) {
+    g.textAlign = "center";
+    g.fillText(p.ranges && samples.length ? "Mesafe sensörü verisi yok" : "Son 20 saniyede veri yok", (LEFT + w - RIGHT) / 2, h / 2 - 8);
+  }
+  g.save();
+  g.beginPath(); g.rect(LEFT, 0, w - LEFT - RIGHT, h); g.clip();
+  // Time without data is shaded, so a stopped line is not taken for a calm robot.
+  const shade = (from, to) => {
+    const a = Math.max(LEFT, X(from)), b = X(to);
+    g.fillStyle = ink.gap;
+    g.fillRect(a, TOP, b - a, h - TOP - BOTTOM);
+    if (b - a > 50) { g.fillStyle = ink.ink2; g.textAlign = "center"; g.fillText("veri yok", (a + b) / 2, TOP + 14); }
+  };
+  samples.forEach((s, i) => { if (i && s.at - samples[i - 1].at > STALE) shade(samples[i - 1].at, s.at); });
+  if (samples.length && now - latest.at > STALE) shade(latest.at, now);
+  if (p.limit) {
+    g.strokeStyle = ink.ink2;
+    g.lineWidth = 1.5; g.setLineDash([6, 4]);
+    line(g, [[LEFT, Y(p.limit[0])], [w - RIGHT, Y(p.limit[0])]]);
+    g.setLineDash([]);
+    g.textAlign = "left";
+    const y = Y(p.limit[0]) + 15;
+    g.fillStyle = ink.card;
+    g.fillRect(LEFT + 2, y - 11, g.measureText(p.limit[1]).width + 8, 14);
+    g.fillStyle = ink.ink2;
+    g.fillText(p.limit[1], LEFT + 6, y);
+  }
+  g.lineWidth = 2;
+  series.forEach(([, get], i) => {
+    g.strokeStyle = g.fillStyle = ink["s" + (i + 1)];
+    let part = [], before = -Infinity;
+    const flush = () => { if (part.length) line(g, part); part = []; };
+    for (const s of samples) {
+      const v = get(s);
+      if (v === null || s.at - before > STALE) flush();
+      if (v !== null) part.push([X(s.at), Y(v)]);
+      before = s.at;
+    }
+    flush();
+  });
+  g.restore();
+  let picked = null;
+  if (p.back !== null && samples.length) {
+    const at = now - p.back;
+    const best = samples.reduce((a, b) => (Math.abs(b.at - at) < Math.abs(a.at - at) ? b : a));
+    if (Math.abs(best.at - at) < STALE) picked = best;
+    const x = X(picked ? picked.at : at);
+    g.strokeStyle = ink.ink2; g.lineWidth = 1;
+    line(g, [[x, TOP], [x, h - BOTTOM]]);
+    if (picked) series.forEach(([, get], i) => {
+      const v = get(picked);
+      if (v === null) return;
+      g.beginPath(); g.arc(x, Y(v), 4, 0, 7);
+      g.fillStyle = ink["s" + (i + 1)]; g.strokeStyle = ink.card; g.lineWidth = 2;
+      g.fill(); g.stroke();
+    });
+  }
+  drawLegend(p, series, picked);
+}
+
+// --- map of the estimated path: the mission's +x is up, +y is left
+const map = el("section", "card");
+map.id = "map";
+const mapCanvas = el("canvas"), mapText = el("div", "legend");
+mapCanvas.setAttribute("role", "img");
+mapCanvas.setAttribute("aria-label", "Robotun tahmini yolunun kuş bakışı haritası");
+map.append(el("h2", "", "Tahmini yol (kuş bakışı)"), mapText, mapCanvas, el("p", "hint",
+  "Ok, robotu ve baktığı yönü; halka, bu sayfanın gördüğü ilk yeri gösterir. Haritanın yukarısı görevin ileri yönüdür. Yol, istenen hız ve ölçülen dönüşten tahmin edilir; zaman geçtikçe gerçek yerden sapabilir."));
+$("plots").append(map);
+function drawMap() {
+  const [g, w, h] = prepare(mapCanvas);
+  const x = latest ? item(latest.pose, 0) : null, y = latest ? item(latest.pose, 1) : null;
+  if (x === null || y === null || !trail.length) {
+    g.fillStyle = ink.ink2; g.textAlign = "center";
+    g.fillText("Konum tahmini yok", w / 2, h / 2);
+    setText(mapText, "");
+    return;
+  }
+  // Bounds move in half metres, so the map does not creep with every step.
+  const all = [...trail, [x, y]];
+  const low = (i) => Math.floor((Math.min(...all.map((p) => p[i])) - 0.2) * 2) / 2;
+  const high = (i) => Math.ceil((Math.max(...all.map((p) => p[i])) + 0.2) * 2) / 2;
+  const [x0, x1, y0, y1] = [low(0), high(0), low(1), high(1)];
+  const scale = Math.min((h - 16) / Math.max(x1 - x0, 1.5), (w - 16) / Math.max(y1 - y0, 1.5));
+  const P = (px, py) => [w / 2 - (py - (y0 + y1) / 2) * scale, h / 2 - (px - (x0 + x1) / 2) * scale];
+  const step = niceStep(70 / scale, 1);
+  g.strokeStyle = ink.grid; g.lineWidth = 1;
+  const [ox, oy] = P(0, 0), cell = step * scale;
+  for (let gx = ox % cell; gx < w; gx += cell) line(g, [[gx, 0], [gx, h]]);
+  for (let gy = oy % cell; gy < h; gy += cell) line(g, [[0, gy], [w, gy]]);
+  g.strokeStyle = ink.s1; g.lineWidth = 2;
+  line(g, all.map((p) => P(...p)));
+  const [sx, sy] = P(...trail[0]), up = x - trail[0][0], left = y - trail[0][1];
+  g.strokeStyle = ink.ink2; g.fillStyle = ink.card;
+  g.beginPath(); g.arc(sx, sy, 5, 0, 7); g.fill(); g.stroke();
+  const [rx, ry] = P(x, y), yaw = item(latest.pose, 2) || 0;
+  g.save();
+  g.translate(rx, ry); g.rotate(-yaw);
+  g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 9); g.lineTo(0, 4); g.lineTo(-9, 9); g.closePath();
+  g.fillStyle = state === "live" ? ink.ink : ink.card;
+  g.strokeStyle = state === "live" ? ink.card : ink.ink2;
+  g.fill(); g.stroke();
+  g.restore();
+  setText(mapText, (state === "live" ? "" : "Son bilinen yer: ")
+    + "halkadan " + fmt(Math.abs(up), 2, up < 0 ? " m aşağıda, " : " m yukarıda, ")
+    + fmt(Math.abs(left), 2, left < 0 ? " m sağda" : " m solda") + " · bir kare " + fmt(step, step < 1 ? 1 : 0, " m"));
+}
+
+// --- the plots' numbers as a table
+function drawTable() {
+  if (!$("numbers").open) return;
+  const rows = [];
+  for (const p of plots) for (const [name, get] of seriesOf(p)) {
+    const values = samples.map(get).filter((v) => v !== null);
+    const cells = [state === "live" && latest ? get(latest) : null,
+      values.length ? Math.min(...values) : null, values.length ? Math.max(...values) : null];
+    const tr = el("tr"), head = el("th", "", p.title + ": " + name + " (" + p.unit + ")");
+    head.scope = "row";
+    tr.append(head, ...cells.map((v) => el("td", "", fmt(v, p.digits))));
+    rows.push(tr);
+  }
+  $("rows").replaceChildren(...rows);
+}
+
+function drawPlots() { plots.forEach(drawPlot); drawMap(); }
+let lastPlots = -Infinity;
+setInterval(() => {
+  const before = state;
+  drawStatus();
+  // Reduced motion: the plots step once a second instead of sliding.
+  if (state !== before || !calm.matches || clock() - lastPlots >= 1) { lastPlots = clock(); drawPlots(); }
+}, 100);
+setInterval(drawTable, 1000);
+$("numbers").addEventListener("toggle", drawTable);
+dark.addEventListener("change", readColors);
+readColors();
+drawStatus();
+drawPlots();
+connect();
+</script>
+</body>
+</html>

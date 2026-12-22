@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import tomllib
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from bipedlab import REPO_ROOT
@@ -24,16 +25,30 @@ class PolicyLock:
     repo: str
     revision: str
     files: dict[str, str]
+    # Files taken from another revision of the same repo; all others use ``revision``.
+    file_revisions: dict[str, str] = field(default_factory=dict)
+
+    def revision_of(self, name: str) -> str:
+        return self.file_revisions.get(name, self.revision)
 
     def url(self, name: str) -> str:
-        return f"{_HF}/{self.repo}/resolve/{self.revision}/{name}"
+        return f"{_HF}/{self.repo}/resolve/{self.revision_of(name)}/{name}"
 
 
 def load_lock(lockfile: Path = LOCKFILE) -> PolicyLock:
     data = tomllib.loads(lockfile.read_text())
-    lock = PolicyLock(repo=data["repo"], revision=data["revision"], files=dict(data["files"]))
-    if len(lock.revision) != 40:
-        raise PolicyFileError("policy revision must be a full 40-char commit sha")
+    lock = PolicyLock(
+        repo=data["repo"],
+        revision=data["revision"],
+        files=dict(data["files"]),
+        file_revisions=dict(data.get("file_revisions", {})),
+    )
+    for revision in (lock.revision, *lock.file_revisions.values()):
+        if not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise PolicyFileError("policy revision must be a full 40-char commit sha")
+    unknown = sorted(set(lock.file_revisions) - set(lock.files))
+    if unknown:
+        raise PolicyFileError(f"file_revisions without a sha256 in [files]: {unknown}")
     return lock
 
 

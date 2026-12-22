@@ -4,7 +4,7 @@ Each phase has entry criteria, exit gate, and required evidence labels (ADR-0008
 Tasks are in [BACKLOG.md](BACKLOG.md). A phase gate is closed only when every
 gate item has evidence in the named environment.
 
-## Phase 0 — Research and foundation  *(status: exit gate pending CI)*
+## Phase 0 — Research and foundation  *(status: closed; CI green on main)*
 - **Entry:** empty repo.
 - **Deliver:** verified research, ADRs, architecture, backlog, CI, security plan, handoff doc.
 - **Exit gate:**
@@ -22,6 +22,10 @@ gate item has evidence in the named environment.
     - Status 2026-10-26 (`gha-linux`): **fails** with the official `alpha_walking`; its own
       upstream sim eval gives 0.4 → 0.17 m/s, which we reproduce (0.155). The gate stays as
       written; it needs a better policy (see `docs/experiments/2026-10-26-wp1-13-walking-command-response.md`).
+    - Status 2026-12-22 (`cloud`): **fails** also with `velstand.onnx` v8, the walking policy
+      robotd ships: it stands 20 s with 0 falls, but 0.2 m/s gives 0.030–0.034 m/s with BAM
+      (WP1-14, `docs/experiments/2026-12-22-wp1-14-velstand.md`). The gate stays as written;
+      our `model_19700` meets its thresholds (G3.3).
   - G1.4 walking, turning, sit/stand, recovery behaviours characterized in a report — `gha-linux`
   - G1.5 interactive viewer of the policy on the M5 — `mac-m5`
   - G1.6 cross-check against the official HF Space visually (owner) — `mac-m5`
@@ -69,10 +73,10 @@ gate item has evidence in the named environment.
   - G4.4 Rust runtime drives the sim through a socket bridge at 50 Hz with the safety
     supervisor model — `gha-linux` + `mac-m5`
   - G4.5 BOM draft and actuator selection with cost — owner decision
-  - Status (2026-11-23): G4.2, G4.3, G4.4 met; G4.1 calcs done, owner review pending; G4.5
-    owner decision (servo on hold). Reference policy k3_6900 walks through the runtime with the
-    STS3215 model from 8 starts and in real time (MAC-46, 0 deadline misses under load). Turkish summary:
-    `docs/learning/06-faz4-durumu.md`.
+  - Status (2026-12-22): G4.2, G4.3, G4.4 met; G4.1 calcs done, owner review pending; G4.5
+    servo picked (10 × DS3218MG, 2026-11-23), purchase not approved. Reference policy for that build:
+    MAC-54 on `biped_ds3218b_heavy` (1.17 kg), 0 falls, vx ≥ 86 %, every joint ≤ 1.08 N·m, clean
+    through the runtime (mac-m5). Turkish summary: `docs/learning/06-faz4-durumu.md`.
 - **Owner gate:** explicit approval required before any purchase.
 
 ## Phase 5 — Physical prototype
@@ -86,5 +90,11 @@ gate item has evidence in the named environment.
   bounded command schema (ADR-0006). Detailed gates defined at Phase 5 exit.
 - Sim-only groundwork while parts wait (2026-12-18): WP6-01 bounded mission schema +
   navigator + simulated range fan, driving the runtime through the authenticated command
-  channel; walking runs = MAC-57. Pose comes from the simulator; real localisation and a
-  range sensor are Phase 6 hardware questions.
+  channel; walking runs = MAC-57.
+- Status 2026-12-22, all in simulation: dead reckoning instead of the oracle pose, three ToF
+  sensors, obstacle memory, tours, typed commands (WP6-02 … WP6-13; latest walking evidence
+  mac-m5 MAC-63 / 67 / 69). The planner now runs outside the simulator and knows only the
+  robot's status stream (ADR-0016, WP6-15 … 17; walking in the cloud with the WP4-43 policy, with
+  MAC-54 = MAC-71).
+  Weak spot: two moving boxes, 25 / 40 (MAC-66). Open for hardware: the ToF driver has never
+  met a real sensor.

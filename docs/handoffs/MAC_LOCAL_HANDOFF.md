@@ -27,7 +27,7 @@ Record `git rev-parse HEAD` in every result.
 ---
 
 ## MAC-01 — Native install and test suite
-Status: `awaiting-mac` · Deps: WP0-04
+Status: `done (mac-m5)` · Deps: WP0-04
 
 ```bash
 git clone https://github.com/akin941/Biped-LAB.git && cd Biped-LAB
@@ -43,9 +43,15 @@ uv run python -c "import platform, mujoco, onnxruntime; print(platform.machine()
 
 Result:
 ```
-revision:
-date:
+revision: b3165540ffea0f6a007592eb5dab49a396a237f0
+date: 2026-11-06, mac-m5 (macOS 27.0.1, Apple M5, 32 GB, uv 0.11.29)
 output (tail):
+  commands exactly as written: 138 passed, 5 skipped (exit 0), so the skipped-count
+  acceptance was NOT met. The 5 skips need policies the commands above do not fetch.
+  after `uv run python scripts/fetch_policies.py` (all, sha256-verified):
+  143 passed in 9.70s, 0 skipped
+  arm64 3.10.0 1.24.4
+notes: the command list above should fetch all policies; left as written for the owner to review.
 ```
 
 ## MAC-02 — Interactive viewer
@@ -76,7 +82,7 @@ alpha_walking 0.2 m/s:
 ```
 
 ## MAC-03 — Apple Silicon CPU benchmark
-Status: `awaiting-mac` · Deps: MAC-01
+Status: `done (mac-m5, under load)` · Deps: MAC-01
 
 ```bash
 uv run bipedlab bench microduck --env-label mac-m5 --policy alpha_walking.onnx --seconds 5
@@ -91,10 +97,16 @@ platforms are expected to be small but non-zero).
 
 Result:
 ```
-revision:
-bench json:
-eval summary (fell / displacement per scenario):
-timing (record summary: wall_step_ms_p50 / p99 / max, deadline_miss_ratio):
+revision: b053bc8eaa07d4736f76d1d3f05765f5bc56b277, mac-m5, 1-min load 12.7-13.6 (Docker DGS CI running)
+bench json: {"env_label":"mac-m5","physics_steps_per_s":36281,"policy":"alpha_walking.onnx","policy_loop_hz":5395} (mujoco 3.10.0, numpy 2.5.4, cpu_count 10)
+eval summary (fell / displacement per scenario), compared with gha-linux policy-reports at 50c7ff1:
+  stand_still: mac fell=False dx=0.0016 dy=0.0003; gha-linux fell=False dx=0.0016 dy=0.0003
+  walk_forward_0.2: mac fell=False dx=0.0098 dy=0.0048; gha-linux fell=False dx=0.0098 dy=0.0048
+  walk_backward_0.15: mac fell=False dx=0.0008 dy=0.0007; gha-linux fell=False dx=0.0008 dy=0.0007
+  turn_left_0.5: mac fell=False dx=0.0036 dy=0.0055; gha-linux fell=False dx=0.0036 dy=0.0055
+timing (record summary: wall_step_ms_p50 / p99 / max, deadline_miss_ratio): 0.143 / 0.546 / 0.878, 0.0; realtime_factor 96.4
+notes: no fall in any scenario, but with these MuJoCo position actuators alpha_walking does not walk at 0.2 m/s:
+  record mean_vx_body 0.0009 m/s, tracking error 0.199 m/s. Mac and gha-linux agree on that behaviour.
 ```
 
 ## MAC-04 — Official reference: Hugging Face Space
@@ -110,7 +122,7 @@ notes:
 ```
 
 ## MAC-07 — PPO library throughput on Apple Silicon (WP3-01)
-Status: `awaiting-mac` · Deps: MAC-01
+Status: `done (mac-m5, under load)` · Deps: MAC-01
 
 Same benchmark that chose rsl-rl in ADR-0012 (cloud numbers there). torch and the
 libraries are not project dependencies yet, so they go into the project venv by hand
@@ -131,15 +143,22 @@ faster on the Mac, reopen ADR-0012.
 
 Result:
 ```
-revision:
-raw_env (num_envs: steps/s):
+revision: 146af37798e1553e4d194864c94080506d42d7a2, mac-m5, 1-min load mean 13.6, max 15.8 (Docker DGS CI running). Reports in docs/experiments/mac07/.
+raw_env (num_envs: steps/s): 16: 7321, 64: 7763, 256: 7560
 ppo (library, num_envs: samples/s, non_env_fraction):
-threads=1 run:
+  rsl_rl 16: 1590, 0.766; 64: 2489, 0.655; 256: 4448, 0.447
+  sb3    16: 1751, 0.756; 64: 3472, 0.587; 256: 4519, 0.452
+threads=1 run: 256 envs: rsl_rl 4833 (0.406), sb3 5351 (0.392), raw env 7805
 workers=4 PPO run, env scaling (bench --env-workers):
+  rsl_rl workers=4, 256 envs: 7057 samples/s (0.623); raw env serial 9895
+  bench, 256 envs: 0: 9716, 2: 19500 (2.01x), 4: 26613 (2.74x), 8: 30832 (3.17x) env steps/s
+notes: at 256 envs, the training setting, rsl-rl and SB3 are within 2 %, so ADR-0012 stays closed on that basis.
+  SB3 is ahead by 10 % at 16 envs, 39 % at 64 envs and 11 % at 256 envs with 1 thread; those settings are not the training one.
+  Timing varies with the background load, which is why serial raw env reads 7560 and 9716 in different runs.
 ```
 
 ## MAC-06 — First full PPO training run on the M5 (WP3-04, gate G3.3)
-Status: `awaiting-mac` · Deps: MAC-01 (MAC-07 helps choose `--workers`)
+Status: `run complete (mac-m5); G3.3 not met: walks on mjcf, not on BAM` · Deps: MAC-01 (MAC-07 helps choose `--workers`)
 
 Trains a walking policy from scratch on the WP3-02 velocity env (upstream's flat
 velocity task, CPU MuJoCo). The training stack is the same as MAC-07 (PyPI wheels;
@@ -181,20 +200,27 @@ add a `--device mps` option.
 
 Result:
 ```
-revision:
-timing (workers: samples/s):
-wall time for 3000 iterations:
-reward/step first -> last quarter:
-eval.json (vx at 0.4 cmd, falls):
-g1-3.json summary:
-policy.onnx sha256:
-notes:
+revision: 0a0c97c51e125f489e34a8e57513f1fb164e0f71 (git_dirty false), mac-m5
+timing (workers: samples/s): 4: 7763, 8: 7014 (20 it, 256 envs, load about 10) -> 4
+wall time for 3000 iterations: 2368 s (39.5 min), 18.43 M samples, 7784 samples/s; 1-min load mean 12.2, max 19.1 (Docker DGS CI)
+reward/step first -> last quarter: 0.0437 -> 0.0975
+eval.json (vx at 0.4 cmd, falls), 0 falls in all policy cases:
+  mjcf (training actuator): 0.2140 with noise, 0.1999 without; all 8 envs move. 0 cmd: 0.0004 / -0.0001
+  bam: 0.0525 with noise (2 of 8 envs move), -0.0001 without. 0 cmd: -0.0001 / -0.0000
+  zero-action baseline falls 8 of 8 on both
+g1-3.json summary (bam, walk scene, 4 repeats): no falls. walk_forward_0.2: displacement 0.0011 m, mean speed 0.0001 m/s.
+  stand_still 0.0004 m, walk_backward_0.15 0.0001 m, turn_left_0.5 0.0019 m; max tilt 1.95 deg
+policy.onnx sha256: 3867c12b624e6ed4fa57773e3c8250059b5bd53a8ab764734102bc1c9af0f2d7
+notes: G3.3 NOT met. On the mjcf actuator it trained on, the policy walks (about 50 % of a 0.4 cmd). On the BAM
+  actuator that G1.3 scores it mostly stands still (0.2 cmd: 0.0001 m/s, threshold +-30 %). Trained with --actuator mjcf,
+  the handoff's default, so this is an actuator-model gap on top of the small budget (18 M samples, about 0.4 % of upstream).
+  MPS not tried, as the task says.
 ```
 
 ---
 
 ## MAC-08 — First full PPO training run for our own biped_v1 (WP4-07, gate G4.3)
-Status: `awaiting-mac` · Deps: MAC-01 (MAC-06 can run before or after; they are independent)
+Status: `done, first pass (mac-m5); low-friction gap open` · Deps: MAC-01 (MAC-06 can run before or after; they are independent)
 
 Trains a walking policy for **our own robot** (`simulation/custom-biped/biped_v1.xml`,
 env `BipedVelocityEnv`, 39 → 10 contract) with domain randomization on, then scores
@@ -245,22 +271,42 @@ XL330-class knee saturates, which feeds the servo choice in WP4-05.
 
 Result:
 ```
-revision:
-timing (workers: samples/s):
-wall time for 3000 iterations:
-reward/step first -> last quarter:
+revision: b3165540ffea0f6a007592eb5dab49a396a237f0 (git_dirty false), mac-m5
+timing (workers: samples/s): 4: 12985, 8: 14532 (20 it, 256 envs, load about 5) -> 8
+wall time for 3000 iterations: 2189 s (36.5 min), 18.43 M samples, 8419 samples/s
+reward/step first -> last quarter: 0.0535 -> 0.1179 (init_std 0.5)
 eval.json (vx_mean at 0.15 / 0.25, falls, with and without DR):
+  DR on:  0.1453 (97 %) / 0.2228 (89 %), 0 falls in 10 s, 8 envs
+  DR off: 0.1506 / 0.2267, 0 falls
+  stand (0 cmd) vx: DR off 0.0166, DR on 0.0103; 0 falls. Yaw 0.8 rad/s: 0 falls, yaw rate not scored by this report.
 robustness cases (falls / vx_mean each: friction 0.5, 1.5, push fwd, side, latency 20/40/60 ms):
-slew_limited_fraction (max over cases):
-knee torque p95 / max (N*m):
-policy.onnx sha256:
+  friction 0.5: 0 / 0.1506  INVALID, see notes (bit-identical to nominal)
+  friction 1.5: 0 / 0.1551
+  push fwd:     0 / 0.1519
+  push side:    0 / 0.1503
+  latency 20:   0 / 0.1069 (71 %)
+  latency 40:   0 / 0.0655 (44 %, below the 50 % walking threshold)
+  latency 60:   0 / 0.0529 (35 %, below the 50 % walking threshold)
+slew_limited_fraction (max over cases): 0.05 (latency 60 ms; not below the 0.05 limit). Next highest 0.00275; nominal 0.
+knee torque p95 / max (N*m): DR on 0.25 cmd 0.251 / 0.520; DR off 0.236 / 0.520;
+  latency 60 ms 0.520 / 0.520 (saturated at p95). Max reaches the 0.52 limit in most cases.
+policy.onnx sha256: bf5fff2d1fe60ef3fd91b524de9d9717097b7e4a65b35650629ad2d29a5b58ef
 notes:
+  G4.3 first-pass criterion (DR on, >= 50 % of command, no falls in 10 s) is met.
+  Friction below 1.0 has no effect in this env: MuJoCo uses the element-wise max of
+  the two geoms at equal priority and the floor is 1.0. Measured contact mu with foot
+  0.5 / 0.7 / 0.99 = 1.0; foot 1.3 / 1.5 = 1.3 / 1.5. So the friction_0.5 case tested
+  nothing, and DR FOOT_FRICTION (0.7, 1.3) only ever trained on 1.0-1.3.
+  Diagnostic, foot and floor lowered together, DR off (friction_diagnostic.json):
+  mu 0.7 / 0.5 / 0.3: vx at 0.15 = 0.1508 / 0.1503 / 0.1512; at 0.25 = 0.2220 / 0.2193 / 0.2136; 0 falls.
+  Timing was under load: Docker DGS CI containers on the same Mac, 1-min load mean 14.2,
+  max 20.9 during the run. The wall time is not a clean M5 number.
 ```
 
 ---
 
 ## MAC-09 — Rust runtime drives the sim on the M5 (WP4-04, gate G4.4)
-Status: `awaiting-mac` · Deps: MAC-01
+Status: `failed (mac-m5): real-time pacing test` · Deps: MAC-01
 
 G4.4 needs the runtime-in-the-loop run on the M5 as well as on gha-linux. Rust
 from Homebrew (review: Homebrew formula; do **not** use the rustup curl-pipe
@@ -277,17 +323,34 @@ real-time run, 1500 periods, `deadline_misses` ≤ 15 (1 %), no latched fault.
 
 Result:
 ```
-revision:
-rustc version:
-pytest -m runtime:
+revision: b053bc8eaa07d4736f76d1d3f05765f5bc56b277 (main 50c7ff1 merged), mac-m5
+rustc version: rustc 1.98.1 (48a229cea 2026-09-01), existing rustup toolchain. Deviation:
+  `brew install rust` not run (brew not on PATH; toolchain meets rust-version 1.80).
+pytest -m runtime: 22 passed, 1 FAILED. cargo test and release build completed.
+  test_realtime_pacing_holds_50_hz: wall_s 6.32 (limit 5.5); failed 6 of 6 runs (6.16-6.32).
 realtime 30 s (periods, deadline_misses, period_max_us, compute_mean_us):
+  1500, 0, 36161, 16.2; latched 0, supervisor events all 0; wall_s 38.86 for 30 s sim
+  logged repeat: 1500, 0, 38689, 16.5; latched 0; wall_s 37.39
+  period from the log: mean 24.94 ms, p50 24.98, p95 29.60, p99 30.04, max 38.69;
+  94.1 % of periods over 20.5 ms. That is about 40 Hz, not 50 Hz.
 notes:
+  Acceptance is NOT met: not all runtime tests pass. The numeric line (misses <= 15, no
+  latch) passes, but it does not detect this: deadline_misses counts only compute > period
+  (main.rs), and compute is about 16 us. Sleep overshoot is invisible to it.
+  The loop sleeps a relative `period - elapsed` with no absolute deadline, so overshoot
+  accumulates. Measured python sleep(19.5 ms) overshoot here: p50 3.81, p99 9.76 ms at load 19.
+  Measured with Docker DGS CI load (1-min load 11-21), so the load's share is not separated.
+  Second, intermittent failure: tests/runtime/test_command_channel.py::test_second_sender_is_ignored
+  failed 3 of 10 runs (command max 0.3, expected 0.1), passing in the -m runtime run above.
+  Unproven hypothesis: test race. Both senders start before the runtime binds, so either
+  can be the first packet it locks onto. Full suite at this revision: 180 passed, 2 failed.
+  Tests and runtime left unchanged. Simulation only; no hardware connected.
 ```
 
 ---
 
 ## MAC-10 — Drive the simulated robot from the keyboard (WP4-14, optional)
-Status: `awaiting-mac` · Deps: MAC-09 (Rust installed)
+Status: `done (mac-m5, keystrokes scripted through a pty; owner's look at the chart still open)` · Deps: MAC-09 (Rust installed)
 
 Two terminals. The sim + runtime run 60 s in real time; the teleop sends what you
 type. Watch the logged command and the report.
@@ -309,16 +372,23 @@ the `channel` counts in `/tmp/mac10.json` show `foreign` 0.
 
 Result:
 ```
-revision:
-deadline_misses / periods:
-channel (accepted, malformed, unauthenticated, stale, foreign, hellos):
-notes:
+revision: cea88931f7044b40515a2f800dc38e17bab496c5, mac-m5, 1-min load 3.6-4.3 (Docker DGS CI containers up)
+how it was driven: the real `teleop.py --keyboard` (curses) under a pty, keys sent by a script, not typed by a person
+  (docs/experiments/mac10/keys_driver.py.txt). Keys: q q, space, e e, space, w, q, x. Two runs: no key, and with --command-key/--key-file (WP4-17).
+deadline_misses / periods: no key 0 / 3000; key 0 / 3000. No latched fault, supervisor events 0, gate_rejected 0, wall 59.99 s both.
+channel (accepted, malformed, unauthenticated, stale, foreign, hellos): no key 580, 0, 0, 0, 0, 1; key 584, 0, 0, 0, 0, 1
+command plateaus from the log, both runs: q q wz +0.5; e e wz -0.5; space 0; w vx 0.075; w+q vx 0.075, wz 0.25.
+drop after quit, x pressed at a nonzero command (0.075, 0, 0.25): ramp starts 0.44 / 0.47 s, command zero 0.58 / 0.61 s after x (no key / key).
+notes: numeric acceptance met. The "Dönüş hızı" chart's command line follows the presses in the logged data; nobody has looked
+  at the chart yet, that stays for the owner: runs/mac10/nokey.html, keyed.html (not committed).
+  The actual yaw stays 0 (gyro z 0.0000 throughout): this command list runs the default `stand` controller, which ignores commands.
+  So this proves the channel and the gate, not that the robot turns. Summary: docs/experiments/mac10/summary.json.
 ```
 
 ---
 
 ## MAC-11 — Re-check after the WP4-16 fixes (runtime pacing, friction, latency)
-Status: `awaiting-mac` · Deps: MAC-08, MAC-09 done once; WP4-16 merged
+Status: `failed (mac-m5): runtime part passed; retrained policy stands and does not walk (G4.3 not met)` · Deps: MAC-08, MAC-09 done once; WP4-16 merged
 
 MAC-09 found the runtime at ~40 Hz (relative sleep after the state read) and MAC-08
 found that foot friction below 1.0 was never applied. WP4-16 fixes both and adds
@@ -342,14 +412,38 @@ command. Commit `report.json`, `run.json`, `eval.json` under `docs/experiments/m
 
 Result:
 ```
-revision:
-pytest -m runtime:
-realtime 30 s (periods, deadline_misses, period_max_us, wall_s, load):
-retrain (wall time, reward first -> last quarter):
-eval: vx_mean 0.15 / 0.25 (DR on), falls, friction_0.5 / 1.5, latency 20/40/60 ms:
-knee p95 / max:
-policy.onnx sha256:
-notes:
+revision: e5c05586b26476309ca2676d4976a364fe2b0ba8, mac-m5
+pytest -m runtime: 27 passed; cargo test 39 passed; release build ok
+realtime 30 s (periods, deadline_misses, period_max_us, wall_s, load), three runs, logged:
+  1500, 0, 26869, 29.98, load 8.3
+  1500, 0, 33647, 29.98, load 8.6
+  1500, 1, 45294, 29.98, load 7.7
+  no latched fault, supervisor events 0. Period mean 20.00 ms, p50 19.8-19.9, p99 24.7-24.9, min 1.5-12.6 (catch-up after overruns).
+retrain: 3000 iterations in two segments, seed 0, 8 workers, 256 envs, 18.43 M samples. 0-1800 at e5c0558 (about 21 min), stopped by the owner;
+  1800-3000 at cea8893, resumed from model_1800.pt, 409 s, load about 4-9. The two revisions differ only in docs. report.json/run.json cover the second
+  segment only; the first is in history_from_0.json.
+  reward/step first -> last quarter of the 3000: 0.0472 -> 0.1026 (MAC-08: 0.0535 -> 0.1179)
+eval.json (vx_mean at 0.15 / 0.25, falls, 8 envs, 10 s):
+  DR on:  0.0000 / 0.0000, 0 falls (0 %, G4.3 needs >= 50 %). MAC-08 on the same criterion: 0.1453 / 0.2228
+  DR off: 0.0000 / 0.0000, 0 falls
+  air_time term 0 in every case: no foot leaves the floor. Knee p95 close to the zero-action baseline (below).
+robustness (falls / vx_mean at the 0.15 cmd):
+  nominal      0 / -0.000006
+  friction 0.5 0 / -0.000007, knee p95 0.0384 vs nominal 0.0357: no longer bit-identical, but the robot is standing, so this does not test walking on low friction
+  friction 1.5 0 / +0.000000
+  push fwd     0 / +0.000020; push side 0 / -0.000080
+  latency 20 / 40 / 60 ms: 0 falls each; +0.000006 / +0.000011 / +0.000017 (latency_40ms 0 %, acceptance needs >= 50 %)
+knee p95 / max (N*m): DR on 0.15 cmd 0.046 / 0.381; DR on 0.25 cmd 0.040 / 0.520; DR off 0.25 cmd 0.029 / 0.416; highest p95 0.093 (DR on, yaw 0.8).
+  Zero-action baseline p95 0.035 (DR off) / 0.047 (DR on). MAC-08 walking: 0.251 / 0.520. This does NOT measure the knee torque of a gait, do not feed it to WP4-05.
+slew_limited_fraction: 0.0 in every case. Meaningless here: nothing moves.
+policy.onnx sha256: c0e840297f12e06d6f80e79ce7b44c9f388cb5e7f0061f2963a5de565ce4e2ea
+notes: policy acceptance NOT met. G4.3 first pass, friction and latency_40ms cannot be claimed.
+  Not a resume or export problem: the training history already has air_time 0.0000 from about iteration 600, well before the resume.
+  Mean per 300 iterations, MAC-11 vs MAC-08 air_time: 0-300 0.0057 / 0.0049; 300-600 0.0010 / 0.0178; 600-900 0.0000 / 0.0276; then 0.0000 / about 0.029.
+  knee_torque_mean falls to 0.074 (MAC-08 0.157). PPO settled on standing still, which already scores 0.102 reward/step against MAC-08's 0.118-0.121.
+  reward_rose is true in report.json and does not catch this; neither did the cloud DR smoke (WP4-16), which only checks that reward rises.
+  Unproven hypothesis: the WP4-16 DR change (0-40 ms action delay, friction now down to 0.7) makes the gait harder to find on this budget, so
+  standing wins. The two changes are not separated, and this is one seed. No further retrain was run.
 ```
 
 ---
@@ -3148,5 +3242,430 @@ verdict: met. WP6-01..04 accepted in simulation; pose from dead reckoning, range
 
 ---
 
-## Later Mac tasks (not ready yet)
-- MAC-05 live telemetry overlay (after WP2-01)
+## MAC-61 — navigation success rate on 40 random courses with the walking policy (WP6-05)
+Status: `done` · Deps: WP6-05 on main, MAC-54 policy, G = 1.11 (MAC-58)
+
+The three fixed courses pass (MAC-60); this measures how often navigation works on courses nobody tuned for.
+Seeds 0–39 (each a goal 2–3 m ahead and 2–5 random boxes), the robot's own sensors and pose:
+```bash
+P=<mac54>/runs/mac54
+A="--model biped_ds3218b_heavy --torque-limit 1.96 --motor-no-load-speed 7.0 --env-label mac-m5 --seeds 0:40"
+R="-- --controller policy:$P/policy.bpml --joint-feedback commanded"
+uv run python scripts/nav_benchmark.py $A --sensor tof3 --pose odometry --odom-vx-gain 1.11 \
+    --out runs/mac61/tof3_odometry.json $R
+uv run python scripts/nav_benchmark.py $A --out runs/mac61/fan31_oracle.json $R   # upper bound
+```
+Report for each: pass rate, failure kinds, and for every failed seed its reasons (fell? touched a box? timeout?
+clearance? pose error?). Compare with the cloud kinematic numbers in `docs/experiments/wp6-05/` (same seeds
+0–39). Do not tune the navigator.
+
+**Acceptance (WP6-05):** tof3 + odometry passes ≥ 90 % of the 40 courses with no fall and no supervisor bit in
+any run; fan31 + oracle ≥ 95 %. Failures are listed, not hidden. Summary JSON under `docs/experiments/mac61/`.
+No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 7434711 on claude/project-thread-8tmecl): MET
+```
+MAC-54 policy through the runtime, seeds 0-39, navigator untouched (each benchmark ~21 s wall, lockstep)
+tof3 + odometry (G 1.11): 37/40 = 92.5 % (>= 90 %); falls 0, supervisor bits 0, box contacts 0 in all 40;
+  mean 18.3 s, max 47.6 s (seed 31, passed); worst final pose error 0.287 m (passed, within 10 % of path)
+  failed (all on the 0.10 m trunk clearance bar, no contact, no fall, no timeout):
+    seed 8:  clearance 0.085 m (22.1 s, pose error 0.113 m)
+    seed 15: clearance 0.099 m (21.7 s, pose error 0.170 m)
+    seed 39: clearance 0.095 m (25.7 s, pose error 0.171 m)
+fan31 + oracle (upper bound): 39/40 = 97.5 % (>= 95 %); falls 0, bits 0, contacts 0; mean 16.6 s
+  failed: seed 39: clearance 0.0999 m (28.3 s) - 0.1 mm under the bar
+cloud kinematic, same seeds 0-39: tof3 + odometry 39/40 (seed 39 timeout), fan31 + oracle 40/40. Walking
+  loses seeds 8 and 15 to clearance (pose error + gait sway near a box); seed 39 is the hard course in both.
+verdict: met. Failures are all small clearance misses (worst 15 mm under the bar). No hardware.
+```
+
+---
+
+## MAC-62 — MAC-61 again with obstacle memory (WP6-06)
+Status: `done` · Deps: WP6-06 on the branch (navigator default `memory_s` = 5 s), MAC-54 policy, G = 1.11
+
+MAC-61's three tof3 failures were trunk-clearance misses (0.085–0.099 m) where a box slipped between the ToF cones.
+The navigator now remembers hits for 5 s. Same commands as MAC-61 (seeds 0–39, tof3 + odometry, then fan31 +
+oracle) into `runs/mac62/`; also run the three fixed courses once with tof3 + odometry to show nothing regressed:
+```bash
+for c in square obstacle doorway; do
+  uv run python scripts/run_mission.py simulation/courses/$c.json $A_WITHOUT_SEEDS --pose odometry \
+      --odom-vx-gain 1.11 --sensor tof3 --out runs/mac62/course_$c.json $R
+done
+```
+Report as MAC-61 (pass rate, every failed seed and why) and the fixed-course rows. Do not tune.
+
+**Acceptance (WP6-06):** tof3 + odometry ≥ 95 % of the 40 random courses (MAC-61: 92.5 %), fan31 + oracle
+≥ 95 %, the three fixed courses pass, no fall / supervisor bit / box contact anywhere. Summary JSON under
+`docs/experiments/mac62/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 8712549 on claude/project-thread-8tmecl): MET as written (doorway caveat)
+```
+MAC-54 policy through the runtime, seeds 0-39, navigator untouched (memory_s 5 s default)
+tof3 + odometry (G 1.11): 40/40 = 100 % (MAC-61: 92.5 %); falls 0, bits 0, contacts 0; min clearance 0.202 m
+  (MAC-61: 0.085); mean 21.3 s (MAC-61: 18.3), max 39.9 s (seed 32); worst final pose error 0.372 m (passed)
+fan31 + oracle: 40/40 = 100 % (MAC-61: 97.5 %); falls 0, bits 0, contacts 0; min clearance 0.135 m; mean 16.4 s
+failed seeds: none in either benchmark
+fixed courses, tof3 + odometry:
+  square:   passed; 29.88 s; path 4.75 m; pose error final 0.039 / max 0.101 m; heading 7.7 deg (= MAC-60)
+  obstacle: passed; 17.18 s; path 3.03 m; final 0.070 / max 0.106 m; heading 6.0 deg; min clearance 0.259 m
+  doorway:  passed; 41.26 s; path 7.76 m; final 0.173 / max 0.220 m; heading 9.4 deg; min clearance 0.323 m
+  all: contacts 0, no fall, bits 0, deadline misses 0
+CAVEAT doorway: it does not go through the doorway. It turns right at x 0.35, walks down the outside of the
+  lower wall to y -2.85, round the wall's end (y -2.5), and up the far side to the goal (MAC-60: 22.0 s /
+  3.09 m through the gap). Likely cause (not verified): remembered wall hits beside the 0.6 m gap make it look
+  blocked. The walls still end at y -2.5 / +2.5, so the course does not force the gap; it no longer tests one.
+verdict: met as written. Cloud: decide whether a doorway that must be passed (walls to the arena edge, or a
+  pass-through check) and a memory that still lets a 0.6 m gap through are needed. No hardware.
+```
+
+---
+
+## MAC-63 — MAC-62 again with see-through clearing of the memory (WP6-07)
+Status: `done` · Deps: WP6-07 on the branch, MAC-54 policy, G = 1.11
+
+MAC-62 passed but walked round the doorway wall: remembered ToF arcs closed the 0.6 m gap. Readings now erase
+remembered points they see through. Repeat MAC-62 exactly (40 random seeds tof3 + odometry, 40 fan31 + oracle,
+the three fixed courses tof3 + odometry) into `runs/mac63/`, then the tof3 doorway once with `--realtime`.
+
+**Acceptance (WP6-07):** the MAC-62 bars, plus the doorway passed through the door (path < 3 m) in both the
+lockstep and the realtime run. Report as MAC-62 (every failed seed and why). Summary JSON under
+`docs/experiments/mac63/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision a7c6463 on claude/project-thread-8tmecl): MET
+```
+MAC-54 policy through the runtime, seeds 0-39, navigator untouched
+tof3 + odometry (G 1.11): 40/40 = 100 %; falls 0, bits 0, contacts 0; min clearance 0.126 m; mean 17.4 s
+  (MAC-62: 21.3), max 34.0 s (seed 32); worst final pose error 0.316 m (passed)
+fan31 + oracle: 40/40 = 100 %; falls 0, bits 0, contacts 0; min clearance 0.131 m; mean 16.5 s
+failed seeds: none in either benchmark
+fixed courses, tof3 + odometry (all: contacts 0, no fall, bits 0, deadline misses 0):
+  square:   passed; 29.88 s; path 4.75 m; pose error final 0.039 / max 0.101 m; heading 7.7 deg
+  obstacle: passed; 15.46 s; path 2.73 m; final 0.073 / max 0.107 m; heading 4.9 deg; min clearance 0.171 m
+  doorway:  passed; 18.68 s; path 2.87 m (< 3 m: through the door; MAC-62 7.76 m round the wall);
+            final 0.137 / max 0.143 m; heading 5.7 deg; min clearance 0.146 m
+  doorway --realtime: passed; same trajectory (2.87 m, 18.68 s); deadline misses 0; worst period 25.4 ms with
+            the Mac's 1-min load average 68-87 (other workloads)
+verdict: met. Memory keeps the random-course gains of MAC-62 and the doorway is passed through the gap again.
+  No hardware.
+```
+
+---
+
+## MAC-64 — moving obstacles with the walking policy (WP6-08)
+Status: `done (mac-m5, 2026-12-18): NOT met (the WP6-08 ZUPT drops real yaw of the walking robot: static seeds 4/40; with ZUPT off 40/40)` · Deps: WP6-08 on the branch, MAC-54 policy, G = 1.11
+
+Course boxes can now move (mocap bodies that push the robot). Using the MAC-63 setup (MAC-54 policy,
+`--torque-limit 1.96 --motor-no-load-speed 7.0 --joint-feedback commanded`, model `biped_ds3218b_heavy`,
+tof3 + odometry G 1.11 unless noted), into `runs/mac64/`:
+1. `scripts/run_mission.py simulation/courses/crossing.json` with tof3 + odometry, lockstep, then once `--realtime`.
+2. `scripts/nav_benchmark.py --seeds 0:40 --movers 1` and `--movers 2`, tof3 + odometry.
+3. Regression for the new odometry zero-velocity update: `--seeds 0:40 --movers 0` tof3 + odometry, and the three
+   static fixed courses (square / obstacle / doorway) tof3 + odometry.
+
+**Acceptance (WP6-08):** crossing passes (lockstep and realtime, 0 deadline misses or report them); movers 1 ≥ 34 / 40
+(85 %), movers 2 ≥ 30 / 40 (75 %) (cloud kinematic: 92 % / 83 %); static seeds ≥ 39 / 40 and the three fixed courses
+pass as in MAC-63; 0 falls and 0 bits everywhere. Moving-course verdicts use clearance while approaching and ignore
+contacts (see WP6-08); report every failed seed with its reasons and the number of contacts anyway. Summary JSON under
+`docs/experiments/mac64/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision cf74d62 on claude/project-thread-8tmecl): NOT met
+```
+MAC-54 policy through the runtime, tof3 + odometry G 1.11, navigator untouched; full per-seed lists in summary.json
+AS WRITTEN (ZUPT on):
+crossing lockstep:  FAILED; 22.88 s; clearance while approaching 0.057 m; odometry off 0.551 m (> 0.373);
+                    heading error 24.3 deg; contacts 321; no fall; bits 0; deadline misses 0
+crossing realtime:  FAILED; identical trajectory and reasons; deadline misses 0; worst period 25.0 ms
+movers 1: 4/40 (need 34); passed seeds 1 3 13 15; kinds: odometry 34, clearance 8; 28 fail on odometry only;
+          falls 0; bits 0; contacts 529 periods in 6 runs
+movers 2: 7/40 (need 30); passed 1 3 5 8 13 15 21; kinds: clearance 18, odometry 28, supervisor 2, fell 1,
+          timeout 1; seed 18 fell (timeout, bits 0x3 tilt+overspeed, 1216 contact periods); seed 39 bit 0x400
+          (slew-limit event, legs shoved by a box); contacts 2896 periods in 14 runs
+movers 0 (static regression): 4/40 (need 39; MAC-63 40/40); passed 1 3 11 15; all 36 failures odometry only
+fixed: square passed (heading error 30.7 deg, MAC-63 7.7); obstacle FAILED odometry 0.347 m > 0.260;
+       doorway passed but 36.1 s / 6.78 m (MAC-63 18.7 s / 2.87 m); contacts 0, falls 0, bits 0, misses 0
+CAUSE (diagnosed, not tuned): the ZUPT holds the heading whenever the gate output is (0, 0). The walking
+  robot does not stand then: on the square its trunk still turns 20.4 deg net (24.8 total, up to 38 deg/s)
+  over 3.5 s of zero gate output (it finishes turns / keeps stepping), and the ZUPT throws that away. The
+  kinematic stand-in stops at once, so the cloud could not see it.
+DIAGNOSTIC, ZUPT off (DeadReckoning.update without wz_gated, runs/mac64/nozupt.py; nothing else changed):
+  movers 0: 40/40; square / obstacle / doorway identical to MAC-63 (doorway 2.87 m)
+  crossing: passed; 16.16 s; clearance while approaching 0.110 m; odometry 0.110 m; contacts 0
+  movers 1: 34/40 (= 85 %, meets the bar); failed seeds 4 7 30 clearance 0.075-0.079 m (0 contacts),
+            12 clearance 0.053 (33 contacts), 21 and 37 clearance 0.055 + odometry 1.10 / 0.98 m (366 / 233
+            contacts); falls 0; bits 0
+  movers 2: 25/40 (< 75 %); 15 failed seeds, all clearance while approaching (0.010-0.077 m), 4 with odometry
+            > bar after being shoved, seeds 14 and 25 bit 0x400; falls 0; contacts 2135 periods
+verdict: not met. Needs (cloud): drop or gate the ZUPT for the walking robot (e.g. only after the measured
+  yaw rate has settled, or a longer still time), then rerun; movers 2 stays below 75 % even without the ZUPT
+  (the navigator does not predict motion). No hardware.
+```
+
+---
+
+## MAC-65 — longer missions: random tours with the walking policy (WP6-09)
+Status: `done (mac-m5, 2026-12-18): NOT met (gyro-bias re-estimate absorbs the walking robot's own rotation: -0.082 vs +0.005 rad/s; tour 3 0/20)` · Deps: WP6-09 on the branch, MAC-54 policy, G = 1.11; run after MAC-64
+
+Tours are 3–5 waypoints in a 4 m × 3.2 m room with a 2 s stand at each, then back to the start; odometry
+re-estimates the gyro bias while standing. Same setup as MAC-63/64 (tof3 + odometry G 1.11 unless noted), into
+`runs/mac65/`:
+1. `scripts/nav_benchmark.py --tour 3 --seeds 0:20` tof3 + odometry.
+2. The same with `--no-gyro-bias-estimate --tour-pause 0` (the old odometry, for comparison).
+3. `--tour 5 --seeds 0:10` tof3 + odometry.
+4. `--tour 3 --seeds 0:20 --sensor fan31 --pose oracle` (upper bound).
+
+**Acceptance (WP6-09):** step 1 ≥ 18 / 20 and step 3 ≥ 9 / 10 with 0 falls / bits; step 1's mean final heading
+error below step 2's; report every failed seed with reasons, mean / max final position and heading error and the
+mean bias estimate if logged. Summary JSON under `docs/experiments/mac65/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision dabe3b2 (merge 4b2c66b) on claude/project-thread-8tmecl): NOT met
+```
+MAC-54 policy through the runtime, G 1.11, navigator untouched; full per-seed lists in summary.json
+AS WRITTEN                       passed  final pos err mean / max  heading err mean / max  falls bits contacts
+1 tour 3, tof3 + odometry        0/20    2.54 / 4.45 m             98.1 / 176.7 deg        0     0    0
+2 tour 3, old odometry           16/20   0.40 / 1.01 m             29.8 / 36.5 deg         0     0    9
+3 tour 5, tof3 + odometry        1/10    2.69 / 4.63 m             52.5 / 153.2 deg        0     0    0
+4 tour 3, fan31 + oracle         20/20   -                         -                       0     0    0
+failed seeds, step 1: 0 2 3 4 5 7 8 9 16 17 18 19 odometry only (1.68-4.45 m); 1 12 timeout step 4 +
+  odometry (1: + clearance 0.090); 6 11 15 timeout step 2; 10 14 timeout step 2 + odometry; 13 clearance
+  0.092 + odometry 3.68 m
+failed seeds, step 2: 1 7 (timeout step 2), 10 (timeout step 1), 16 (clearance 0.079 m, touched 9 periods)
+failed seeds, step 3: 1 2 3 4 7 8 9 odometry (1.71-4.63 m); 5 6 timeout (step 4 / 6) + odometry; passed: 0
+bias estimate (logged, step 1 settings): 48 estimates, mean -0.082 rad/s (-0.060...-0.102); true +0.005
+CAUSE (diagnosed, not tuned): same as MAC-64. While the gate is 0 the walking robot still turns, so the
+  "standing" gyro mean is its own rotation, not bias; subtracting it adds ~0.087 rad/s of drift while walking.
+  Step 1's heading error is far above step 2's, so that acceptance line fails too.
+DIAGNOSTIC, ZUPT and re-estimate off (runs/mac65/nozupt.py; pauses kept, nothing else changed):
+  tour 3: 19/20 (seed 11 timeout on the last leg); pos err 0.40 / 0.80 m; heading 17.0 / 31.4 deg
+  tour 5: 7/10 (seeds 0 1 2 timeout on the last leg, step 10); pos err 0.59 / 1.01 m; heading 28.8 / 43.8 deg
+verdict: not met. Needs (cloud): a stillness test from the sensors, not the gate (e.g. gyro and accel quiet
+  for the window, or wait until the policy has stopped stepping), before ZUPT / bias re-estimation; tour 5 also
+  times out on the last leg even without them. No hardware.
+```
+
+---
+
+## MAC-66 — MAC-64 and MAC-65 again with the fixed odometry (WP6-10)
+Status: `done (mac-m5, 2026-12-18): MET on every pass-rate line; strict '0 bits' not met (two non-latching 0x400 slew-limit events in movers 2)` · Deps: WP6-10 on the branch, MAC-54 policy, G = 1.11
+
+MAC-64/65 found that the gate's (0, 0) is no proof of standing. The heading hold is gone and the bias is
+re-estimated only from quiet gyro windows. Same setup as MAC-64/65 (tof3 + odometry G 1.11), into `runs/mac66/`:
+1. static `--seeds 0:40` and the fixed courses square / obstacle / doorway / crossing.
+2. `--movers 1` and `--movers 2`, seeds 0:40.
+3. `--tour 3 --seeds 0:20` and `--tour 5 --seeds 0:10`.
+
+**Acceptance (WP6-10):** static 40 / 40 and fixed courses as in MAC-63 (crossing passes); movers 1 ≥ 34 / 40;
+movers 2 ≥ 25 / 40 (the MAC-64 no-ZUPT level; the navigator does not predict motion yet); tour 3 ≥ 17 / 20,
+tour 5 ≥ 6 / 10; 0 falls / bits. Report `gyro_bias_updates` (expected 0 while the policy keeps stepping) and the
+estimates if any, every failed seed with reasons, mean / max final position and heading error. Summary JSON under
+`docs/experiments/mac66/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 7c0b7fa on claude/project-thread-8tmecl): MET except the strict "0 bits" line
+```
+MAC-54 policy through the runtime, tof3 + odometry G 1.11, navigator untouched; per-seed lists in summary.json
+run           passed (need)  final pos err mean / max  heading mean / max  falls  bit runs  contacts  bias upd
+static 0:40   40/40 (40)     0.118 / 0.316 m           4.6 / 9.5 deg       0      0         0         0
+movers 1      34/40 (34)     0.182 / 1.100 m           5.6 / 13.9 deg      0      0         632       0
+movers 2      25/40 (25)     0.235 / 1.577 m           6.7 / 12.8 deg      0      2 (0x400) 2135      0
+tour 3 0:20   19/20 (17)     0.399 / 0.798 m           17.0 / 31.4 deg     0      0         0         0
+tour 5 0:10   7/10 (6)       0.592 / 1.013 m           28.8 / 43.8 deg     0      0         0         0
+gyro_bias_updates 0 and gyro_bias_est 0.0 in every run (no quiet 1 s window while the policy steps; as expected)
+fixed courses (all passed; contacts 0, no fall, bits 0, deadline misses 0, bias updates 0) = MAC-63:
+  square 29.88 s, pos err 0.039 m, heading 7.7 deg; obstacle 15.46 s, 0.073 m, clearance 0.171 m;
+  doorway 18.68 s, 2.87 m path, 0.137 m, clearance 0.146 m; crossing 16.16 s, 0.110 m, clearance at fault 0.110 m
+failed seeds:
+  movers 1: 4 7 30 clearance while approaching 0.075 / 0.077 / 0.079 m (0 contacts); 12 clearance 0.053 m (33);
+            21 37 clearance 0.055 m + odometry 1.10 / 0.98 m after being shoved (366 / 233 contacts)
+  movers 2: clearance while approaching on all 15: 4 (0.075, 0 contacts) 6 (0.060, 14) 7 (0.077, 0) 9 (0.027 +
+            odometry 0.96 m, 376) 11 (0.058, 82) 12 (0.047 + odometry 0.46, 215) 14 (0.010 + bit 0x400, 400)
+            20 (0.069, 14) 22 (0.075, 6) 23 (0.057, 2) 25 (0.037 + bit 0x400, 88) 29 (0.063, 17) 37 (0.059 +
+            odometry 1.04, 227) 38 (0.046, 74) 39 (0.028 + odometry 1.58, 620)
+  tour 3: 11 timeout on the last leg (step 6); tour 5: 0 1 2 timeout on the last leg (step 10)
+bits: 0x400 = EVENT_SLEW_LIMIT (non-latching; legs shoved by a moving box); no fault bit in any run
+verdict: every pass-rate line, the fixed courses and "0 falls" are met; read strictly, "0 bits" is not (seeds 14
+  and 25 of movers 2, already among the failures). Numbers equal the MAC-64/65 ZUPT-off diagnostic. Tour heading
+  error still grows (17 / 29 deg) because the 0.005 rad/s bias is never re-measured: the policy never stands.
+  No hardware.
+```
+
+---
+
+## MAC-67 — a spoken-style command with the walking policy (WP6-12)
+Status: `done` · Deps: WP6-12 on the branch, MAC-54 policy, G = 1.11
+
+Same setup as MAC-66 (tof3 + odometry G 1.11), into `runs/mac67/`:
+1. `scripts/say_mission.py "2 metre ileri git, sola dön, 1 metre ileri, 3 saniye bekle, eve dön" --course simulation/courses/obstacle.json`
+2. `scripts/say_mission.py "go forward 1.5 m then turn right 45 degrees and go to 2, 1"` (no boxes).
+3. `scripts/say_mission.py "geri git 1 metre"` must be refused (exit 2, nothing runs).
+
+**Acceptance (WP6-12):** 1 and 2 pass as in `run_mission.py` (0 falls / bits, clearance, odometry bar); 3 refused.
+Report planned JSON, time, path, final pose / heading error. Summary JSON under `docs/experiments/mac67/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision da08d54 on claude/project-thread-8tmecl): MET
+```
+MAC-54 policy through the runtime, tof3 + odometry G 1.11, navigator untouched
+1 "2 metre ileri git, sola dön, 1 metre ileri, 3 saniye bekle, eve dön" on obstacle.json
+  planned: go_to (2, 0); turn_to 90; go_to (2, 1); stop 3 s; go_to (0, 0); stop
+  passed; 6/6 steps; 36.76 s; path 6.30 m; final pose error 0.397 m (allowed 0.630), max 0.401 m;
+  heading error 12.6 deg; min clearance 0.154 m (at fault 0.155); contacts 0; no fall; bits 0;
+  deadline misses 0; gyro bias updates 0. True end (0.14, 0.43): "home" is reached by dead reckoning,
+  0.45 m from the true start
+2 "go forward 1.5 m then turn right 45 degrees and go to 2, 1" (no boxes)
+  planned: go_to (1.5, 0); turn_to -45; go_to (2, 1); stop
+  passed; 4/4 steps; 18.28 s; path 3.05 m; final pose error 0.112 m (allowed 0.305), max 0.144 m;
+  heading error 6.3 deg; contacts 0; no fall; bits 0; deadline misses 0; gyro bias updates 0
+3 "geri git 1 metre": refused, exit 2, nothing ran ("walking backwards is not supported")
+verdict: met. No hardware.
+```
+
+---
+
+## MAC-68 — stand still at waypoint stops (WP6-13)
+Status: `done (mac-m5, 2026-12-18): NOT met (tours and bias all met; crossing fails 0.096 m and doorway walks round the wall, 6.96 m — the hold engages in the pre-mission settle)` · Deps: WP6-13 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+
+Runtime flag `--hold-still AFTER:BLEND` blends the policy's targets to the stand pose after AFTER s of zero
+command and back when walking resumes. Same setup as MAC-66 (tof3 + odometry G 1.11), runtime args plus
+`--hold-still 0.5:0.5`, into `runs/mac68/`:
+1. Transitions first: `scripts/say_mission.py "1 metre ileri, 4 saniye bekle, 1 metre ileri, 4 saniye bekle, eve dön"`
+   lockstep; look at the log around each stop / restart (falls, slew events 0x400, trunk tilt, gyro quiet while standing).
+   If it falls or trips the supervisor, stop here and report.
+2. `nav_benchmark.py --tour 3 --tour-pause 4 --seeds 0:20` and `--tour 5 --tour-pause 4 --seeds 0:10`, with hold.
+3. Same tour 3 without `--hold-still` (comparison).
+4. Regression with hold: static `--seeds 0:40`, `--movers 1 --seeds 0:40`, the four fixed courses.
+
+**Acceptance (WP6-13):** 0 falls and 0 fault bits everywhere (report 0x400 events separately); `gyro_bias_updates`
+≥ 1 in at least 18 of the 20 tour-3 runs with estimates within 0.003 rad/s of the 0.005 set; tour 3 ≥ 18 / 20 with mean
+heading error below MAC-66's 17.0°; tour 5 ≥ 8 / 10; static 40 / 40, movers 1 ≥ 34 / 40, fixed courses pass. Summary
+JSON under `docs/experiments/mac68/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision a1d7c3c on claude/project-thread-8tmecl): NOT met
+```
+MAC-54 policy, runtime --hold-still 0.5:0.5, tof3 + odometry G 1.11, gyro bias set 0.005; navigator untouched
+1 transitions ("1 metre ileri, 4 saniye bekle, 1 metre ileri, 4 saniye bekle, eve dön"): passed; 33.26 s;
+  pose error 0.070 m; heading 1.4 deg; no fall; bits 0; slew-limit events 0; max tilt 3.1 deg; trunk height
+  0.259-0.265 m throughout; per stop (4 s): tilt <= 2.5 deg standing, <= 2.9 deg in 1.5 s after restart;
+  true gyro once settled -0.0002 / -0.0005 rad/s, spread 0.018 / 0.003 rad/s; 2 bias updates, est 0.00493
+2 tour 3 (pause 4) hold:  20/20 (need 18); pos err 0.148 / 0.294 m; heading 4.0 / 9.0 deg (MAC-66 17.0);
+                          bias updated in 20/20 runs, est 0.00483-0.00495 (all within 0.003 of 0.005)
+  tour 5 (pause 4) hold:  10/10 (need 8); pos err 0.131 / 0.319 m; heading 5.8 / 11.1 deg; 10/10 updated,
+                          est 0.00486-0.00495
+3 tour 3 without hold:    17/20; pos err 0.378 / 0.652 m; heading 17.3 / 37.1 deg; 0 bias updates;
+                          failed 4 7 (timeout step 4), 11 (timeout step 6)
+4 regression with hold:   static 40/40 (heading 4.8 / 8.0 deg); movers 1 35/40 (need 34): 7 30 clearance
+                          while approaching 0.060 / 0.059 m, 12 0.078 m (17 contacts), 21 37 0.054 / 0.060 m +
+                          odometry 1.06 / 1.08 m (360 / 218 contacts)
+  fixed: square passed (heading 10.2 deg); obstacle passed; doorway passed BUT 37.46 s / 6.96 m round the
+         wall's end (WP6-07 bar < 3 m); crossing FAILED: clearance while approaching 0.096 m < 0.1 (0 contacts)
+all runs: 0 falls, 0 fault bits, 0 slew-limit (0x400) events, 0 deadline misses
+CAUSE (diagnosed, not tuned): 0.5 s hold delay < the 1 s settle before the mission, so the robot blends to the
+  stand pose at t 0.5-1.0 s and starts walking out of that blend. On doorway it then turns right at x 0.2
+  instead of left into the gap and the detour hysteresis keeps it going round; crossing passes the box 4 mm
+  closer. Diagnostic --hold-still 1.5:0.5 (no hold at the start): doorway 2.83 m / 18.68 s, crossing 0.110 m,
+  square 7.97 deg = MAC-63. The doorway side choice is sensitive to the start state, which the kinematic
+  regression test does not catch.
+verdict: not met (crossing; doorway regression). Everything WP6-13 is for works: clean stand / restart, bias
+  re-measured to 0.0002 rad/s in every tour, tour heading error 17 -> 4 deg. Needs (cloud): no hold during
+  the pre-mission settle (or hold only after a mission step has started), then rerun. No hardware.
+```
+
+---
+
+## MAC-69 — MAC-68 again with no hold before the first walk (WP6-13 fix)
+Status: `done` · Deps: WP6-13 fix on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+
+MAC-68: `--hold-still 0.5:0.5` also held during the pre-mission settle, which changed the doorway's first turn and
+crossing's clearance. HoldStill now never holds before the first non-zero command. Same setup as MAC-68 with
+`--hold-still 0.5:0.5`, into `runs/mac69/`: the four fixed courses; `--tour 3 --tour-pause 4 --seeds 0:20`;
+static `--seeds 0:40`.
+
+**Acceptance:** fixed courses pass with doorway path < 3 m and crossing clearance ≥ 0.10 m (as MAC-63); tour 3
+≥ 18 / 20 with bias updates in ≥ 18 runs; static 40 / 40; 0 falls, 0 fault bits. Summary JSON under
+`docs/experiments/mac69/`. No hardware.
+
+Result (env: mac-m5, 2026-12-18, revision 6ca16cb on claude/project-thread-8tmecl): MET
+```
+MAC-54 policy, runtime --hold-still 0.5:0.5 (rebuilt), tof3 + odometry G 1.11, gyro bias set 0.005; no tuning
+fixed courses (all: contacts 0, no fall, bits 0, slew events 0, deadline misses 0):
+  square:   passed; 29.88 s; path 4.65 m; pose error 0.047 m; heading 7.8 deg
+  obstacle: passed; 15.46 s; path 2.64 m; 0.087 m; heading 4.8 deg; min clearance 0.171 m
+  doorway:  passed; 18.68 s; path 2.77 m (< 3 m, through the gap; MAC-68 6.96 m); 0.137 m; heading 6.1 deg
+  crossing: passed; 16.16 s; path 2.78 m; 0.125 m; clearance while approaching 0.110 m (MAC-68 0.096)
+tour 3 (pause 4) hold: 19/20 (need 18); pos err 0.126 / 0.286 m; heading 3.6 / 7.9 deg; bias updated in
+  20/20 runs, est 0.00482-0.00495; failed: seed 17 clearance 0.094 m (0 contacts, no fall)
+static 0:40 hold: 40/40; pos err 0.127 / 0.326 m; heading 4.7 / 9.4 deg
+0 falls, 0 fault bits, 0 contacts anywhere
+verdict: met. The hold no longer touches the pre-mission settle; fixed courses are back to MAC-63 and the
+  stops still re-measure the bias. No hardware.
+```
+
+---
+
+## MAC-70 — keep a second copy of the reference policy (RISKS R-18)
+Status: `pending` · Deps: `<mac54>/runs/mac54/`
+
+The MAC-54 policy and its checkpoints exist only on this Mac; `runs/` is not in git. If the disk goes, so does
+the whole MAC-50 → 54 training lineage. Make one archive and let the owner put it somewhere off this Mac
+(external disk or their own cloud drive). Do not publish it, and do not commit it to the repository.
+```bash
+P=<mac54>/runs/mac54
+shasum -a 256 $P/policy.onnx $P/policy.bpml
+tar -czf ~/Desktop/mac54-policy.tgz -C $P policy.onnx policy.bpml run.json report.json \
+    $(cd $P && ls model_*.pt | sort -t_ -k2 -n | tail -1)
+shasum -a 256 ~/Desktop/mac54-policy.tgz
+```
+**Acceptance:** the first two hashes are `e5720fca62fc5750660962384f6ce16c9ec80555818c6ef1b552963d30cffcb1` (onnx) and
+`4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98` (bpml); the archive's hash is recorded here;
+the owner confirms the copy exists.
+
+---
+
+## MAC-71 — a mission on a robot in another process, with the live page (WP6-16, MAC-05)
+Status: `pending` · Deps: ADR-0016 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+
+Until now the navigator ran inside the simulator. `scripts/robot_mission.py` runs it in its own process and knows
+only what a real robot would send: gyro, gate output and three ranges over UDP. `scripts/sim_robot.py` plays the
+robot. The cloud checked the plumbing with a standing robot; walking needs the policy.
+```bash
+(cd runtime && cargo build --locked --release)
+P=<mac54>/runs/mac54
+# terminal 1 (the robot); once per course, Ctrl-C ends it and prints the ground truth
+uv run python scripts/sim_robot.py simulation/courses/doorway.json --port 9870 --torque-limit 1.96 \
+    --motor-no-load-speed 7.0 --controller policy:$P/policy.bpml --env-label mac-m5 \
+    --out runs/mac71/doorway-robot.json -- --joint-feedback commanded --hold-still 0.5:0.5
+# terminal 2 (the planner); open the address it prints
+uv run python scripts/robot_mission.py 127.0.0.1:9870 simulation/courses/doorway.json --odom-vx-gain 1.11 \
+    --dashboard 8765 --log runs/mac71/doorway.jsonl --out runs/mac71/doorway-client.json
+```
+Start terminal 2 within a few seconds of terminal 1: until its first command the policy steps on the spot and
+slowly turns, and the boxes do not turn with it. The robot locks to its first client, so restart terminal 1 for
+every run. After each run:
+```bash
+uv run python scripts/compare_mission.py runs/mac71/doorway-client.json runs/mac71/doorway-robot.json
+```
+Cloud result with another policy (WP4-43): all four pass, position error 0.05-0.19 m.
+
+Courses `square`, `obstacle`, `doorway`, then once `--say "2 metre ileri git, sola dön, 1 metre ileri, eve dön"` on
+`square.json`'s robot (no boxes). Report from the robot side: passed, path, min clearance, contacts, bits, deadline
+misses; from the client: done, time, `held_commands`; and `compare_mission.py`'s output (do not subtract the two end poses by
+hand: their origins differ by what the robot moved before the client connected).
+
+**Acceptance:** all four done and passed; pose error ≤ max(0.15 m, 10 % of the path); 0 falls, 0 bits, 0 contacts;
+≤ 10 deadline misses per run. Then the owner opens the page during one run and says whether it is readable
+(MAC-05: "owner sees live plots"). Summary JSON under `docs/experiments/mac71/`. No hardware.
+
+---
+
+## MAC-72 — electrical budget with the reference policy (WP4-42, G4.1)
+Status: `pending` · Deps: MAC-54 policy
+```bash
+P=<mac54>/runs/mac54
+for v in 0.15 0.25; do
+  uv run python scripts/power_budget.py --seconds 30 --env-label mac-m5 --out runs/mac72/v$v.json -- \
+      --controller policy:$P/policy.bpml --joint-feedback commanded --command 0:30:$v:0:0
+done
+```
+**Acceptance:** two JSONs with `ubec_ok`, no fall and no fault bit; commit them under `docs/experiments/mac72/` and
+put `supply_a_mean`, `supply_a_max`, `runtime_min` and the hottest joint here. If `supply_a_max` is above 10 A, say so:
+the BOM's regulator (item 5) must then change before anything is bought. No hardware.
+
+---

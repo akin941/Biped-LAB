@@ -20,3 +20,4 @@ update the old one's status line only.
 | [0013](ADR-0013-runtime-policy-inference.md) | Policy inference in the runtime with a std-only MLP interpreter (amends ADR-0007) | accepted |
 | [0014](ADR-0014-command-channel-auth.md) | Command-channel authentication: pre-shared key HMAC-SHA256, session + sequence against replay, keyless only on loopback | accepted |
 | [0015](ADR-0015-supervisor-firmware.md) | Supervisor MCU firmware: no_std Rust on the RP2040; host-tested core crate (frames, pulse map, limits, watchdog); PWM servo limits stated | accepted |
+| [0016](ADR-0016-robot-status-and-ranges.md) | Missions on the robot: runtime-owned range sensors and an authenticated status stream to a separate mission client | accepted |

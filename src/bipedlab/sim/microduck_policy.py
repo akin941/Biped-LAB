@@ -508,6 +508,7 @@ def evaluate(
     match: TrainingMatch | None = None,
     repeats: int = 1,
     scenario_set: str = "walking",
+    seconds: float | None = None,
 ) -> dict[str, Any]:
     """Characterize a policy over SCENARIOS (labelled with the actuator model used).
 
@@ -518,9 +519,13 @@ def evaluate(
     1..repeats-1) and reports the spread of the tracking metrics. The BAM gait is
     sensitive enough that last-bit differences between CPUs change a single run's
     numbers by several percent, so a single run is one sample, not a measurement.
+
+    ``seconds`` replaces every scenario's duration (G1.3 asks for a stand of 20 s).
     """
     if repeats < 1:
         raise ValueError("repeats must be >= 1")
+    if seconds is not None and seconds <= 0:
+        raise ValueError("seconds must be > 0")
     if scenario_set not in SCENARIO_SETS:
         raise ValueError(f"scenario_set must be one of {SCENARIO_SETS}")
     match = match or TrainingMatch()
@@ -546,7 +551,8 @@ def evaluate(
     else:
         table = SCENARIOS if scenario_set == "walking" else SWEEP_SCENARIOS
         scenarios = {n: (tw, None, d) for n, (tw, d) in table.items()}
-    for name, (twist, full_command, duration) in scenarios.items():
+    for name, (twist, full_command, default_duration) in scenarios.items():
+        duration = default_duration if seconds is None else seconds
         samples: dict[str, list[float]] = {
             "vx_mps": [],
             "vy_mps": [],

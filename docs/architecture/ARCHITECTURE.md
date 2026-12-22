@@ -1,6 +1,7 @@
 # Architecture proposal
 
-Status: Phase 0 baseline (2026-10-26). Decisions referenced as ADR-xxxx.
+Status: section 1 is the Phase 0 target; the component table and the layout were brought up to
+date on 2026-12-22. Decisions referenced as ADR-xxxx.
 
 ## 1. System view (target, Phase 5+)
 
@@ -31,14 +32,16 @@ the same command → policy → actuator interfaces are kept.
 | Rollouts + stability metrics | `src/bipedlab/sim/rollout.py`, `bipedlab stand` | 1 | Python |
 | Microduck policy runner (61/14 contract) | `src/bipedlab/sim/microduck_policy.py`, `bipedlab eval-policy` | 1 | Python |
 | Pretrained policy provenance | `learning/policies/*.lock.toml`, `src/bipedlab/policies.py` | 1 | Python |
-| BAM actuator port / integration | `src/bipedlab/sim/actuators/` (planned) | 1 | Python |
-| Telemetry recorder + HTML report | `src/bipedlab/telemetry/` (planned) | 2 | Python |
-| Training env (gymnasium) + PPO configs | `learning/training/` (planned) | 3 | Python |
-| Evaluation harness | `learning/evaluation/` (planned) | 3 | Python |
+| BAM actuator port | `src/bipedlab/sim/bam_xl330.py` | 1 | Python |
+| Telemetry recorder, HTML reports, sim-vs-real report, live page | `src/bipedlab/telemetry/` | 2, 5 | Python |
+| Training envs (batched MuJoCo, DR, servo curves), PPO, evaluation | `src/bipedlab/rl/`, `scripts/train_ppo.py`, `scripts/eval_*.py` | 3 | Python |
+| Sizing, actuator survey, electrical budget | `src/bipedlab/design/` | 4 | Python |
 | Custom biped models | `simulation/custom-biped/` | 4 | MJCF |
-| Robot runtime (gate, controller incl. learned policy, safety supervisor model) | `runtime/` crate `biped-runtime`; sim side `src/bipedlab/runtime_bridge.py` | 4–5 | Rust + Python |
-| Firmware | `hardware/firmware/` (planned) | 5 | C/C++ or Rust |
-| CAD, BOM, electronics | `hardware/` | 4–5 | — |
+| Robot runtime (gate, controller incl. learned policy, safety supervisor, sensors, servo links) | `runtime/` crate `biped-runtime`; sim side `src/bipedlab/runtime_bridge.py` | 4–6 | Rust + Python |
+| Command and status channel (ADR-0014, ADR-0016) | `runtime/src/channel.rs`, `runtime/src/status.rs`, `src/bipedlab/command_channel.py` | 4–6 | Rust + Python |
+| Autonomy: mission schema, navigator, odometry, phrases, live client (ADR-0006, ADR-0016) | `src/bipedlab/autonomy/`, `simulation/courses/` | 6 | Python |
+| Safety supervisor firmware (RP2040, ADR-0015) | `firmware/supervisor-core/`, `firmware/supervisor-rp2040/` | 5 | Rust |
+| BOM, frame, calibration files | `hardware/` | 4–5 | — |
 
 ## 3. Repository layout
 
@@ -50,11 +53,12 @@ src/bipedlab/                    our Python package (sim, policies, cli)
 simulation/
   custom-biped/                  our own MJCF models (toy_biped_v0 = CI fixture)
   microduck/                     notes/configs for the upstream model (no meshes)
+  courses/                       navigation courses (mission + obstacles)
 learning/
   policies/                      policy lockfiles (weights cached, gitignored)
-  training/  evaluation/         Phase 3
-runtime/                         Phase 4 (Rust crate biped-runtime, WP4-04)
-hardware/                        Phase 4–5 (cad, electronics, bom)
+runtime/                         Rust crate biped-runtime (runs on the Pi)
+firmware/                        supervisor-core, supervisor-rp2040 (run on the RP2040)
+hardware/                        bom, calibration
 tests/unit  tests/smoke          pytest tiers (see docs/testing)
 scripts/                         fetch_upstream.py, fetch_policies.py
 docs/
@@ -63,8 +67,7 @@ docs/
 third_party/                     gitignored pinned checkouts
 ```
 Deviation from the brief's sketch: `roadmap/`, `testing/`, `security/`, `handoffs/`
-added under `docs/`; runtime subfolders (`control/ safety/ telemetry/`) are created
-when the Rust workspace exists, to avoid empty scaffolding.
+added under `docs/`; training code lives in `src/bipedlab/rl/`, not under `learning/`.
 
 ## 4. Data flow in simulation (Phase 1)
 

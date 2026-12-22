@@ -4,12 +4,14 @@
 //! biped-runtime (--connect 127.0.0.1:PORT
 //!                | (--device DEV | --hw-sim) --hello FILE [--servos sts|pwm]
 //!                  [--map FILE (sts)] --imu upright|mpu6050:I2C_DEV[:MOUNT]|mpu6050:sim
+//!                  [--tof vl53l0x:I2C_DEV:GPIOCHIP:PIN,PIN,PIN|vl53l0x:sim]
 //!                  --torque-fraction F [--seconds S])
 //!               [--controller stand|sit:AT:SECONDS:KNEE|policy:MLP_FILE|nan-at:T|jump-at:T:JOINT:DELTA]
+//!               [--hold-still AFTER:BLEND]  (WP6-13: stand pose after AFTER s of zero command)
 //!               [--command START:END:VX:VY:WZ]... [--state-timeout-ms 500] [--realtime]
 //!               [--torque-fraction F] [--action-scale 0.5] [--no-joint-vel-lag]
 //!               [--joint-feedback measured|commanded] [--log FILE]
-//!               [--command-udp 127.0.0.1:PORT [--command-key KEY_FILE]]
+//!               [--command-udp 127.0.0.1:PORT [--command-key KEY_FILE] [--status]]
 //! ```
 //!
 //! Prints a one-line JSON summary on exit. Exit codes: 0 the sim closed the
@@ -34,6 +36,13 @@
 //! state's joint terms are the commanded targets, so it is meant with
 //! `--joint-feedback commanded`. `--hw-sim` then runs the MCU's own
 //! `supervisor-core` logic behind the link.
+//!
+//! `--status` sends one status packet per period to the peer that commands the
+//! robot (`status.rs`, ADR-0016), after the action. `--tof` reads VL53L0X range
+//! sensors for it (`vl53l0x.rs`), e.g. `vl53l0x:/dev/i2c-1:/dev/gpiochip0:17,27,22`:
+//! PINs are the XSHUT line offsets, the right-hand sensor first. They are read
+//! after the action too, one per period, so they are used from the next period
+//! on. Against the sim bridge the ranges come with the state.
 
 use std::fs::File;
 use std::io::{BufReader, BufWriter, ErrorKind};
@@ -43,7 +52,7 @@ use std::time::{Duration, Instant};
 
 use biped_runtime::auth::random_u64;
 use biped_runtime::channel::{load_key, ChannelStats, CommandChannel};
-use biped_runtime::controller::{Controller, FaultInjector, Injected, Sit, Stand};
+use biped_runtime::controller::{Controller, FaultInjector, HoldStill, Injected, Sit, Stand};
 use biped_runtime::gate::{Command, CommandGate, GateLimits};
 use biped_runtime::hwstate::{HwSource, Imu, UprightImu};
 use biped_runtime::jointmap::{JointMap, BIPED_V1_JOINTS};
@@ -51,12 +60,14 @@ use biped_runtime::mlp::Mlp;
 use biped_runtime::mpu6050::{self, LinuxI2c, Mount, Mpu6050, Mpu6050Imu, SimI2c};
 use biped_runtime::pacer::Pacer;
 use biped_runtime::policy::{JointFeedback, Policy, DEFAULT_ACTION_SCALE};
-use biped_runtime::protocol::{Action, Hello, State};
+use biped_runtime::protocol::{Action, Hello, HelloFrame, State, StateFrame};
 use biped_runtime::pwmlink::{PwmSource, SimMcu};
 use biped_runtime::safety::{SafetyLimits, Supervisor, FAULT_STATE_TIMEOUT, N_EVENTS, N_FAULTS};
+use biped_runtime::status::Status;
 use biped_runtime::sts::{self, addr};
 use biped_runtime::stsbus::{open_device, Bus, Port, SimPort};
 use biped_runtime::telemetry::{Log, Record};
+use biped_runtime::vl53l0x::{LinuxGpio, SimTof, TofArray, MAX_SENSORS};
 
 struct Scheduled {
     start: f64,
@@ -77,13 +88,16 @@ struct Args {
     log: Option<String>,
     command_udp: Option<String>,
     command_key: Option<String>,
+    status: bool,
     device: Option<String>,
     hw_sim: bool,
     hello: Option<String>,
     map: Option<String>,
     imu: Option<String>,
+    tof: Option<String>,
     seconds: Option<f64>,
     pwm: bool,
+    hold_still: Option<(f64, f64)>,
 }
 
 fn floats(s: &str, n: usize) -> Result<Vec<f64>, String> {
@@ -108,13 +122,16 @@ fn parse_args() -> Result<Args, String> {
         log: None,
         command_udp: None,
         command_key: None,
+        status: false,
         device: None,
         hw_sim: false,
         hello: None,
         map: None,
         imu: None,
+        tof: None,
         seconds: None,
         pwm: false,
+        hold_still: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -122,6 +139,10 @@ fn parse_args() -> Result<Args, String> {
         match flag.as_str() {
             "--connect" => a.connect = value()?,
             "--controller" => a.controller = value()?,
+            "--hold-still" => {
+                let v = floats(&value()?, 2)?;
+                a.hold_still = Some((v[0], v[1]));
+            }
             "--command" => {
                 let v = floats(&value()?, 5)?;
                 a.commands.push(Scheduled {
@@ -151,11 +172,13 @@ fn parse_args() -> Result<Args, String> {
             "--log" => a.log = Some(value()?),
             "--command-udp" => a.command_udp = Some(value()?),
             "--command-key" => a.command_key = Some(value()?),
+            "--status" => a.status = true,
             "--device" => a.device = Some(value()?),
             "--hw-sim" => a.hw_sim = true,
             "--hello" => a.hello = Some(value()?),
             "--map" => a.map = Some(value()?),
             "--imu" => a.imu = Some(value()?),
+            "--tof" => a.tof = Some(value()?),
             "--servos" => {
                 a.pwm = match value()?.as_str() {
                     "sts" => false,
@@ -176,6 +199,9 @@ fn parse_args() -> Result<Args, String> {
     }
     if a.command_key.is_some() && a.command_udp.is_none() {
         return Err("--command-key needs --command-udp".into());
+    }
+    if a.status && a.command_udp.is_none() {
+        return Err("--status needs --command-udp".into());
     }
     let hardware = a.device.is_some() || a.hw_sim;
     if [!a.connect.is_empty(), a.device.is_some(), a.hw_sim]
@@ -202,10 +228,15 @@ fn parse_args() -> Result<Args, String> {
                 return Err("hardware mode needs --imu upright (robot on a stand) or --imu mpu6050:DEV[:MOUNT]".into())
             }
         }
+        if let Some(spec) = &a.tof {
+            tof_spec(spec)?;
+        }
         if a.torque_fraction.is_none() {
             return Err("hardware mode needs an explicit --torque-fraction (S-5)".into());
         }
         a.realtime = true;
+    } else if a.tof.is_some() {
+        return Err("--tof is for hardware mode; the sim bridge sends its own ranges".into());
     } else if a.hello.is_some() || a.map.is_some() || a.imu.is_some() || a.seconds.is_some() || a.pwm {
         return Err("--hello, --map, --imu, --servos and --seconds are for hardware mode".into());
     }
@@ -312,7 +343,7 @@ fn summary(exit: &str, s: &Stats, sup: &Supervisor, gate: &CommandGate) -> Strin
             "\"first_fault_step\":{{{}}},\"events\":{{{}}},\"gate_rejected\":{},",
             "\"log_records\":{},\"log_write_errors\":{},",
             "\"channel\":{{\"accepted\":{},\"malformed\":{},\"unauthenticated\":{},\"stale\":{},",
-            "\"foreign\":{},\"hellos\":{}}}}}"
+            "\"foreign\":{},\"hellos\":{},\"status_sent\":{},\"status_errors\":{}}}}}"
         ),
         exit,
         s.periods,
@@ -332,12 +363,15 @@ fn summary(exit: &str, s: &Stats, sup: &Supervisor, gate: &CommandGate) -> Strin
         s.channel.stale,
         s.channel.foreign,
         s.channel.hellos,
+        s.channel.status_sent,
+        s.channel.status_errors,
     )
 }
 
 /// What the loop gets from the robot (or the sim playing it) each period.
 enum Next {
-    State(State),
+    /// The state and the range sensors' values (m, NaN = no fresh reading).
+    State(State, Vec<f64>),
     /// The sim closed the connection, or the hardware run's time is up.
     Closed,
     /// No fresh state in time (watchdog), with the reason.
@@ -347,6 +381,13 @@ enum Next {
 trait Link {
     fn next(&mut self) -> Result<Next, String>;
     fn send(&mut self, action: &Action) -> Result<(), String>;
+    /// Slow sensor I/O, after the action is out; its results come with the
+    /// next state.
+    fn poll_ranges(&mut self) {}
+    /// False when the state's temperature is a placeholder, not a measurement.
+    fn measures_temperature(&self) -> bool {
+        true
+    }
     /// Summary `exit` name for `Next::Closed`.
     fn closed_name(&self) -> &'static str;
 }
@@ -355,12 +396,13 @@ struct SimLink {
     reader: BufReader<TcpStream>,
     writer: TcpStream,
     n: usize,
+    n_ranges: usize,
 }
 
 impl Link for SimLink {
     fn next(&mut self) -> Result<Next, String> {
-        match State::read(&mut self.reader, self.n) {
-            Ok(s) => Ok(Next::State(s)),
+        match StateFrame::read(&mut self.reader, self.n, self.n_ranges) {
+            Ok(f) => Ok(Next::State(f.state, f.ranges)),
             Err(e) if e.kind() == ErrorKind::UnexpectedEof => Ok(Next::Closed),
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
                 Ok(Next::Timeout("no state from the sim".into()))
@@ -411,11 +453,68 @@ fn open_imu(spec: &str) -> Result<Box<dyn Imu>, String> {
     Ok(imu)
 }
 
+/// A parsed `--tof` value.
+#[derive(Debug, PartialEq)]
+enum TofSpec<'a> {
+    Sim,
+    Chips {
+        i2c: &'a str,
+        gpio: &'a str,
+        pins: Vec<u32>,
+    },
+}
+
+fn tof_spec(spec: &str) -> Result<TofSpec<'_>, String> {
+    let usage = || format!("--tof {spec:?}: expected vl53l0x:I2C_DEV:GPIOCHIP:PIN,PIN,PIN or vl53l0x:sim");
+    let parts: Vec<&str> = spec.strip_prefix("vl53l0x:").ok_or_else(usage)?.split(':').collect();
+    let (i2c, gpio, list) = match parts[..] {
+        ["sim"] => return Ok(TofSpec::Sim),
+        [i2c, gpio, list] if !i2c.is_empty() && !gpio.is_empty() => (i2c, gpio, list),
+        _ => return Err(usage()),
+    };
+    let mut pins: Vec<u32> = Vec::new();
+    for p in list.split(',') {
+        let pin = p
+            .parse()
+            .map_err(|_| format!("--tof {spec:?}: bad XSHUT pin {p:?} (a GPIO line number)"))?;
+        if pins.contains(&pin) {
+            return Err(format!("--tof {spec:?}: pin {pin} is used twice"));
+        }
+        pins.push(pin);
+    }
+    if pins.len() > MAX_SENSORS {
+        return Err(format!("--tof {spec:?}: at most {MAX_SENSORS} sensors"));
+    }
+    Ok(TofSpec::Chips { i2c, gpio, pins })
+}
+
+/// `--tof vl53l0x:sim`: three sensors that see something at 0.8 m.
+const SIM_TOF_MM: u16 = 800;
+
+fn open_tof(spec: Option<&str>) -> Result<Option<TofArray>, String> {
+    let Some(spec) = spec else { return Ok(None) };
+    let tof = match tof_spec(spec)? {
+        TofSpec::Sim => {
+            let sim = SimTof::new(3, SIM_TOF_MM);
+            let pins = sim.pins();
+            TofArray::open(Box::new(sim), Box::new(pins))
+        }
+        // Its own handle on the bus the IMU uses; the loop uses one at a time.
+        TofSpec::Chips { i2c, gpio, pins } => LinuxI2c::open(i2c)
+            .and_then(|bus| Ok((bus, LinuxGpio::open(gpio, &pins)?)))
+            .and_then(|(bus, pins)| TofArray::open(Box::new(bus), Box::new(pins))),
+    };
+    tof.map(Some).map_err(|e| format!("tof: {e}"))
+}
+
 /// A hardware backend: the STS bus (`HwSource`) or the PWM supervisor MCU
 /// (`PwmSource`).
 trait Robot {
     fn read(&mut self) -> Result<State, String>;
     fn apply(&mut self, action: &Action) -> Result<(), String>;
+    fn measures_temperature(&self) -> bool {
+        true
+    }
 }
 
 impl<P: Port, I: Imu> Robot for HwSource<P, I> {
@@ -436,10 +535,15 @@ impl<P: Port, I: Imu> Robot for PwmSource<P, I> {
     fn apply(&mut self, action: &Action) -> Result<(), String> {
         PwmSource::apply(self, action)
     }
+
+    fn measures_temperature(&self) -> bool {
+        false // `pwmlink::NO_TEMPERATURE`
+    }
 }
 
 struct HwLink<R: Robot> {
     hw: R,
+    tof: Option<TofArray>,
     end: Option<Instant>,
 }
 
@@ -457,13 +561,26 @@ impl<R: Robot> Link for HwLink<R> {
             return Ok(Next::Closed);
         }
         match self.hw.read() {
-            Ok(s) => Ok(Next::State(s)),
+            Ok(s) => {
+                let ranges = self.tof.as_ref().map_or(Vec::new(), |t| t.ranges(Instant::now()));
+                Ok(Next::State(s, ranges))
+            }
             Err(e) => Ok(Next::Timeout(e)),
         }
     }
 
     fn send(&mut self, action: &Action) -> Result<(), String> {
         self.hw.apply(action).map_err(|e| format!("action: {e}"))
+    }
+
+    fn poll_ranges(&mut self) {
+        if let Some(t) = self.tof.as_mut() {
+            t.poll(Instant::now());
+        }
+    }
+
+    fn measures_temperature(&self) -> bool {
+        self.hw.measures_temperature()
     }
 
     fn closed_name(&self) -> &'static str {
@@ -488,15 +605,18 @@ fn end_time(args: &Args) -> Option<Instant> {
 
 fn hw_link<P: Port + 'static>(args: &Args, port: P, map: JointMap) -> Result<Box<dyn Link>, String> {
     let imu = open_imu(args.imu.as_deref().expect("checked in parse_args")).map_err(|e| format!("imu: {e}"))?;
+    let tof = open_tof(args.tof.as_deref())?; // before the servo link: a missing sensor stops here
     let hw = HwSource::new(Bus::new(port), map, imu).map_err(|e| format!("servo bus: {e}"))?;
     Ok(Box::new(HwLink {
         hw,
+        tof,
         end: end_time(args),
     }))
 }
 
 fn pwm_link<P: Port + 'static>(args: &Args, port: P, hello: &Hello) -> Result<Box<dyn Link>, String> {
     let imu = open_imu(args.imu.as_deref().expect("checked in parse_args")).map_err(|e| format!("imu: {e}"))?;
+    let tof = open_tof(args.tof.as_deref())?; // before the servo link: a missing sensor stops here
     let default: Vec<f64> = hello.joints.iter().map(|j| j.default).collect();
     let hw = PwmSource::new(port, imu, &default, hello.control_dt)?;
     if !hw.mcu_tilt_sensor() {
@@ -504,6 +624,7 @@ fn pwm_link<P: Port + 'static>(args: &Args, port: P, hello: &Hello) -> Result<Bo
     }
     Ok(Box::new(HwLink {
         hw,
+        tof,
         end: end_time(args),
     }))
 }
@@ -514,17 +635,28 @@ fn open_link(args: &Args) -> Result<(Hello, Box<dyn Link>), String> {
         stream.set_nodelay(true).map_err(|e| e.to_string())?;
         let writer = stream.try_clone().map_err(|e| e.to_string())?;
         let mut reader = BufReader::new(stream);
-        let hello = Hello::read(&mut reader).map_err(|e| format!("hello: {e}"))?;
+        let HelloFrame { hello, n_ranges } = HelloFrame::read(&mut reader).map_err(|e| format!("hello: {e}"))?;
         reader
             .get_ref()
             .set_read_timeout(Some(args.state_timeout))
             .map_err(|e| e.to_string())?;
         let n = hello.joints.len();
-        return Ok((hello, Box::new(SimLink { reader, writer, n })));
+        return Ok((
+            hello,
+            Box::new(SimLink {
+                reader,
+                writer,
+                n,
+                n_ranges,
+            }),
+        ));
     }
     let path = args.hello.as_deref().expect("checked in parse_args");
     let mut f = File::open(path).map_err(|e| format!("hello {path:?}: {e}"))?;
-    let hello = Hello::read(&mut f).map_err(|e| format!("hello {path:?}: {e}"))?;
+    // The joint contract only: on hardware the ranges come from `--tof`.
+    let hello = HelloFrame::read(&mut f)
+        .map_err(|e| format!("hello {path:?}: {e}"))?
+        .hello;
     if args.pwm {
         let link = match &args.device {
             Some(dev) => pwm_link(args, open_device(dev).map_err(|e| format!("{dev}: {e}"))?, &hello)?,
@@ -558,6 +690,9 @@ fn run(args: &Args) -> Result<ExitCode, String> {
         args.joint_vel_lag,
         args.joint_feedback,
     )?;
+    if let Some((after, blend)) = args.hold_still {
+        controller = Box::new(HoldStill::new(controller, &hello, after, blend)?);
+    }
     let mut gate = CommandGate::new(GateLimits::default());
     let mut sup = Supervisor::new(
         &hello,
@@ -590,10 +725,15 @@ fn run(args: &Args) -> Result<ExitCode, String> {
     let mut last_step = 0u64;
     let mut prev_start: Option<Instant> = None;
     let mut pacer = Pacer::new(Duration::from_secs_f64(dt));
+    // The last period's status, for the final packet of a run.
+    let mut last_status: Option<Status> = None;
     loop {
-        let state = match link.next()? {
-            Next::State(s) => s,
+        let (state, ranges) = match link.next()? {
+            Next::State(s, r) => (s, r),
             Next::Closed => {
+                if args.connect.is_empty() {
+                    send_final_status(&mut channel, &mut stats, last_status, sup.latched);
+                }
                 close_log(&mut log, &mut stats);
                 println!("{}", summary(link.closed_name(), &stats, &sup, &gate));
                 return Ok(ExitCode::SUCCESS);
@@ -609,6 +749,7 @@ fn run(args: &Args) -> Result<ExitCode, String> {
                     fault_bits: sup.latched,
                     targets: off,
                 });
+                send_final_status(&mut channel, &mut stats, last_status, sup.latched);
                 close_log(&mut log, &mut stats);
                 println!("{}", summary("state_timeout", &stats, &sup, &gate));
                 return Ok(ExitCode::from(3));
@@ -643,6 +784,29 @@ fn run(args: &Args) -> Result<ExitCode, String> {
         link.send(&action)?;
         controller.sent(&action.targets);
         let compute = start.elapsed();
+        if let Some(ch) = channel.as_mut().filter(|_| args.status) {
+            let status = Status {
+                step: state.step,
+                time: state.time,
+                quat: state.quat,
+                gyro: state.gyro,
+                cmd,
+                bus_voltage: state.bus_voltage,
+                // The host must not show a placeholder as a healthy servo.
+                max_temperature: if link.measures_temperature() {
+                    state.max_temperature
+                } else {
+                    f64::NAN
+                },
+                bits: action.fault_bits,
+                torque_enable: action.torque_enable,
+                ranges,
+            };
+            ch.send_status(&status);
+            stats.channel = ch.filter.stats;
+            last_status = Some(status);
+        }
+        link.poll_ranges();
         if let Some(l) = log.as_mut() {
             // After the action is sent, so logging never delays it.
             let t0 = *t0.get_or_insert(start);
@@ -668,6 +832,19 @@ fn run(args: &Args) -> Result<ExitCode, String> {
             }
             stats.deadline_misses = pacer.misses;
         }
+    }
+}
+
+/// One last status with torque off, so the host learns why the packets stop.
+/// `last` is `None` without `--status`. The ranges are no longer fresh.
+fn send_final_status(channel: &mut Option<CommandChannel>, stats: &mut Stats, last: Option<Status>, latched: u32) {
+    if let (Some(ch), Some(mut s)) = (channel.as_mut(), last) {
+        s.torque_enable = false;
+        s.bits = latched;
+        s.cmd = Command::default();
+        s.ranges.fill(f64::NAN);
+        ch.send_status(&s);
+        stats.channel = ch.filter.stats;
     }
 }
 
@@ -706,13 +883,17 @@ mod tests {
         let imu: Box<dyn Imu> = Box::new(UprightImu);
         let mut hw = HwSource::new(Bus::new(sim_port(&map.ids())), map, imu).unwrap();
         hw.bus.port.bus.tables.retain(|(id, _)| ids_on_bus.contains(id));
-        HwLink { hw, end: None }
+        HwLink {
+            hw,
+            tof: None,
+            end: None,
+        }
     }
 
     #[test]
     fn a_silent_servo_is_a_state_timeout() {
         let all: Vec<u8> = (1..=10).collect();
-        assert!(matches!(link(&all).next(), Ok(Next::State(_))));
+        assert!(matches!(link(&all).next(), Ok(Next::State(..))));
         let mut l = link(&[1, 2, 3]);
         match l.next() {
             Ok(Next::Timeout(why)) => assert!(why.contains('4'), "{why}"),
@@ -737,5 +918,62 @@ mod tests {
         assert_eq!(l.hw.torque_on(), Some(false));
         let t = &l.hw.bus.port.bus.tables;
         assert!(t.iter().all(|(_, r)| r[addr::TORQUE_ENABLE as usize] == 0));
+    }
+
+    #[test]
+    fn ranges_read_after_the_action_come_with_the_next_state() {
+        let all: Vec<u8> = (1..=10).collect();
+        let mut l = link(&all);
+        assert!(matches!(l.next(), Ok(Next::State(_, r)) if r.is_empty()));
+        l.tof = open_tof(Some("vl53l0x:sim")).unwrap();
+        for k in 0..4 {
+            let Ok(Next::State(_, r)) = l.next() else {
+                panic!("no state")
+            };
+            assert_eq!(r.len(), 3);
+            assert_eq!(r.iter().filter(|v| **v == 0.8).count(), k.min(3), "{r:?}");
+            l.poll_ranges();
+        }
+    }
+
+    #[test]
+    fn a_pwm_build_does_not_claim_a_temperature() {
+        assert!(link(&(1..=10).collect::<Vec<u8>>()).measures_temperature());
+        let imu: Box<dyn Imu> = Box::new(UprightImu);
+        let hw = PwmSource::new(SimMcu::ds3218(), imu, &[0.0; 10], 0.02).unwrap();
+        let l = HwLink {
+            hw,
+            tof: None,
+            end: None,
+        };
+        assert!(!l.measures_temperature());
+    }
+
+    #[test]
+    fn tof_specs() {
+        assert_eq!(tof_spec("vl53l0x:sim"), Ok(TofSpec::Sim));
+        assert_eq!(
+            tof_spec("vl53l0x:/dev/i2c-1:/dev/gpiochip0:17,27,22"),
+            Ok(TofSpec::Chips {
+                i2c: "/dev/i2c-1",
+                gpio: "/dev/gpiochip0",
+                pins: vec![17, 27, 22]
+            })
+        );
+        for (bad, why) in [
+            ("sim", "expected"),
+            ("vl53l1x:sim", "expected"),
+            ("vl53l0x:", "expected"),
+            ("vl53l0x:/dev/i2c-1", "expected"),
+            ("vl53l0x:/dev/i2c-1:17,27,22", "expected"),
+            ("vl53l0x::/dev/gpiochip0:17", "expected"),
+            ("vl53l0x:/dev/i2c-1:/dev/gpiochip0:", "bad XSHUT pin"),
+            ("vl53l0x:/dev/i2c-1:/dev/gpiochip0:17,-2", "bad XSHUT pin"),
+            ("vl53l0x:/dev/i2c-1:/dev/gpiochip0:17,27,17", "twice"),
+            ("vl53l0x:/dev/i2c-1:/dev/gpiochip0:1,2,3,4,5,6,7,8,9", "at most"),
+        ] {
+            let e = tof_spec(bad).unwrap_err();
+            assert!(e.contains(why), "{bad}: {e}");
+        }
     }
 }

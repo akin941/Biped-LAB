@@ -1,0 +1,1100 @@
+{
+  "task": "MAC-61",
+  "work_package": "WP6-05",
+  "env_label": "mac-m5",
+  "date": "2026-12-18",
+  "revision": "7434711",
+  "branch": "claude/project-thread-8tmecl",
+  "policy": {
+    "run": "mac54",
+    "file": "policy.bpml",
+    "sha256": "4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98"
+  },
+  "model": "biped_ds3218b_heavy",
+  "torque_limit": 1.96,
+  "motor_no_load_speed": 7.0,
+  "joint_feedback": "commanded",
+  "seeds": "0:40",
+  "benchmarks": {
+    "tof3_odometry": {
+      "sensor": "tof3",
+      "pose": "odometry",
+      "odom_vx_gain": 1.11,
+      "passed": 37,
+      "total": 40,
+      "pass_rate": 0.925,
+      "required_rate": 0.9,
+      "failure_kinds": {
+        "clearance": 3
+      },
+      "failed": [
+        {
+          "seed": 8,
+          "reasons": [
+            "clearance 0.085 m < 0.1"
+          ],
+          "min_clearance_m": 0.0851,
+          "final_pose_error_m": 0.1131,
+          "time_s": 22.08,
+          "fell": false,
+          "obstacle_contact_periods": 0,
+          "bits_seen": 0
+        },
+        {
+          "seed": 15,
+          "reasons": [
+            "clearance 0.099 m < 0.1"
+          ],
+          "min_clearance_m": 0.0985,
+          "final_pose_error_m": 0.1703,
+          "time_s": 21.68,
+          "fell": false,
+          "obstacle_contact_periods": 0,
+          "bits_seen": 0
+        },
+        {
+          "seed": 39,
+          "reasons": [
+            "clearance 0.095 m < 0.1"
+          ],
+          "min_clearance_m": 0.0951,
+          "final_pose_error_m": 0.1714,
+          "time_s": 25.68,
+          "fell": false,
+          "obstacle_contact_periods": 0,
+          "bits_seen": 0
+        }
+      ],
+      "falls": 0,
+      "bits": 0,
+      "contact_periods": 0,
+      "min_clearance_m": 0.0851,
+      "max_final_pose_error_m": 0.2869,
+      "mean_time_s": 18.33,
+      "max_time_s": 47.56,
+      "runs": [
+        {
+          "course": "random_0",
+          "passed": true,
+          "reasons": [],
+          "time_s": 20.28,
+          "path_m": 3.61,
+          "min_clearance_m": 0.1449,
+          "final_pose_error_m": 0.2171,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_1",
+          "passed": true,
+          "reasons": [],
+          "time_s": 27.38,
+          "path_m": 4.704,
+          "min_clearance_m": 0.1263,
+          "final_pose_error_m": 0.1928,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_2",
+          "passed": true,
+          "reasons": [],
+          "time_s": 17.68,
+          "path_m": 3.239,
+          "min_clearance_m": 0.183,
+          "final_pose_error_m": 0.1282,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 30.68,
+          "path_m": 5.444,
+          "min_clearance_m": 0.1036,
+          "final_pose_error_m": 0.1324,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_4",
+          "passed": true,
+          "reasons": [],
+          "time_s": 17.18,
+          "path_m": 3.263,
+          "min_clearance_m": 0.211,
+          "final_pose_error_m": 0.1125,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 20.98,
+          "path_m": 3.647,
+          "min_clearance_m": 0.1215,
+          "final_pose_error_m": 0.1827,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_6",
+          "passed": true,
+          "reasons": [],
+          "time_s": 12.76,
+          "path_m": 2.295,
+          "min_clearance_m": 0.2127,
+          "final_pose_error_m": 0.0491,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_7",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.76,
+          "path_m": 2.816,
+          "min_clearance_m": 0.5472,
+          "final_pose_error_m": 0.0969,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_8",
+          "passed": false,
+          "reasons": [
+            "clearance 0.085 m < 0.1"
+          ],
+          "time_s": 22.08,
+          "path_m": 3.893,
+          "min_clearance_m": 0.0851,
+          "final_pose_error_m": 0.1131,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_9",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.56,
+          "path_m": 2.746,
+          "min_clearance_m": 0.3253,
+          "final_pose_error_m": 0.1108,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_10",
+          "passed": true,
+          "reasons": [],
+          "time_s": 17.08,
+          "path_m": 3.259,
+          "min_clearance_m": 0.1806,
+          "final_pose_error_m": 0.1499,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_11",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.36,
+          "path_m": 2.8,
+          "min_clearance_m": 0.1729,
+          "final_pose_error_m": 0.0668,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_12",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.56,
+          "path_m": 2.487,
+          "min_clearance_m": 0.2504,
+          "final_pose_error_m": 0.1033,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_13",
+          "passed": true,
+          "reasons": [],
+          "time_s": 12.46,
+          "path_m": 2.256,
+          "min_clearance_m": 0.2862,
+          "final_pose_error_m": 0.0818,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_14",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.66,
+          "path_m": 2.522,
+          "min_clearance_m": 0.2251,
+          "final_pose_error_m": 0.0653,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_15",
+          "passed": false,
+          "reasons": [
+            "clearance 0.099 m < 0.1"
+          ],
+          "time_s": 21.68,
+          "path_m": 3.698,
+          "min_clearance_m": 0.0985,
+          "final_pose_error_m": 0.1703,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_16",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.96,
+          "path_m": 2.858,
+          "min_clearance_m": 0.5146,
+          "final_pose_error_m": 0.1237,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_17",
+          "passed": true,
+          "reasons": [],
+          "time_s": 20.98,
+          "path_m": 3.594,
+          "min_clearance_m": 0.1233,
+          "final_pose_error_m": 0.101,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_18",
+          "passed": true,
+          "reasons": [],
+          "time_s": 12.96,
+          "path_m": 2.402,
+          "min_clearance_m": 0.3149,
+          "final_pose_error_m": 0.074,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_19",
+          "passed": true,
+          "reasons": [],
+          "time_s": 17.28,
+          "path_m": 3.172,
+          "min_clearance_m": 0.1445,
+          "final_pose_error_m": 0.0541,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_20",
+          "passed": true,
+          "reasons": [],
+          "time_s": 18.88,
+          "path_m": 3.441,
+          "min_clearance_m": 0.1966,
+          "final_pose_error_m": 0.1514,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_21",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.86,
+          "path_m": 2.571,
+          "min_clearance_m": 0.2261,
+          "final_pose_error_m": 0.0691,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_22",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.96,
+          "path_m": 2.837,
+          "min_clearance_m": 0.3556,
+          "final_pose_error_m": 0.1165,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_23",
+          "passed": true,
+          "reasons": [],
+          "time_s": 12.86,
+          "path_m": 2.323,
+          "min_clearance_m": 0.2003,
+          "final_pose_error_m": 0.073,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_24",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.36,
+          "path_m": 2.937,
+          "min_clearance_m": 0.3306,
+          "final_pose_error_m": 0.1015,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_25",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.66,
+          "path_m": 3.0,
+          "min_clearance_m": 0.2342,
+          "final_pose_error_m": 0.0973,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_26",
+          "passed": true,
+          "reasons": [],
+          "time_s": 12.96,
+          "path_m": 2.398,
+          "min_clearance_m": 0.4134,
+          "final_pose_error_m": 0.0881,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_27",
+          "passed": true,
+          "reasons": [],
+          "time_s": 20.28,
+          "path_m": 3.197,
+          "min_clearance_m": 0.1688,
+          "final_pose_error_m": 0.1047,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_28",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.46,
+          "path_m": 3.119,
+          "min_clearance_m": 0.2948,
+          "final_pose_error_m": 0.1233,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_29",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.96,
+          "path_m": 2.542,
+          "min_clearance_m": 0.1575,
+          "final_pose_error_m": 0.0971,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_30",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.06,
+          "path_m": 3.06,
+          "min_clearance_m": 0.2221,
+          "final_pose_error_m": 0.0867,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_31",
+          "passed": true,
+          "reasons": [],
+          "time_s": 47.56,
+          "path_m": 8.357,
+          "min_clearance_m": 0.1057,
+          "final_pose_error_m": 0.2869,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_32",
+          "passed": true,
+          "reasons": [],
+          "time_s": 23.58,
+          "path_m": 4.152,
+          "min_clearance_m": 0.1351,
+          "final_pose_error_m": 0.1736,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_33",
+          "passed": true,
+          "reasons": [],
+          "time_s": 24.88,
+          "path_m": 4.491,
+          "min_clearance_m": 0.1459,
+          "final_pose_error_m": 0.248,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_34",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.06,
+          "path_m": 2.568,
+          "min_clearance_m": 0.1876,
+          "final_pose_error_m": 0.0672,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_35",
+          "passed": true,
+          "reasons": [],
+          "time_s": 19.38,
+          "path_m": 3.447,
+          "min_clearance_m": 0.1453,
+          "final_pose_error_m": 0.1169,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_36",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.06,
+          "path_m": 3.009,
+          "min_clearance_m": 0.1764,
+          "final_pose_error_m": 0.0811,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_37",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.66,
+          "path_m": 2.946,
+          "min_clearance_m": 0.2524,
+          "final_pose_error_m": 0.1285,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_38",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.86,
+          "path_m": 3.048,
+          "min_clearance_m": 0.4146,
+          "final_pose_error_m": 0.1183,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_39",
+          "passed": false,
+          "reasons": [
+            "clearance 0.095 m < 0.1"
+          ],
+          "time_s": 25.68,
+          "path_m": 3.995,
+          "min_clearance_m": 0.0951,
+          "final_pose_error_m": 0.1714,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        }
+      ]
+    },
+    "fan31_oracle": {
+      "sensor": "fan31",
+      "pose": "oracle",
+      "odom_vx_gain": null,
+      "passed": 39,
+      "total": 40,
+      "pass_rate": 0.975,
+      "required_rate": 0.95,
+      "failure_kinds": {
+        "clearance": 1
+      },
+      "failed": [
+        {
+          "seed": 39,
+          "reasons": [
+            "clearance 0.100 m < 0.1"
+          ],
+          "min_clearance_m": 0.0999,
+          "final_pose_error_m": null,
+          "time_s": 28.28,
+          "fell": false,
+          "obstacle_contact_periods": 0,
+          "bits_seen": 0
+        }
+      ],
+      "falls": 0,
+      "bits": 0,
+      "contact_periods": 0,
+      "min_clearance_m": 0.0999,
+      "max_final_pose_error_m": 0,
+      "mean_time_s": 16.59,
+      "max_time_s": 28.28,
+      "runs": [
+        {
+          "course": "random_0",
+          "passed": true,
+          "reasons": [],
+          "time_s": 19.28,
+          "path_m": 3.63,
+          "min_clearance_m": 0.1384,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_1",
+          "passed": true,
+          "reasons": [],
+          "time_s": 22.38,
+          "path_m": 4.224,
+          "min_clearance_m": 0.1477,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_2",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.56,
+          "path_m": 3.184,
+          "min_clearance_m": 0.1369,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_3",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.66,
+          "path_m": 3.197,
+          "min_clearance_m": 0.1473,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_4",
+          "passed": true,
+          "reasons": [],
+          "time_s": 17.28,
+          "path_m": 3.352,
+          "min_clearance_m": 0.1763,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_5",
+          "passed": true,
+          "reasons": [],
+          "time_s": 17.18,
+          "path_m": 3.262,
+          "min_clearance_m": 0.1374,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_6",
+          "passed": true,
+          "reasons": [],
+          "time_s": 12.56,
+          "path_m": 2.299,
+          "min_clearance_m": 0.1367,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_7",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.36,
+          "path_m": 2.947,
+          "min_clearance_m": 0.5592,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_8",
+          "passed": true,
+          "reasons": [],
+          "time_s": 22.18,
+          "path_m": 4.164,
+          "min_clearance_m": 0.1432,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_9",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.96,
+          "path_m": 2.852,
+          "min_clearance_m": 0.2208,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_10",
+          "passed": true,
+          "reasons": [],
+          "time_s": 17.08,
+          "path_m": 3.335,
+          "min_clearance_m": 0.1581,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_11",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.96,
+          "path_m": 2.603,
+          "min_clearance_m": 0.1538,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_12",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.56,
+          "path_m": 2.54,
+          "min_clearance_m": 0.1564,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_13",
+          "passed": true,
+          "reasons": [],
+          "time_s": 12.66,
+          "path_m": 2.337,
+          "min_clearance_m": 0.2152,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_14",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.56,
+          "path_m": 2.538,
+          "min_clearance_m": 0.1419,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_15",
+          "passed": true,
+          "reasons": [],
+          "time_s": 20.78,
+          "path_m": 3.919,
+          "min_clearance_m": 0.1487,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_16",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.56,
+          "path_m": 2.988,
+          "min_clearance_m": 0.5403,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_17",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.26,
+          "path_m": 2.549,
+          "min_clearance_m": 0.1303,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_18",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.46,
+          "path_m": 2.511,
+          "min_clearance_m": 0.2966,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_19",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.26,
+          "path_m": 3.132,
+          "min_clearance_m": 0.14,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_20",
+          "passed": true,
+          "reasons": [],
+          "time_s": 17.68,
+          "path_m": 3.405,
+          "min_clearance_m": 0.1542,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_21",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.96,
+          "path_m": 2.611,
+          "min_clearance_m": 0.1445,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_22",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.46,
+          "path_m": 2.982,
+          "min_clearance_m": 0.3367,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_23",
+          "passed": true,
+          "reasons": [],
+          "time_s": 12.96,
+          "path_m": 2.367,
+          "min_clearance_m": 0.1288,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_24",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.86,
+          "path_m": 3.062,
+          "min_clearance_m": 0.2907,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_25",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.96,
+          "path_m": 3.088,
+          "min_clearance_m": 0.1488,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_26",
+          "passed": true,
+          "reasons": [],
+          "time_s": 13.36,
+          "path_m": 2.499,
+          "min_clearance_m": 0.4493,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_27",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.76,
+          "path_m": 2.747,
+          "min_clearance_m": 0.1454,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_28",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.66,
+          "path_m": 3.244,
+          "min_clearance_m": 0.3068,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_29",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.06,
+          "path_m": 2.632,
+          "min_clearance_m": 0.1334,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_30",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.16,
+          "path_m": 3.116,
+          "min_clearance_m": 0.1358,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_31",
+          "passed": true,
+          "reasons": [],
+          "time_s": 22.08,
+          "path_m": 4.323,
+          "min_clearance_m": 0.1375,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_32",
+          "passed": true,
+          "reasons": [],
+          "time_s": 21.38,
+          "path_m": 4.176,
+          "min_clearance_m": 0.1346,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_33",
+          "passed": true,
+          "reasons": [],
+          "time_s": 19.38,
+          "path_m": 3.755,
+          "min_clearance_m": 0.1339,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_34",
+          "passed": true,
+          "reasons": [],
+          "time_s": 14.16,
+          "path_m": 2.639,
+          "min_clearance_m": 0.1358,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_35",
+          "passed": true,
+          "reasons": [],
+          "time_s": 18.38,
+          "path_m": 3.475,
+          "min_clearance_m": 0.1421,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_36",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.66,
+          "path_m": 2.983,
+          "min_clearance_m": 0.1398,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_37",
+          "passed": true,
+          "reasons": [],
+          "time_s": 15.36,
+          "path_m": 2.94,
+          "min_clearance_m": 0.1527,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_38",
+          "passed": true,
+          "reasons": [],
+          "time_s": 16.46,
+          "path_m": 3.197,
+          "min_clearance_m": 0.4053,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        },
+        {
+          "course": "random_39",
+          "passed": false,
+          "reasons": [
+            "clearance 0.100 m < 0.1"
+          ],
+          "time_s": 28.28,
+          "path_m": 4.307,
+          "min_clearance_m": 0.0999,
+          "final_pose_error_m": null,
+          "obstacle_contact_periods": 0,
+          "fell": false,
+          "bits_seen": 0
+        }
+      ]
+    }
+  },
+  "cloud_kinematic_same_seeds": {
+    "kinematic_tof3_odometry": {
+      "seeds_0_39_passed": 39,
+      "failed": [
+        {
+          "seed": 39,
+          "reasons": [
+            "not done: step 0: timeout after 60.0 s"
+          ]
+        }
+      ]
+    },
+    "kinematic_fan31_oracle": {
+      "seeds_0_39_passed": 40,
+      "failed": []
+    }
+  },
+  "acceptance_met": true
+}

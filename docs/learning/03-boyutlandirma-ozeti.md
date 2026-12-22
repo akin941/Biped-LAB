@@ -1,4 +1,28 @@
-# Kendi robotumuzun boyutlandırması: özet (WP4-01, G4.1)
+# Kendi robotumuzun boyutlandırması: özet (WP4-01, WP4-42, G4.1)
+
+## Bugünkü robot (2026-12-22): 1,17 kg, 10 × DS3218MG
+Servo sınırı: 1,96 N·m (6 V, satıcı verisi). Torklar referans politikadan (Mac, MAC-54,
+zorlaştırılmış yürüyüş testi).
+
+| Eklem | Yürürken en yüksek tork | Pay (sınır / en yüksek) | 2× pay var mı? |
+|---|---|---|---|
+| Kalça yaw | 0,42 N·m | 4,7× | evet |
+| Kalça roll | 1,05 N·m | 1,9× | **az farkla hayır** |
+| Kalça pitch | 1,08 N·m | 1,8× | **az farkla hayır** |
+| Diz | 1,00 N·m | 2,0× | sınırda |
+| Bilek pitch | 0,84 N·m | 2,3× | evet |
+
+- **Hız payı da 2× değil:** diz ve kalça pitch zamanın %95'inde 5,2 rad/s'nin altında;
+  servonun boşta hızı 7 rad/s. Eğitim bu sınırla yapıldı ve robot yürüyor, ama fazla payı yok.
+- **Güç:** yürürken ortalama 2,5–3,2 A, en fazla 7,9 A; pil ~18–22 dakika (bulut, WP4-42).
+- **Senden istenen karar (G4.1):** ölçüt "en az 2× pay" diyor. Bu servo iki eklemde
+  1,8–1,9×'te kalıyor. Simülasyonda sorun çıkmıyor; önerim bunu kabul etmek ve satın
+  almayı önce tek servoluk deneme setiyle başlatmak. Kabul etmezsen daha güçlü (ve pahalı)
+  servo ya da daha hafif gövde gerekir.
+
+Aşağısı ilk taslağın (0,51 kg) hesabıdır; tarihçe olarak duruyor.
+
+---
 
 **Ortam:** statik hesaplar bulutta, yürüme tabanlı tahminler GitHub Linux CI'da
 (gha-linux) yapıldı. Hepsi simülasyon; donanım ölçümü yok. Ayrıntı:

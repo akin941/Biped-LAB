@@ -55,6 +55,18 @@ class NavLimits:
     # sensor range): rad of extra cost per metre short. Without it a heading that is
     # free for clear_dist but then meets a wall ties with an open doorway.
     shortfall_cost: float = 1.0
+    # WP6-06: remember range hits (world frame, from the pose the navigator is given)
+    # for this many seconds, so a box that left a narrow sensor cone still blocks;
+    # 0 = off. Hits on a 2 cm grid, at most memory_points of them.
+    memory_s: float = 5.0
+    memory_points: int = 300
+    # WP6-14: track clusters of current hits; a cluster that has moved consistently
+    # (>= predict_min_speed over 3 readings) also blocks where it will be over the
+    # next predict_s seconds. 0 = off, the default: in the cloud kinematic test 1 s
+    # helps random movers a little (tof3 2 movers 81 -> 85 / 100) but crossing.json
+    # drops to 0.0003 m clearance and a static tour fails (WP6-14, not adopted).
+    predict_s: float = 0.0
+    predict_min_speed: float = 0.04
 
 
 @dataclass(frozen=True)
@@ -97,6 +109,23 @@ class RangeFan:
                 out[i] = m
         return out
 
+    def per_sensor(self, ranges: Sequence[float]) -> list[float]:
+        """One value per sensor (cone minimum), in the order of the cones; without
+        cones every beam is a sensor."""
+        if self.cones is None:
+            return list(ranges)
+        return [min(ranges[i] for i in cone) for cone in self.cones]
+
+    def per_beam(self, readings: Sequence[float]) -> list[float]:
+        """The inverse of :meth:`per_sensor`: every beam of a cone gets its reading."""
+        if self.cones is None:
+            return list(readings)
+        out = [self.max_range] * len(self.angles)
+        for cone, r in zip(self.cones, readings, strict=True):
+            for i in cone:
+                out[i] = r
+        return out
+
 
 @dataclass
 class Status:
@@ -126,6 +155,7 @@ def choose_heading(
     fan: RangeFan,
     lim: NavLimits,
     side: float = 0.0,
+    remembered: tuple[np.ndarray, np.ndarray] | None = None,
 ) -> tuple[float | None, float]:
     """Follow-the-gap on robot-wide corridors (``side`` > 0 / < 0: the detour so far
     passes left / right of the goal bearing; a detour on the other side costs
@@ -134,6 +164,12 @@ def choose_heading(
     ahead when blocked)."""
     r = np.asarray(ranges, dtype=float)
     a = np.asarray(fan.angles, dtype=float)
+    # WP6-06: hits remembered from earlier scans (body-frame range, bearing) block
+    # corridors like current ones, but are not candidate headings.
+    rr, aa = r, a
+    if remembered is not None and len(remembered[0]):
+        rr = np.concatenate([r, remembered[0]])
+        aa = np.concatenate([a, remembered[1]])
     need = min(lim.clear_dist, goal_dist + lim.half_width)
     # The goal direction itself is a candidate; when it lies outside the fan the robot
     # turns towards it if the way out of the fan's edge is clear.
@@ -143,7 +179,7 @@ def choose_heading(
     best_free = 0.0
     best_cost = math.inf
     for h in candidates:
-        free = corridor_clearance(h, r, a, fan.max_range, lim.half_width)
+        free = corridor_clearance(h, rr, aa, fan.max_range, lim.half_width)
         if free < need:
             continue
         dev = wrap(h - goal_bearing)
@@ -153,7 +189,7 @@ def choose_heading(
         if cost < best_cost - 1e-9:
             best, best_free, best_cost = h, free, cost
     if best is None:
-        return None, corridor_clearance(0.0, r, a, fan.max_range, lim.half_width)
+        return None, corridor_clearance(0.0, rr, aa, fan.max_range, lim.half_width)
     if best in (lo, hi) and abs(goal_bearing) > abs(best):
         best = goal_bearing  # beyond the fan's edge: turn towards the goal itself
     return best, best_free
@@ -177,6 +213,9 @@ class Navigator:
         self._step_t0: float | None = None
         self.min_front = math.inf
         self._side = 0.0  # side of the current detour around an obstacle, for hysteresis
+        self._memory: dict[tuple[int, int], tuple[float, float, float]] = {}  # cell -> x, y, t
+        # WP6-14 tracks: centroid x, y, velocity vx, vy, matches, last time
+        self._tracks: list[list[float]] = []
 
     def _advance(self, t: float, why: str) -> None:
         self.status.events.append(f"{t:.2f}s step {self.status.step} {why}")
@@ -185,6 +224,99 @@ class Navigator:
         self._side = 0.0
         if self.status.step >= len(self.mission):
             self.status.done = True
+
+    def _remember(
+        self, t: float, pose: Pose2D, ranges: Sequence[float]
+    ) -> tuple[np.ndarray, np.ndarray] | None:
+        """Store this scan's hits; return the older remembered ones in the body frame.
+
+        A single-zone ToF cone only says "something at r somewhere in the cone", so its
+        hit is stored as an arc over the cone's rays. Such arcs pile up as phantoms
+        across a doorway (MAC-62: the robot walked round the wall instead), so every
+        reading also clears remembered points it sees through: inside its cone (or
+        beam) and nearer than what it measures now."""
+        lim = self.lim
+        if lim.memory_s <= 0:
+            return None
+        mem = self._memory
+        fan = self.fan
+        angles = np.asarray(fan.angles)
+        r_now = np.asarray(ranges, dtype=float)
+        if fan.cones:
+            zones = [(angles[list(c)].min(), angles[list(c)].max(), float(r_now[c[0]]),
+                      angles[list(c)]) for c in fan.cones]  # fmt: skip
+        else:
+            half = float(np.min(np.diff(angles))) / 2 if len(angles) > 1 else 0.01
+            zones = [(a - half, a + half, float(r), np.array([a]))
+                     for a, r in zip(angles, r_now, strict=True)]  # fmt: skip
+        for k, (x, y, t0) in list(mem.items()):
+            if t - t0 > lim.memory_s:
+                del mem[k]
+                continue
+            dist = math.hypot(x - pose.x, y - pose.y)
+            bear = wrap(math.atan2(y - pose.y, x - pose.x) - pose.yaw)
+            if any(lo <= bear <= hi and dist < r - 0.03 for lo, hi, r, _ in zones):
+                del mem[k]  # seen through now
+        old = [(x, y) for x, y, _ in mem.values()]
+        hits: list[tuple[float, float]] = []
+        for _, _, r, rays in zones:
+            if r < fan.max_range - 1e-9:
+                for a in rays:
+                    x = pose.x + r * math.cos(pose.yaw + a)
+                    y = pose.y + r * math.sin(pose.yaw + a)
+                    hits.append((x, y))
+                    mem[(round(x / 0.02), round(y / 0.02))] = (x, y, t)
+        while len(mem) > lim.memory_points:
+            del mem[min(mem, key=lambda k: mem[k][2])]
+        if lim.predict_s > 0:
+            old += self._predict(t, hits)
+        if not old:
+            return None
+        pts = np.array(old)
+        dx, dy = pts[:, 0] - pose.x, pts[:, 1] - pose.y
+        return np.hypot(dx, dy), np.arctan2(dy, dx) - pose.yaw
+
+    def _predict(self, t: float, hits: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        """WP6-14: cluster this scan's hits (0.15 m links), match clusters to tracks by
+        nearest centroid (0.25 m), smooth their velocity, and return the hits of every
+        steadily moving cluster shifted along its velocity over ``predict_s``."""
+        lim = self.lim
+        clusters: list[list[tuple[float, float]]] = []
+        for p in hits:
+            near = [
+                c for c in clusters if any(math.hypot(p[0] - q[0], p[1] - q[1]) < 0.15 for q in c)
+            ]
+            merged = [p]
+            for c in near:
+                merged += c
+                clusters.remove(c)
+            clusters.append(merged)
+        tracks, out, used = [], [], set()
+        for c in clusters:
+            cx = sum(q[0] for q in c) / len(c)
+            cy = sum(q[1] for q in c) / len(c)
+            best, bd = None, 0.25
+            for i, tr in enumerate(self._tracks):
+                d = math.hypot(cx - tr[0], cy - tr[1])
+                if i not in used and d < bd and 0 < t - tr[5] <= 0.3:
+                    best, bd = i, d
+            if best is None:
+                tracks.append([cx, cy, 0.0, 0.0, 0.0, t])
+                continue
+            used.add(best)
+            tr = self._tracks[best]
+            dt = t - tr[5]
+            vx = 0.5 * tr[2] + 0.5 * (cx - tr[0]) / dt
+            vy = 0.5 * tr[3] + 0.5 * (cy - tr[1]) / dt
+            n = tr[4] + 1
+            tracks.append([cx, cy, vx, vy, n, t])
+            speed = math.hypot(vx, vy)
+            if n >= 3 and lim.predict_min_speed <= speed <= 0.6:
+                for k in range(1, 5):
+                    h = lim.predict_s * k / 4
+                    out += [(q[0] + vx * h, q[1] + vy * h) for q in c]
+        self._tracks = tracks
+        return out
 
     def update(self, t: float, pose: Pose2D, ranges: Sequence[float] | None) -> tuple[float, float]:
         """Velocity request (vx m/s, wz rad/s) for time ``t``; (0, 0) once done or failed."""
@@ -232,7 +364,10 @@ class Navigator:
         heading: float | None = bearing
         speed_scale = 1.0
         if ranges is not None:
-            heading, front = choose_heading(bearing, dist, ranges, self.fan, lim, self._side)
+            remembered = self._remember(t, pose, ranges)
+            heading, front = choose_heading(
+                bearing, dist, ranges, self.fan, lim, self._side, remembered
+            )
             self.min_front = min(self.min_front, front)
             if front < lim.slow_dist:
                 speed_scale = max(0.0, (front - lim.stop_dist) / (lim.slow_dist - lim.stop_dist))
