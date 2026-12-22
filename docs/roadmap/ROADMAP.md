@@ -4,7 +4,7 @@ Each phase has entry criteria, exit gate, and required evidence labels (ADR-0008
 Tasks are in [BACKLOG.md](BACKLOG.md). A phase gate is closed only when every
 gate item has evidence in the named environment.
 
-## Phase 0 — Research and foundation  *(status: exit gate pending CI)*
+## Phase 0 — Research and foundation  *(status: closed; CI green on main)*
 - **Entry:** empty repo.
 - **Deliver:** verified research, ADRs, architecture, backlog, CI, security plan, handoff doc.
 - **Exit gate:**
@@ -69,10 +69,10 @@ gate item has evidence in the named environment.
   - G4.4 Rust runtime drives the sim through a socket bridge at 50 Hz with the safety
     supervisor model — `gha-linux` + `mac-m5`
   - G4.5 BOM draft and actuator selection with cost — owner decision
-  - Status (2026-11-23): G4.2, G4.3, G4.4 met; G4.1 calcs done, owner review pending; G4.5
-    owner decision (servo on hold). Reference policy k3_6900 walks through the runtime with the
-    STS3215 model from 8 starts and in real time (MAC-46, 0 deadline misses under load). Turkish summary:
-    `docs/learning/06-faz4-durumu.md`.
+  - Status (2026-12-22): G4.2, G4.3, G4.4 met; G4.1 calcs done, owner review pending; G4.5
+    servo picked (10 × DS3218MG, 2026-11-23), purchase not approved. Reference policy for that build:
+    MAC-54 on `biped_ds3218b_heavy` (1.17 kg), 0 falls, vx ≥ 86 %, every joint ≤ 1.08 N·m, clean
+    through the runtime (mac-m5). Turkish summary: `docs/learning/06-faz4-durumu.md`.
 - **Owner gate:** explicit approval required before any purchase.
 
 ## Phase 5 — Physical prototype
