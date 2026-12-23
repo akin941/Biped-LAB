@@ -65,6 +65,7 @@ requirement of WP4-01 with a learned gait.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -72,7 +73,7 @@ import mujoco
 import numpy as np
 
 from bipedlab import REPO_ROOT
-from bipedlab.design import actuators, biped
+from bipedlab.design import actuators, biped, biped_v3
 from bipedlab.rl.velocity_env import axis_angle_matrix, rotate, rotate_inverse, stage_value
 
 DEFAULT_SCENE = REPO_ROOT / "simulation/custom-biped/biped_v1.xml"
@@ -82,6 +83,8 @@ DS3218_SCENE = REPO_ROOT / "simulation/custom-biped/biped_ds3218.xml"
 DS3218B_SCENE = REPO_ROOT / "simulation/custom-biped/biped_ds3218b.xml"
 # The same layout with off-the-shelf bracket masses, ~1.17 kg (WP5-15, MAC-51).
 DS3218B_HEAVY_SCENE = REPO_ROOT / "simulation/custom-biped/biped_ds3218b_heavy.xml"
+# WP8-01: v3, 1.22 m, to be used with V3_SCALE and V3_MOTORS.
+V3_SCENE = REPO_ROOT / "simulation/custom-biped/biped_v3.xml"
 JOINT_FEEDBACK = ("measured", "commanded")
 
 PHYSICS_DT = 0.005
@@ -178,6 +181,39 @@ SERVO_KP_SCALE = (0.7, 1.3)  # the servo's stiffness is not measured yet
 SUPPLY_SCALE = (0.85, 1.0)
 # Upper end of the DR delay draw over training (env steps, IT per PPO iteration).
 DR_DELAY_STAGES = [(0, 0), (1000 * IT, 1), (1500 * IT, 2)]
+
+
+@dataclass(frozen=True)
+class Scale:
+    """What depends on the size of the robot (WP8-02). The defaults are v1's (0.13 m legs)."""
+
+    twist_range: tuple[float, float, float] = (0.3, 0.2, 1.0)  # TWIST_RANGE
+    forward_min_vx: float = FORWARD_MIN_VX
+    turn_wz: tuple[float, float] = TURN_WZ
+    turn_fraction: float = TURN_FRACTION
+    track_lin_std2: float = TRACK_LIN_STD2
+    air_time_window: tuple[float, float] = AIR_TIME_WINDOW
+    foot_target_height: float = FOOT_TARGET_HEIGHT
+    push_dv: float = PUSH_DV
+    trunk_com: float = TRUNK_COM
+    slew_weight: float = -1.0  # WEIGHTS["action_slew"]
+
+
+# v3's legs are four times as long: speeds grow with the square root, 2 times, their squared
+# kernel 4 times, step times 2 times, lengths up to 4 times.
+V3_SCALE = Scale(
+    twist_range=(0.8, 0.4, 1.0),
+    forward_min_vx=0.3,
+    turn_wz=(0.3, 1.0),
+    turn_fraction=0.30,  # with 0.15 it turned 0.15 of 0.8 rad/s after 1,700 iterations
+    track_lin_std2=0.2,
+    air_time_window=(0.1, 0.5),  # from 0.2 s on it only learned to stand (WP8-02)
+    foot_target_height=0.06,
+    push_dv=0.4,
+    trunk_com=0.02,
+    slew_weight=-20.0,  # with -1 the knees asked for up to 17 rad/s, the supervisor allows 10
+)
+V3_MOTORS = biped_v3.MOTOR_SETS["biped_v3"]
 
 
 # Uneven floor (WP4-31/32): a periodic patch of square tiles at random heights. MAC-40
@@ -298,6 +334,10 @@ class BipedVelocityEnv:
     # UBEC / LiPo; under load the voltage drops and stall torque and no-load speed drop
     # with it (both scaled by one draw from SUPPLY_SCALE per env and reset).
     supply_dr: bool = False
+    # WP8-02: sizes of another body, and one torque-speed curve per joint (actuator order)
+    # instead of one straight line for all.
+    scale: Scale = field(default_factory=Scale)
+    motors: Sequence[biped_v3.Motor] | None = None
     model: mujoco.MjModel = field(init=False, repr=False)
     datas: list[mujoco.MjData] = field(init=False, repr=False)
 
@@ -333,6 +373,10 @@ class BipedVelocityEnv:
             m.actuator_forcelimited[:] = 1
         if self.motor_no_load_speed is not None and self.motor_no_load_speed <= 0:
             raise ValueError("motor_no_load_speed must be > 0")
+        if self.motors is not None:
+            if len(self.motors) != ACT_DIM or self.motor_no_load_speed or self.torque_limit:
+                raise ValueError(f"motors: {ACT_DIM} of them, and no other motor limits")
+            self._limits = biped_v3.MotorLimits(self.motors)
         self.model = m
         self.stall_torque = m.actuator_forcerange[:, 1].copy()
         self._kp0 = m.actuator_gainprm[:, 0].copy()
@@ -477,7 +521,7 @@ class BipedVelocityEnv:
 
     def _sample_dr_reset(self, i: int) -> None:
         rng = self._dr_rngs[i]
-        self.trunk_com[i] = rng.uniform(-TRUNK_COM, TRUNK_COM, 3)
+        self.trunk_com[i] = rng.uniform(-self.scale.trunk_com, self.scale.trunk_com, 3)
         self.armature_scale[i] = rng.uniform(*ARMATURE_SCALE, len(self.hinge_dofs))
         self.push_left[i] = rng.uniform(*PUSH_INTERVAL_S)
 
@@ -514,7 +558,7 @@ class BipedVelocityEnv:
         self.push_left -= STEP_DT
         for i in np.flatnonzero(self.push_left < 1e-6):
             rng = self._dr_rngs[int(i)]
-            self.datas[int(i)].qvel[0:2] += rng.uniform(-PUSH_DV, PUSH_DV, 2)
+            self.datas[int(i)].qvel[0:2] += rng.uniform(-self.scale.push_dv, self.scale.push_dv, 2)
             self.push_left[i] = rng.uniform(*PUSH_INTERVAL_S)
 
     # ----- commands -------------------------------------------------------------
@@ -529,12 +573,13 @@ class BipedVelocityEnv:
 
     def _sample_twist(self, i: int) -> None:
         rng = self._rngs[i]
-        twist = rng.uniform(-TWIST_RANGE, TWIST_RANGE)
+        most = np.array(self.scale.twist_range)
+        twist = rng.uniform(-most, most)
         r = rng.uniform()
         if r < FORWARD_FRACTION:
-            twist = np.array([max(abs(twist[0]), FORWARD_MIN_VX), 0.0, 0.0])
-        elif r < FORWARD_FRACTION + TURN_FRACTION:
-            twist = np.array([0.0, 0.0, rng.choice([-1.0, 1.0]) * rng.uniform(*TURN_WZ)])
+            twist = np.array([max(abs(twist[0]), self.scale.forward_min_vx), 0.0, 0.0])
+        elif r < FORWARD_FRACTION + self.scale.turn_fraction:
+            twist = np.array([0.0, 0.0, rng.choice([-1.0, 1.0]) * rng.uniform(*self.scale.turn_wz)])
         if rng.uniform() < STANDING_FRACTION:
             twist[:] = 0.0
         self.twist[i] = twist
@@ -697,11 +742,12 @@ class BipedVelocityEnv:
         q = s["joint_pos"]
         std = np.where(active[:, None], POSE_STD_WALKING, POSE_STD_STANDING)
         out = np.clip(self.soft_lo - q, 0, None) + np.clip(q - self.soft_hi, 0, None)
-        air = (self.air_time > AIR_TIME_WINDOW[0]) & (self.air_time < AIR_TIME_WINDOW[1])
+        shortest, longest = self.scale.air_time_window
+        air = (self.air_time > shortest) & (self.air_time < longest)
         foot_speed = np.linalg.norm(s["foot_vel_xy"], axis=2)
         clearance = s["foot_height"] - s["foot_height"].min(axis=1, keepdims=True)
         values = {
-            "track_linear_velocity": np.exp(-lin_err / TRACK_LIN_STD2),
+            "track_linear_velocity": np.exp(-lin_err / self.scale.track_lin_std2),
             "track_angular_velocity": np.exp(
                 -yaw_err / self.track_yaw_std2 - tilt_rate / TRACK_ANG_STD2
             ),
@@ -712,7 +758,9 @@ class BipedVelocityEnv:
             "action_rate_l2": np.sum(np.square(actions - self.last_action), axis=1),
             # Single-support time only: both feet in the air is not a step.
             "air_time": np.sum(air, axis=1) * s["contact"].any(axis=1) * active,
-            "foot_clearance": np.sum(np.abs(clearance - FOOT_TARGET_HEIGHT) * foot_speed, axis=1)
+            "foot_clearance": np.sum(
+                np.abs(clearance - self.scale.foot_target_height) * foot_speed, axis=1
+            )
             * active,
             "foot_slip": np.sum(np.square(foot_speed) * s["contact"], axis=1),
             "feet_collision": s["feet_touch"],
@@ -723,6 +771,7 @@ class BipedVelocityEnv:
             values["torque_over"] = np.sum(np.square(excess), axis=1)
         weights = dict(WEIGHTS)
         weights["action_rate_l2"] = stage_value(ACTION_RATE_STAGES, self.common_step)
+        weights["action_slew"] = self.scale.slew_weight
         return {k: (weights[k] * v * STEP_DT).astype(np.float32) for k, v in values.items()}
 
     def _apply_supply(self, i: int) -> None:
@@ -736,8 +785,13 @@ class BipedVelocityEnv:
 
     def _motor_limits(self, d: mujoco.MjData) -> None:
         """Set this physics step's force range from the joint speeds (WP4-28)."""
-        assert self.motor_no_load_speed is not None
         k = self._supply_k if self.supply_dr else 1.0
+        if self.motors is not None:
+            lo, hi = self._limits.force_range(d.qvel[self.actuator_dof], k)
+            self.model.actuator_forcerange[:, 0] = lo
+            self.model.actuator_forcerange[:, 1] = hi
+            return
+        assert self.motor_no_load_speed is not None
         lo, hi = actuators.motor_force_range(
             self.stall_torque * k, d.qvel[self.actuator_dof], self.motor_no_load_speed * k
         )
@@ -771,7 +825,7 @@ class BipedVelocityEnv:
                 self._wrap_xy(d)
             d.ctrl[:] = self._servo_ctrl(i, targets[i])
             self._apply_supply(i)
-            if self.motor_no_load_speed is None:
+            if self.motor_no_load_speed is None and self.motors is None:
                 mujoco.mj_step(self.model, d, nstep=DECIMATION)
             else:
                 for _ in range(DECIMATION):

@@ -272,7 +272,8 @@ def _cmd_robot_list(args: argparse.Namespace) -> int:
         except robots.RobotError as e:
             policy = str(e)
         print(f"{r.id}  {r.name}  [{r.status}]\n    can: {', '.join(r.capabilities)}")
-        print(f"    loads on: {', '.join(r.devices)}\n    {policy}")
+        devices = ", ".join(r.devices) or "no device, simulation only"
+        print(f"    loads on: {devices}\n    {policy}")
         if changed := r.changed_files():
             print(f"    CHANGED since it was frozen: {', '.join(changed)}")
     return 0

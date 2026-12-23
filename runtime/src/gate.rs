@@ -36,6 +36,18 @@ impl Default for GateLimits {
     }
 }
 
+impl GateLimits {
+    /// The defaults with another top speed (`--max-command`, WP8-02): a robot four times
+    /// as tall walks faster. Refused above what any robot here was trained for.
+    pub fn with_max(max: Command) -> Result<Self, String> {
+        let fits = |v: f64, most: f64| v > 0.0 && v <= most;
+        if !(fits(max.vx, 1.0) && fits(max.vy, 0.5) && fits(max.wz, 1.5)) {
+            return Err("--max-command: above 0, at most 1.0 m/s : 0.5 m/s : 1.5 rad/s".into());
+        }
+        Ok(GateLimits { max, ..Self::default() })
+    }
+}
+
 #[derive(Debug)]
 pub struct CommandGate {
     limits: GateLimits,
@@ -105,6 +117,27 @@ mod tests {
             c = gate.output(t, dt);
         }
         c
+    }
+
+    #[test]
+    fn another_top_speed_is_bounded_and_changes_nothing_else() {
+        let c = |vx, vy, wz| Command { vx, vy, wz };
+        let mut g = CommandGate::new(GateLimits::with_max(c(0.6, 0.3, 1.0)).unwrap());
+        for k in 0..100 {
+            g.submit(f64::from(k) * 0.02, c(5.0, -5.0, 5.0));
+            g.output(f64::from(k) * 0.02, 0.02);
+        }
+        assert_eq!(g.output(2.0, 0.02), c(0.6, -0.3, 1.0));
+        assert_eq!(run(&mut g, 2.5, 5.0, 0.02), Command::default()); // still times out
+        for bad in [
+            c(1.1, 0.3, 1.0),
+            c(0.6, 0.6, 1.0),
+            c(0.6, 0.3, 1.6),
+            c(0.0, 0.3, 1.0),
+            c(f64::NAN, 0.3, 1.0),
+        ] {
+            assert!(GateLimits::with_max(bad).is_err(), "{bad:?}");
+        }
     }
 
     #[test]

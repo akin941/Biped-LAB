@@ -1,0 +1,30 @@
+# Robot package (ADR-0018). Every value here is the only source for it.
+schema = 1
+id = "v3"
+name = "Athlete"
+status = "development"  # development | frozen; simulation only, nothing of it was bought
+capabilities = ["walk"]
+
+[body]
+model = "simulation/custom-biped/biped_v3.xml"  # 1.22 m, 24.1 kg, 10 joints
+hello = "hardware/calibration/biped_v3.hello"  # the runtime's joint contract
+
+[servo]
+name = "RobStride 03 and 04"
+motors = "biped_v3"  # a torque-speed curve per joint (src/bipedlab/design/biped_v3.py)
+
+[runtime]
+# 0.4 m/s: the fastest straight walk in which the supervisor cuts no joint command.
+# No --hold-still: a fixed pose does not balance a robot this tall, it fell while waiting.
+args = ["--max-command", "0.4:0.2:1.0"]
+
+[sensors]
+range = "tof3"
+camera = false
+microphone = false
+
+[policy.walk]
+task = "WP8-02"
+sha256 = "71ca728d353e12296ff6df01720408c82c106ab07276d26508c1a5337200ca5e"  # policy.bpml, not in git
+search = ["runs/v3/policy.bpml"]
+odom_vx_gain = 0.97  # walked / commanded speed

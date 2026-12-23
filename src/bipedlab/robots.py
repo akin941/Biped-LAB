@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from bipedlab import REPO_ROOT
+from bipedlab.design.biped_v3 import MOTOR_SETS
 
 ROBOTS = REPO_ROOT / "robots"
 POLICY_DIR_ENV = "BIPEDLAB_POLICIES"  # extra folder: <dir>/<robot>-<policy>.bpml
@@ -52,8 +53,9 @@ class Robot:
     model: Path
     hello: Path
     servo: str
-    torque_limit: float
-    no_load_speed: float
+    torque_limit: float | None  # one limit for all joints, or
+    no_load_speed: float | None
+    motors: str | None  # a set of motors with a curve each (design/biped_v3.py)
     runtime_args: tuple[str, ...]
     range_sensor: str
     camera: bool
@@ -164,8 +166,11 @@ def load(robot: str, root: Path = ROBOTS) -> Robot:
     commit = t.take("release_commit", str, None)
     body, servo, sensors = t.table("body"), t.table("servo"), t.table("sensors")
     runtime = t.table("runtime")
+    motors = servo.take("motors", str, None)
+    if motors is not None and motors not in MOTOR_SETS:
+        raise RobotError(f"{where}: motors must be one of {', '.join(MOTOR_SETS)}")
     policies, devices = {}, {}
-    pol, dev = t.table("policy"), t.table("device")
+    pol, dev = t.table("policy"), t.table("device", {})
     for name in list(pol.data):
         p = pol.table(name)
         search = tuple(_inside(s, p.where) for s in p.strings("search"))
@@ -188,8 +193,9 @@ def load(robot: str, root: Path = ROBOTS) -> Robot:
         model=REPO_ROOT / _inside(body.take("model", str), body.where),
         hello=REPO_ROOT / _inside(body.take("hello", str), body.where),
         servo=servo.take("name", str),
-        torque_limit=_positive(servo, "torque_limit"),
-        no_load_speed=_positive(servo, "no_load_speed"),
+        torque_limit=None if motors else _positive(servo, "torque_limit"),
+        no_load_speed=None if motors else _positive(servo, "no_load_speed"),
+        motors=motors,
         runtime_args=runtime.strings("args"),
         range_sensor=sensors.take("range", str),
         camera=sensors.take("camera", bool),

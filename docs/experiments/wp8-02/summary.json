@@ -1,0 +1,153 @@
+{
+ "env": "cloud",
+ "policy_sha256": "71ca728d353e12296ff6df01720408c82c106ab07276d26508c1a5337200ca5e",
+ "iterations": 3900,
+ "training_env": {
+  "columns": [
+   "command vx",
+   "vy",
+   "wz",
+   "walked vx",
+   "vy",
+   "wz",
+   "falls of 16",
+   "walked vx with randomisation and pushes",
+   "vy",
+   "wz",
+   "falls of 16"
+  ],
+  "rows": [
+   [
+    0,
+    0,
+    0,
+    0.0,
+    0.0,
+    0.01,
+    0,
+    0.0,
+    0.0,
+    -0.01,
+    0
+   ],
+   [
+    0.3,
+    0,
+    0,
+    0.29,
+    -0.01,
+    0.0,
+    0,
+    0.25,
+    0.0,
+    -0.01,
+    0
+   ],
+   [
+    0.6,
+    0,
+    0,
+    0.56,
+    -0.01,
+    0.0,
+    0,
+    0.5,
+    0.01,
+    -0.01,
+    0
+   ],
+   [
+    0.8,
+    0,
+    0,
+    0.71,
+    -0.01,
+    0.01,
+    0,
+    0.65,
+    0.01,
+    -0.01,
+    0
+   ],
+   [
+    0,
+    0,
+    0.8,
+    0.02,
+    0.01,
+    0.71,
+    0,
+    0.0,
+    0.0,
+    0.59,
+    0
+   ],
+   [
+    0,
+    0.3,
+    0,
+    -0.01,
+    0.16,
+    -0.02,
+    0,
+    -0.01,
+    0.16,
+    -0.02,
+    0
+   ]
+  ]
+ },
+ "rms_over_rated_torque_at_0.8": {
+  "hip_yaw": 0.15,
+  "hip_roll": 0.51,
+  "hip_pitch": 0.27,
+  "knee": 0.22,
+  "ankle": 0.52
+ },
+ "runtime_square_1m": {
+  "oracle": {
+   "passed": true,
+   "reasons": [],
+   "fell": false,
+   "time_s": 33.05999999999846,
+   "path_m": 6.074,
+   "final_pose_error_m": null,
+   "max_pose_error_m": null,
+   "final_heading_error_deg": null,
+   "max_tilt_deg": 3.9691965887864615,
+   "bits_seen": 0
+  },
+  "odometry": {
+   "passed": true,
+   "reasons": [],
+   "fell": false,
+   "time_s": 33.83999999999886,
+   "path_m": 5.984,
+   "final_pose_error_m": 0.1124,
+   "max_pose_error_m": 0.2164,
+   "final_heading_error_deg": 10.2,
+   "max_tilt_deg": 3.9691965887864615,
+   "bits_seen": 0
+  }
+ },
+ "runtime_push_falls_of_8": {
+  "forward 0.4": 0,
+  "backward 0.4": 0,
+  "side 0.4": 0,
+  "forward 0.6": 0,
+  "side 0.6": 0,
+  "side 0.8": 2
+ },
+ "runtime_periods_with_a_cut_command_of_600": {
+  "0.3": 0,
+  "0.4": 0,
+  "0.5": 6,
+  "0.6": 24,
+  "0.8": 35
+ },
+ "runtime_waiting_falls": {
+  "with --hold-still, exact start": "2 of 2",
+  "with --hold-still, start noise": "0 of 3",
+  "without, all": "0 of 16"
+ }
+}

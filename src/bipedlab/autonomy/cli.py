@@ -14,6 +14,7 @@ from bipedlab import robots
 from bipedlab import runtime_bridge as rb
 from bipedlab.autonomy import odometry, runner, world
 from bipedlab.autonomy.navigator import RangeFan
+from bipedlab.design.biped_v3 import MOTOR_SETS
 from bipedlab.rl import biped_velocity_env as bve
 
 MODELS = {
@@ -21,6 +22,7 @@ MODELS = {
     "biped_ds3218": bve.DS3218_SCENE,
     "biped_ds3218b": bve.DS3218B_SCENE,
     "biped_ds3218b_heavy": bve.DS3218B_HEAVY_SCENE,
+    "biped_v3": bve.V3_SCENE,
 }
 SENSORS: dict[str, Callable[[], RangeFan]] = {
     "fan31": RangeFan.default,  # 31 beams over +-75 deg, 2 m (idealised scanner)
@@ -53,6 +55,7 @@ def add_robot_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--binary", type=Path, default=rb.DEFAULT_BINARY)
     p.add_argument("--torque-limit", type=float, default=None, help="N*m (WP4-30)")
     p.add_argument("--motor-no-load-speed", type=float, default=None, help="rad/s (WP4-28)")
+    p.add_argument("--motors", choices=sorted(MOTOR_SETS), help="a curve per joint (WP8-02)")
 
 
 def add_arguments(p: argparse.ArgumentParser) -> None:
@@ -125,6 +128,7 @@ def robot_defaults(r: robots.Robot, options: dict[str, Any]) -> tuple[dict[str, 
         "model": model,
         "torque_limit": r.torque_limit,
         "motor_no_load_speed": r.no_load_speed,
+        "motors": r.motors,
         "sensor": r.range_sensor,
         "odom_vx_gain": r.policies["walk"].odom_vx_gain,
     }
@@ -163,7 +167,8 @@ def run(course: world.Course, a: argparse.Namespace) -> dict[str, Any]:
         )
     else:
         cfg = rb.BridgeConfig(torque_limit=a.torque_limit,
-                              motor_no_load_speed=a.motor_no_load_speed)  # fmt: skip
+                              motor_no_load_speed=a.motor_no_load_speed,
+                              motors=MOTOR_SETS.get(a.motors))  # fmt: skip
         extra = [*a.runtime_args, *(["--realtime"] if a.realtime else [])]
         r = runner.run_course_with_runtime(
             course, MODELS[a.model], extra, max_s=a.max_s, binary=a.binary, bridge=cfg,
