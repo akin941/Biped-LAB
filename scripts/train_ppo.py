@@ -49,6 +49,7 @@ BIPED_SCENES = {
     "biped_ds3218": bve.DS3218_SCENE,
     "biped_ds3218b": bve.DS3218B_SCENE,
     "biped_ds3218b_heavy": bve.DS3218B_HEAVY_SCENE,
+    "biped_v3": bve.V3_SCENE,
 }
 
 
@@ -322,6 +323,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         scene, env_cls, act_dim = BIPED_SCENES[args.model], bve.BipedVelocityEnv, bve.ACT_DIM
         kwargs["joint_feedback"] = args.joint_feedback
         kwargs["servo_dr"] = args.servo_dr
+        if args.model == "biped_v3":  # WP8-02: its size and its motors come with the body
+            kwargs.update(scale=bve.V3_SCALE, motors=bve.V3_MOTORS)
         if args.torque_soft is not None:
             kwargs["torque_soft"] = args.torque_soft
         kwargs["supply_dr"] = args.supply_dr

@@ -121,7 +121,7 @@ class V3Params:
         }
     )
     damping_per_stiffness: float = 0.03  # s
-    timestep: float = 0.002
+    timestep: float = 0.005  # the training environment's
 
 
 V3 = V3Params()
