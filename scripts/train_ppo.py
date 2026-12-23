@@ -99,6 +99,7 @@ def make_runner(
     symmetry: str | None = None,
     mirror_loss_coeff: float = 1.0,
     desired_kl: float = 0.01,
+    entropy_coef: float = 0.01,
 ) -> Any:
     from rsl_rl.env import VecEnv
     from rsl_rl.runners import OnPolicyRunner
@@ -157,7 +158,7 @@ def make_runner(
             "value_loss_coef": 1.0,
             "use_clipped_value_loss": True,
             "clip_param": 0.2,
-            "entropy_coef": 0.01,
+            "entropy_coef": entropy_coef,
             "num_learning_epochs": 5,
             "num_mini_batches": 4,
             "learning_rate": 1.0e-3,
@@ -311,6 +312,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         raise SystemExit("--motor-no-load-speed must be > 0")
     if args.torque_limit is not None and args.torque_limit <= 0:
         raise SystemExit("--torque-limit must be > 0")
+    if args.set_std is not None and not (args.resume and 0.0 < args.set_std <= 1.0):
+        raise SystemExit("--set-std needs --resume and a value in (0, 1]")
     resume: dict[str, Any] | None = None
     if args.resume:
         resume = torch.load(args.resume, map_location="cpu", weights_only=False)
@@ -383,10 +386,13 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
             args.init_std = BIPED_INIT_STD if biped_v1 else 1.0
         runner = make_runner(
             env, rec, act_dim, args.init_std, args.symmetry, args.mirror_loss_coeff,
-            args.desired_kl,
+            args.desired_kl, args.entropy_coef,
         )  # fmt: skip
         if args.resume:
             runner.load(str(args.resume))
+            if args.set_std is not None:
+                with torch.no_grad():
+                    runner.alg.actor.distribution.std_param.fill_(args.set_std)
         done = 0
         while done < args.iters:
             chunk = min(args.save_every or args.iters, args.iters - done)
@@ -432,6 +438,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "track_ang_ref_speed": args.track_ang_ref_speed,
         "turn_fraction": args.turn_fraction,
         "desired_kl": args.desired_kl,
+        "entropy_coef": args.entropy_coef,
+        "set_std": args.set_std,
         "symmetry": args.symmetry,
         "mirror_loss_coeff": args.mirror_loss_coeff if args.symmetry else None,
         "iterations": len(rec.rows),
@@ -489,6 +497,14 @@ def main() -> None:
     parser.add_argument(
         "--desired-kl", type=float, default=0.01,
         help="PPO adaptive-lr KL target (default 0.01); lower is more conservative (WP3-19)",
+    )  # fmt: skip
+    parser.add_argument(
+        "--entropy-coef", type=float, default=0.01,
+        help="PPO entropy bonus (default 0.01); lower lets the action noise shrink (WP8-03)",
+    )  # fmt: skip
+    parser.add_argument(
+        "--set-std", type=float, default=None,
+        help="with --resume: start again from this action noise (WP8-03)",
     )  # fmt: skip
     parser.add_argument(
         "--track-ang-ref-speed", type=float, default=None,
