@@ -33,9 +33,13 @@ Cost and weight (2026-12-21/22, Turkish shops, nothing bought):
 The lidar adds 110 g to a 1.17 kg robot (+9 %), high up: torque margins and the policy would have to
 be re-checked (retraining likely). Two extra VL53L0X add a few grams and under 1,000 TL.
 
-Recommendation: keep 3 × VL53L0X in the BOM for now; the cheapest upgrade with the biggest effect on
+**Superseded in part by MAC-73** (mac-m5, walking policy, tof5 at ±50° / ±25° / 0°): 2 movers 26 / 40 against tof3's
+25 / 40, static 39 against 40. The stand-in's gain on moving boxes mostly does not carry over, so tof5 is no
+clear upgrade. Keeping 3 × VL53L0X stands.
+
+Recommendation (before MAC-73): keep 3 × VL53L0X in the BOM for now; the cheapest upgrade with the biggest effect on
 moving obstacles is 2 more VL53L0X at ±60° (tof5), once the navigator is retuned for 5 cones (next
-item, WP6-16). The lidar is not worth its weight and price for this robot.
+item, WP6-19). The lidar is not worth its weight and price for this robot.
 
 Sources: https://www.direnc.net/tof-arduino-mesafe-sensoru-modulu-cjmcu-530-vl53l0x-en ,
 https://www.motorobit.com/tof0200c-vl53l0x-2m-distance-sensor-module , https://www.pololu.com/product/3417 ,

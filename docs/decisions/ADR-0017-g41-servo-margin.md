@@ -23,7 +23,8 @@ trained under the servo's torque-speed curve and walks without falls.
 3. Look for a stronger, dearer servo.
 
 ## Decision
-Option 1. The question named the hip torque margin; the speed margin was in the sizing guide, not in the question.
+Option 1. The question of 2026-12-22 named the hip torque margin only. The speed margin was asked separately on
+2026-12-23 and accepted as well.
 
 ## Consequences
 - G4.1 is closed by this decision. **Its 2× criterion is not met, and is not changed** for other builds.
