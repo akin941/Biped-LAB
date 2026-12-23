@@ -37,6 +37,10 @@ project — never touch or depend on STARK repositories.
 4. Record evidence (command, revision, environment, result) in the task's
    evidence link; update task status in `BACKLOG.md`.
 5. Open a PR; merge when required checks pass and no owner decision is needed.
+6. Clean up what you created, without being asked: once the work is merged, remove its git
+   worktree and the intermediate checkpoints of finished trainings. First check that nothing is
+   uncommitted or unpushed, and keep each run's last checkpoint, exported policy and results in
+   the main checkout's `runs/` (gitignored, so a deleted run is gone for good).
 
 ## Hard rules
 

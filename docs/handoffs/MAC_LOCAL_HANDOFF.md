@@ -19,6 +19,13 @@ Never mark a task `done` from cloud or GitHub-runner results. Label: `mac-m5`.
 No other system packages are needed. Do **not** run upstream install scripts
 (e.g. microduck-lab `scripts/setup.sh`).
 
+## Worktrees and runs
+
+One checkout, `Biped-LAB`, holds every result in `runs/<task>/`. In the commands below `<macNN>` (e.g. `<mac54>`) was that
+task's own worktree; all of them were removed on 2026-12-23 after their runs were copied here, so read it as this
+checkout. Kept per run: last checkpoint, policy, results, logs; intermediate checkpoints are gone. If a task needs its own
+worktree, remove it when the task is merged (AGENTS.md, step 6).
+
 ## Revision
 
 Run against `main` at or after the revision recorded in the task's result block.
