@@ -1,0 +1,33 @@
+# Robot package (ADR-0018). Every value here is the only source for it.
+schema = 1
+id = "v2"
+name = "Listener"
+status = "development"  # development | frozen
+capabilities = ["walk", "avoid", "typed-missions"]  # voice, follow and look are added as they work
+
+[body]
+model = "simulation/custom-biped/biped_ds3218b_heavy.xml"  # 1.17 kg, 10 joints
+hello = "hardware/calibration/biped_ds3218.hello"  # the runtime's joint contract
+
+[servo]
+name = "DSServo DS3218MG"
+torque_limit = 1.96  # N*m at 6 V
+no_load_speed = 7.0  # rad/s at 6 V
+
+[runtime]
+args = ["--joint-feedback", "commanded", "--hold-still", "0.5:0.5"]
+
+[sensors]
+range = "tof3"  # 3 x VL53L0X
+camera = false
+microphone = false
+
+[policy.walk]
+task = "MAC-76"
+sha256 = "2d57299c953c2a7faca2feb283a2dc0ab9add6456febe3261e0bdca75095f1b5"  # policy.bpml, not in git
+search = ["runs/mac76/policy.bpml"]
+odom_vx_gain = 1.07  # walked / commanded speed
+
+[device.pi-5]
+name = "Raspberry Pi 5"
+target = "aarch64-unknown-linux-musl"

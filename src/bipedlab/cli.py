@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import mujoco
 import numpy as np
 
-from bipedlab import upstream
+from bipedlab import REPO_ROOT, robots, upstream
 from bipedlab.sim import model as sim_model
 from bipedlab.sim import rollout as sim_rollout
 
@@ -262,6 +265,56 @@ def _cmd_runtime_log(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_robot_list(args: argparse.Namespace) -> int:
+    for r in map(robots.load, robots.ids()):
+        try:
+            policy = f"policy {r.policies['walk'].task}: {r.find_policy()}"
+        except robots.RobotError as e:
+            policy = str(e)
+        print(f"{r.id}  {r.name}  [{r.status}]\n    can: {', '.join(r.capabilities)}")
+        print(f"    loads on: {', '.join(r.devices)}\n    {policy}")
+        if changed := r.changed_files():
+            print(f"    CHANGED since it was frozen: {', '.join(changed)}")
+    return 0
+
+
+def _cmd_robot_sim(args: argparse.Namespace) -> int:
+    course = REPO_ROOT / f"simulation/courses/{args.course}.json"
+    script = REPO_ROOT / "scripts/sim_robot.py"
+    port = str(args.port)
+    return subprocess.call([sys.executable, str(script), str(course), "--robot", args.robot,
+                            "--port", port, "--env-label", args.env_label])  # fmt: skip
+
+
+def _build_runtime(target: str) -> Path:
+    """The runtime for another computer. It has no C code, so Rust's own linker is enough."""
+    runtime = REPO_ROOT / "runtime"
+    env = {**os.environ, "RUSTFLAGS": "-C linker=rust-lld"}
+    subprocess.run(["cargo", "build", "--locked", "--release", "--target", target],
+                   cwd=runtime, env=env, check=True)  # fmt: skip
+    return runtime / "target" / target / "release/biped-runtime"
+
+
+def _cmd_robot_pack(args: argparse.Namespace) -> int:
+    try:
+        r = robots.load(args.robot)
+        device = args.device or next(iter(r.devices))
+        if device not in r.devices:
+            raise robots.RobotError(f"{r.id} has no device {device!r}: {', '.join(r.devices)}")
+        r.find_policy()  # before a build that would be for nothing
+        binary = args.binary or _build_runtime(r.devices[device].target)
+        out = args.out or Path("dist") / f"biped-{r.id}-{device}.tar.gz"
+        sums = robots.pack(r, device, binary, out)
+    except robots.RobotError as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 2
+    except (OSError, subprocess.CalledProcessError) as e:
+        print(f"could not build the runtime: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps({"file": str(out), "sha256": robots.sha256(out), "contents": sums}, indent=2))
+    return 0
+
+
 POST_HELP = "robot-runtime action stage: none (upstream sim) or robotd-walking (0.9, LPF)"
 POST_CHOICES = ["none", "robotd-walking"]
 ACTUATOR_HELP = "joint actuator model: mjcf (position actuators) or bam (BAM XL330 M6 port)"
@@ -382,6 +435,23 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--post", choices=POST_CHOICES, default="none", help=POST_HELP)
     p.add_argument("--keyframe", default="STAND")
     p.set_defaults(func=_cmd_view)
+
+    robot = sub.add_parser("robot", help="the robot versions: list, simulate, pack for a device")
+    rsub = robot.add_subparsers(dest="robot_command", required=True)
+    p = rsub.add_parser("list", help="every version, what it can do and where it runs")
+    p.set_defaults(func=_cmd_robot_list)
+    p = rsub.add_parser("sim", help="start one version as a virtual robot on a UDP port")
+    p.add_argument("robot", choices=robots.ids())
+    p.add_argument("--course", default="square", help="name in simulation/courses/")
+    p.add_argument("--port", type=int, default=9870)
+    p.add_argument("--env-label", default="unlabelled", help="cloud / gha-linux / mac-m5")
+    p.set_defaults(func=_cmd_robot_sim)
+    p = rsub.add_parser("pack", help="write the archive for the robot's own computer")
+    p.add_argument("robot", choices=robots.ids())
+    p.add_argument("--device", help="default: the first one of the package")
+    p.add_argument("--binary", type=Path, help="biped-runtime for that device (default: build it)")
+    p.add_argument("--out", type=Path)
+    p.set_defaults(func=_cmd_robot_pack)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

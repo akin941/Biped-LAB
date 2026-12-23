@@ -18,6 +18,7 @@ project — never touch or depend on STARK repositories.
 | Need | File |
 |---|---|
 | Current phase, gates, acceptance criteria | `docs/roadmap/ROADMAP.md` |
+| The robot versions (v1 is frozen: a change there means a new version) | `robots/`, ADR-0018 |
 | Task list, status, dependencies (**pick work here**) | `docs/roadmap/BACKLOG.md` |
 | Why things are the way they are | `docs/decisions/` (ADRs) |
 | Upstream facts (verified vs assumed) | `docs/research/` |

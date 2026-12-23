@@ -28,6 +28,12 @@ Ayrıntılı durum: [yol haritası](docs/roadmap/ROADMAP.md) ve [görev listesi]
 | Malzeme listesi ve servo seçimi (G4.5) | ✅ servo seçildi; şimdilik satın alma yok (22 Aralık kararınız) | — |
 | Fiziksel robot (Faz 5) | ⏸️ beklemede (onayınız olmadan satın alma yok) | — |
 
+## Sürümler
+
+**v1** (yürüyen, engellerden kaçan, yazıyla görev alan robot) donduruldu. Şimdi **v2** geliştiriliyor: sesli komut, "beni
+takip et", eşya tanıma. **v3** 1 metreden uzun, takla atan bir simülasyon robotu olacak. Hepsi aynı altyapıyı kullanır;
+sürümü yüklerken seçersiniz: [sürümler rehberi](docs/learning/08-surumler.md).
+
 ## Hızlı başlangıç (Mac'te)
 
 ```bash

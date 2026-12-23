@@ -99,3 +99,24 @@ gate item has evidence in the named environment.
   MAC-54 = MAC-71).
   Weak spot: two moving boxes, 25 / 40 (MAC-66). Open for hardware: the ToF driver has never
   met a real sensor.
+
+## Versions (from 2026-12-23)
+Design: `docs/superpowers/specs/2026-12-23-v2-v3-design.md`, ADR-0018. Phases 0-6 above built **v1**, frozen at commit
+c74023e. Phase 5 (hardware) waits for a purchase decision and applies to v1 and v2, which share a body.
+
+## Phase 7 — v2: it listens, follows and knows things
+- **Entry:** v1 frozen in its own package.
+- **Exit gate:** all on the owner's own devices, nothing sent to the internet:
+  - G7.1 one code base, packages for each version; v1 loads and behaves as frozen
+  - G7.2 spoken Turkish commands move the simulated robot; a misheard or unknown sentence moves nothing; "dur" always works
+  - G7.3 "beni takip et": follows a person in simulation with a camera, keeps its distance, stops when it loses them
+  - G7.4 names common objects, and recognises an object it was taught by name
+- `hw` runs of the same programs wait for the purchase decision.
+
+## Phase 8 — v3: real size and acrobatics, simulation only
+- **Entry:** G7.1. It does not wait for the rest of Phase 7.
+- **Exit gate:**
+  - G8.1 a body of 1.0 m or more with joint torque and speed of motors that exist; sizing and cost reported
+  - G8.2 walks through the same runtime and safety supervisor as v1
+  - G8.3 jumps and lands; then a back flip and a front flip, landed and standing, within the motor limits
+- No purchase is planned for this phase.

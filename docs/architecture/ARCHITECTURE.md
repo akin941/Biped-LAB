@@ -42,6 +42,7 @@ the same command → policy → actuator interfaces are kept.
 | Autonomy: mission schema, navigator, odometry, phrases, live client (ADR-0006, ADR-0016) | `src/bipedlab/autonomy/`, `simulation/courses/` | 6 | Python |
 | Safety supervisor firmware (RP2040, ADR-0015) | `firmware/supervisor-core/`, `firmware/supervisor-rp2040/` | 5 | Rust |
 | BOM, frame, calibration files | `hardware/` | 4–5 | — |
+| Robot packages: which body, servos, policy and device (ADR-0018) | `robots/<id>/robot.toml`, `src/bipedlab/robots.py` | 7 | TOML + Python |
 
 ## 3. Repository layout
 
@@ -58,6 +59,7 @@ learning/
   policies/                      policy lockfiles (weights cached, gitignored)
 runtime/                         Rust crate biped-runtime (runs on the Pi)
 firmware/                        supervisor-core, supervisor-rp2040 (run on the RP2040)
+robots/                          one package per robot version (v1 frozen)
 hardware/                        bom, calibration
 tests/unit  tests/smoke          pytest tiers (see docs/testing)
 scripts/                         fetch_upstream.py, fetch_policies.py
