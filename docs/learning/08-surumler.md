@@ -5,7 +5,7 @@
 | Sürüm | Ne yapar | Durum |
 |---|---|---|
 | **v1 Walker** | Yürür, sabit engellerden kaçar, yazıyla verilen görevi yapar | Donduruldu, değişmez |
-| **v2 Listener** | v1 + sesli komut, "beni takip et", eşya tanıma ve öğrenme | Geliştiriliyor |
+| **v2 Listener** | v1 + sesli komut (simülasyonda çalışıyor), "beni takip et", eşya tanıma ve öğrenme | Geliştiriliyor |
 | **v3** | 1 metreden uzun, takla atan robot | Sırada; yalnızca bilgisayarda |
 
 ## Nasıl çalışıyor?
@@ -27,6 +27,30 @@ uv run bipedlab robot sim v1 --course doorway
 ```bash
 uv run python scripts/robot_mission.py 127.0.0.1:9870 --say "2 metre ileri git, eve dön" --package v1
 ```
+
+## v2 ile konuşmak
+Birinci terminalde sanal robotu başlat:
+
+```bash
+uv run bipedlab robot sim v2
+```
+
+İkinci terminalde konuş (ilk seferde ses modeli iner, yaklaşık 500 MB; Mac mikrofon izni sorar):
+
+```bash
+uv run --extra voice python scripts/talk.py 127.0.0.1:9870 --mic
+```
+
+Mikrofonsuz denemek için `--mic` yazma; cümleleri klavyeden yazarsın.
+
+- **Anladıkları:** "iki metre ileri git", "bir buçuk metre ileri git", "sola dön", "sağa otuz derece dön", "arkana dön",
+  "üç saniye bekle", "eve dön", "dur", "pilin ne kadar". Art arda da söyleyebilirsin: "iki metre ileri git sonra sola dön".
+- **Emin değilse kıpırdamaz**, "Anlamadım" der. "İleri gitme" gibi olumsuz cümleleri yanlışlıkla yapmaz.
+- **Sesin bilgisayarından çıkmaz** ve kaydedilmez.
+- **"Dur" acil durdurma değildir:** duyup durması yaklaşık iki saniye sürer. Gerçek robotta elinde ayrı bir acil durdurma
+  anahtarı olacak.
+
+*Ortam: bulut, simülasyon, yapay ses. Senin sesinle deneme MAC-79'da.*
 
 ## Cihaza yüklemek
 Aşağıdaki komut, seçtiğin sürümü Raspberry Pi için tek dosya hâline getirir. İçinde robot programı, yürüme politikası ve

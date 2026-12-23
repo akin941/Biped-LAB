@@ -3895,3 +3895,17 @@ uv run python scripts/robot_mission.py 127.0.0.1:9870 simulation/courses/doorway
 ```
 **Acceptance:** `list` finds the MAC-76 policy; `pack` writes `dist/biped-v1-pi-zero-2w.tar.gz`; the doorway mission passes
 through the gap (< 3.2 m) as in MAC-76, with no option typed but the version. No hardware.
+
+---
+
+## MAC-79 — the owner talks to the robot (WP7-03, G7.2)
+Status: `pending` · Deps: WP7-03 on main, MAC-78
+```bash
+uv run bipedlab robot sim v2 --course square --env-label mac-m5                 # terminal 1
+uv run --extra voice python scripts/talk.py 127.0.0.1:9870 --mic                # terminal 2, macOS asks for the microphone
+```
+The owner says each of these twice, in their own words order if they like: iki metre ileri git; sola dön; sağa otuz derece
+dön; üç metre ileri git, then "dur" on the way; eve dön; and two things it cannot do (e.g. "dans et"). Note what was heard and done.
+
+**Acceptance (G7.2):** nothing is done that was not asked; every "dur" stops the robot; at least 8 of 10 sentences are
+understood the first time. Report the seconds from the end of "dur" to standing. No recordings are kept. No hardware.
