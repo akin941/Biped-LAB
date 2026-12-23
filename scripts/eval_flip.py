@@ -78,9 +78,9 @@ def main() -> None:
     p.add_argument("--envs", type=int, default=64)
     p.add_argument("--seed", type=int, default=99)
     p.add_argument("--dr", action="store_true", help="friction, mass, rotor inertia, delay drawn")
-    p.add_argument("--motion", type=Path, default=flip.BACK_FLIP)
+    p.add_argument("--flip", choices=sorted(flip.MOTIONS), default="back-flip")
     a = p.parse_args()
-    print(json.dumps(run(a.policy, a.envs, a.seed, a.dr, a.motion)))
+    print(json.dumps(run(a.policy, a.envs, a.seed, a.dr, flip.MOTIONS[a.flip])))
 
 
 if __name__ == "__main__":

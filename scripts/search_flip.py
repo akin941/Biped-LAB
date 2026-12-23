@@ -70,13 +70,15 @@ def score(x: np.ndarray, front: bool = False) -> tuple[float, dict[str, float]]:
     lowest = float(np.min(d.geom_xpos[others, 2]))
     out = {
         "turned_deg": 360 * turned,
+        "steps_on_body": m.on_body,
         "air_s": (m.landing - m.takeoff) * bve.STEP_DT,
         "trunk_height_m": float(m.height[k]),
         "feet_below_the_rest_m": lowest - foot,
         "forward_m": float(d.subtree_com[1][0] - np.mean([d.geom_xpos[g][0] for g in FEET])),
     }
     s = 4 * min(turned, 1.0) - 6 * max(0.0, turned - 1.03) + 5 * min(out["air_s"], 0.6)
-    if turned > 0.8:  # only a body that is nearly round can land on its feet
+    s -= 0.5 * m.on_body  # a roll on the floor is no flip
+    if turned > 0.8 and not m.on_body:  # only a body that is nearly round can land on its feet
         s += 3 * min(out["trunk_height_m"], 0.8) + 5 * min(out["feet_below_the_rest_m"], 0.05)
         s -= abs(out["forward_m"])
     return s, out

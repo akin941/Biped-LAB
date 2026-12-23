@@ -324,11 +324,12 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     kwargs: dict[str, Any] = {"seed": args.seed, "common_step": common_step, "dr": args.dr}
     env_cls: type
     episode_s = 20.0
-    if args.task == "back-flip":
+    if args.task in flip.MOTIONS:
         if not biped_v1 or args.model != "biped_v3":
-            raise SystemExit("--task back-flip needs --robot biped_v1 --model biped_v3")
+            raise SystemExit("a flip needs --robot biped_v1 --model biped_v3")
         scene, env_cls, act_dim = bve.V3_SCENE, flip.BipedFlipEnv, bve.ACT_DIM
         episode_s = flip.EPISODE_S
+        kwargs["motion_file"] = str(flip.MOTIONS[args.task])
     elif biped_v1:
         scene, env_cls, act_dim = BIPED_SCENES[args.model], bve.BipedVelocityEnv, bve.ACT_DIM
         kwargs["joint_feedback"] = args.joint_feedback
@@ -531,8 +532,8 @@ def main() -> None:
         help="with --robot biped_v1: the model, biped_v1 or the DS3218MG build (G4.5)",
     )  # fmt: skip
     parser.add_argument(
-        "--task", choices=("walk", "back-flip"), default="walk",
-        help="with --model biped_v3: walk, or the back flip (WP8-03)",
+        "--task", choices=("walk", *flip.MOTIONS), default="walk",
+        help="with --model biped_v3: walk, or a flip (WP8-03)",
     )  # fmt: skip
     parser.add_argument(
         "--joint-feedback", choices=bve.JOINT_FEEDBACK, default="measured",

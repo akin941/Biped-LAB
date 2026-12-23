@@ -13,12 +13,15 @@ def make(n=2, **kw):
     return flip.BipedFlipEnv(num_envs=n, noise=False, **kw)
 
 
-def test_the_motion_turns_once_and_comes_down_on_its_feet():
-    env = make()
+@pytest.mark.parametrize(("name", "sign"), [("back-flip", -1), ("front-flip", 1)])
+def test_the_motion_turns_once_and_comes_down_on_its_feet(name, sign):
+    env = make(motion_file=flip.MOTIONS[name])
     mo = env.motion
-    assert 330 < -math.degrees(mo.turn[mo.landing - 1]) < 380
+    assert 330 < sign * math.degrees(mo.turn[mo.landing - 1]) < 380
+    assert sign * env._full_turn == 2 * math.pi
     assert (mo.landing - mo.takeoff) * bve.STEP_DT > 0.45
     assert mo.height[mo.landing - 1] > 0.7 * env.stand_height
+    assert mo.on_body == 0  # only the feet touched the floor before
 
 
 def test_zero_actions_play_the_motion_and_the_clock_runs_in_the_command():

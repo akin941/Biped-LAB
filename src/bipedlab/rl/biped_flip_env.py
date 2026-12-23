@@ -1,4 +1,4 @@
-"""Back flip of v3, landed and standing (WP8-03, G8.3). Simulation only.
+"""Back and front flip of v3, landed and standing (WP8-03, G8.3). Simulation only.
 
 A search found joint targets that turn the body once but land it on its knees
 (docs/experiments/2026-12-23-wp8-01-v3-body.md). Here a policy adds corrections to those
@@ -28,6 +28,8 @@ from bipedlab.rl import biped_velocity_env as bve
 from bipedlab.rl.velocity_env import rotate_inverse
 
 BACK_FLIP = REPO_ROOT / "simulation/motions/v3_back_flip.json"
+FRONT_FLIP = REPO_ROOT / "simulation/motions/v3_front_flip.json"
+MOTIONS = {"back-flip": BACK_FLIP, "front-flip": FRONT_FLIP}
 EPISODE_S = 4.0
 SETTLED_S = 0.3  # the stand keyframe starts 2 mm above the floor: not a take-off
 START_FRACTION = 0.4  # share of episodes that start standing; the others anywhere before landing
@@ -60,6 +62,7 @@ class Motion:
     height: np.ndarray  # trunk, m
     takeoff: int
     landing: int  # first step with a contact after the flight
+    on_body: int  # steps before the landing with something else than a foot on the floor
 
     @classmethod
     def load(cls, path: Path, model: mujoco.MjModel, motors: tuple[biped_v3.Motor, ...]) -> Motion:
@@ -75,7 +78,8 @@ class Motion:
         limits, dof = biped_v3.MotorLimits(motors), model.jnt_dofadr[model.actuator_trnid[:, 0]]
         saved = model.actuator_forcerange.copy()
         targets, qpos, qvel, turn, height, air = [], [], [], [], [], []
-        angle = 0.0
+        angle, on_body = 0.0, []
+        feet = [model.geom(f"{s}_foot").id for s in biped.SIDES]
         for row in rows:
             target = np.array([0.0, 0.0, *row] * 2)
             targets.append(target)
@@ -85,6 +89,7 @@ class Motion:
             turn.append(angle)
             height.append(float(d.qpos[2]))
             air.append(d.ncon == 0 and d.time > SETTLED_S)
+            on_body.append(body_on_floor(d, np.array([model.geom("floor").id]), np.array(feet)))
             d.ctrl[:] = target
             for _ in range(bve.DECIMATION):
                 lo, hi = limits.force_range(d.qvel[dof])
@@ -95,7 +100,12 @@ class Motion:
         if takeoff == landing:
             raise ValueError("the motion never leaves the floor")
         return cls(np.array(targets), np.array(qpos), np.array(qvel), np.array(turn),
-                   np.array(height), takeoff, landing)  # fmt: skip
+                   np.array(height), takeoff, landing, sum(on_body[:landing]))  # fmt: skip
+
+
+def body_on_floor(d: mujoco.MjData, floors: np.ndarray, feet: np.ndarray) -> bool:
+    g = d.contact.geom[: d.ncon]
+    return bool((np.isin(g, floors).any(axis=1) & ~np.isin(g, feet).any(axis=1)).any())
 
 
 def longest_run(on: np.ndarray) -> tuple[int, int]:
@@ -198,10 +208,7 @@ class BipedFlipEnv(bve.BipedVelocityEnv):
         self.phase += 1
         for i, d in enumerate(self.datas):
             self.turn[i] = unwrap(self.turn[i], pitch(-s["gravity"][i]))
-            g = d.contact.geom[: d.ncon]
-            floor = np.isin(g, self.floor_geoms).any(axis=1)
-            feet = np.isin(g, self.foot_geoms).any(axis=1)
-            self.on_body[i] = bool((floor & ~feet).any())
+            self.on_body[i] = body_on_floor(d, self.floor_geoms, self.foot_geoms)
 
     def _wanted_turn(self) -> np.ndarray:
         mo = self.motion
@@ -253,6 +260,3 @@ class BipedFlipEnv(bve.BipedVelocityEnv):
             "effort": np.mean(np.square(s["torque"] / self.stall_torque), axis=1),
         }
         return {n: (WEIGHTS[n] * v * bve.STEP_DT).astype(np.float32) for n, v in values.items()}
-
-
-assert len(biped.SIDES) * len(biped.LEG_JOINTS) == bve.ACT_DIM
