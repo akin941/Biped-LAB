@@ -26,7 +26,7 @@ class CameraEyes:
         self,
         grab: Callable[[], np.ndarray | None],
         find_people: Callable[[np.ndarray], list[vision.Thing]],
-        make_things: Callable[[], Callable[[np.ndarray], list[vision.Thing]]],
+        make_things: Callable[[], Callable[[np.ndarray, float], list[vision.Thing]]],
         camera: vision.Camera | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -34,7 +34,7 @@ class CameraEyes:
         self.camera, self.clock = camera or vision.Camera(), clock
         self.pictures = 0
         self.error: str | None = None
-        self._things: Callable[[np.ndarray], list[vision.Thing]] | None = None
+        self._things: Callable[[np.ndarray, float], list[vision.Thing]] | None = None
         self._lock = threading.Lock()
         self._picture: tuple[float, np.ndarray] | None = None
         self._new: Sequence[Sighting] | None = None
@@ -70,15 +70,20 @@ class CameraEyes:
             new, self._new = self._new, None
         return new
 
-    def look(self) -> tuple[np.ndarray, list[vision.Thing]] | None:
-        """The newest picture and the things in it; None without a fresh picture."""
+    def look(
+        self, least: float = vision.THINGS_SCORE
+    ) -> tuple[np.ndarray, list[vision.Thing]] | None:
+        """The newest picture and the things in it; None without a fresh picture. Raises if
+        the camera has failed, so that the reason is said."""
+        if self.error is not None:
+            raise RuntimeError(self.error)
         with self._lock:
             held = self._picture
         if held is None or self.clock() - held[0] > STALE_S:
             return None
         if self._things is None:
             self._things = self.make_things()
-        return held[1], self._things(held[1])
+        return held[1], self._things(held[1], least)
 
 
 def open_camera(source: int | str = 0) -> CameraEyes:

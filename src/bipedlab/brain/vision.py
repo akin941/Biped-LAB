@@ -248,13 +248,13 @@ _COUNT = ("sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "se
 
 
 def shown(found: Sequence[Thing], w: int, h: int) -> Thing | None:
-    """The thing somebody holds up: large and in the middle. People hold it, they are not it,
-    unless nothing else is there."""
+    """The thing somebody holds up: clearly seen and near the middle. Size says nothing: the
+    largest thing is often the furniture behind (measured, WP7-05). People hold it, they are
+    not it, unless nothing else is there."""
 
     def rank(t: Thing) -> float:
         x, y, bw, bh = t.box
-        off = math.hypot((x + bw / 2) / w - 0.5, (y + bh / 2) / h - 0.5)
-        return math.sqrt(bw * bh / (w * h)) - off + 0.3 * t.score
+        return t.score - math.hypot((x + bw / 2) / w - 0.5, (y + bh / 2) / h - 0.5)
 
     things = [t for t in found if t.kind != PERSON] or list(found)
     return max(things, key=rank, default=None)

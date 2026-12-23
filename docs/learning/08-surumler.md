@@ -81,12 +81,23 @@ uv run --extra vision python scripts/talk.py 127.0.0.1:9870 --camera
 
 - Bir eşyayı kameraya göster, "bu ne" yaz: "Bu bir bardak." Emin değilse "Sanırım" der.
 - "Ne görüyorsun" deyince gördüklerini sayar: "İki sandalye ve bir bardak görüyorum."
-- 80 yaygın şeyi tanır: bardak, şişe, telefon, kitap, sandalye, kedi gibi. Anahtar gibi şeyler listede yok; onları
-  öğretmek sıradaki iş.
+- 80 yaygın şeyi tanır: bardak, şişe, telefon, kitap, sandalye, kedi gibi. Listede olmayanları öğretirsin.
 - Görüntü bilgisayarından çıkmaz ve kaydedilmez.
 
 *Ortam: bulut, 200 gerçek fotoğraf. Söylediği eşya adlarının %78'i doğru; çok küçük olmayan eşyaların %72'sini buluyor.
 Gerçek kamerayla deneme MAC-80'de.*
+
+## Öğretmek: "bu benim anahtarım"
+Aynı programda eşyayı kameraya yakın ve ortada tutup söyle:
+
+- "Bu benim anahtarım" ya da "bunun adı pamuk". Robot birkaç kareye bakıp öğrenir, sonra "bu ne" deyince
+  "Bu senin anahtarın" der.
+- **İki farklı yerde öğret.** Bir yerde öğretince eşyaların %81'ini, iki yerde öğretince %91'ini tanıyor.
+- **Çok benzeyen eşyayı karıştırabilir:** başkasının benzer bardağını üç seferde bir seninki sanıyor.
+- Öğrettiklerin yalnızca bilgisayarında durur: `~/.local/share/bipedlab/things.json`. İçinde resim yok, isim ve
+  sayılar var. Dosyayı silersen hepsini unutur.
+
+*Ortam: bulut, 50 gerçek eşyanın 2.200 karesi. Senin eşyalarınla deneme MAC-81'de.*
 
 ## Cihaza yüklemek
 Aşağıdaki komut, seçtiğin sürümü Raspberry Pi için tek dosya hâline getirir. İçinde robot programı, yürüme politikası ve
