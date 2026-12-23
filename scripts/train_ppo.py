@@ -32,6 +32,7 @@ import numpy as np
 import torch
 
 from bipedlab import bench, upstream
+from bipedlab.rl import biped_flip_env as flip
 from bipedlab.rl import biped_velocity_env as bve
 from bipedlab.rl.parallel_env import ParallelBatchEnv
 from bipedlab.rl.velocity_env import MicroduckVelocityEnv
@@ -319,7 +320,13 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     first_iter = int(infos.get("iterations", 0))
     kwargs: dict[str, Any] = {"seed": args.seed, "common_step": common_step, "dr": args.dr}
     env_cls: type
-    if biped_v1:
+    episode_s = 20.0
+    if args.task == "back-flip":
+        if not biped_v1 or args.model != "biped_v3":
+            raise SystemExit("--task back-flip needs --robot biped_v1 --model biped_v3")
+        scene, env_cls, act_dim = bve.V3_SCENE, flip.BipedFlipEnv, bve.ACT_DIM
+        episode_s = flip.EPISODE_S
+    elif biped_v1:
         scene, env_cls, act_dim = BIPED_SCENES[args.model], bve.BipedVelocityEnv, bve.ACT_DIM
         kwargs["joint_feedback"] = args.joint_feedback
         kwargs["servo_dr"] = args.servo_dr
@@ -363,9 +370,11 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         env_cls, act_dim = MicroduckVelocityEnv, mp.ACT_DIM
         kwargs["actuator"] = args.actuator
     env: Any = (
-        ParallelBatchEnv(scene, args.envs, args.workers, episode_s=20.0, env_cls=env_cls, **kwargs)
+        ParallelBatchEnv(
+            scene, args.envs, args.workers, episode_s=episode_s, env_cls=env_cls, **kwargs
+        )
         if args.workers
-        else env_cls(scene=scene, num_envs=args.envs, **kwargs)
+        else env_cls(scene=scene, num_envs=args.envs, episode_s=episode_s, **kwargs)
     )
     rec = Recorder()
     start = time.perf_counter()
@@ -504,6 +513,10 @@ def main() -> None:
     parser.add_argument(
         "--model", choices=sorted(BIPED_SCENES), default="biped_v1",
         help="with --robot biped_v1: the model, biped_v1 or the DS3218MG build (G4.5)",
+    )  # fmt: skip
+    parser.add_argument(
+        "--task", choices=("walk", "back-flip"), default="walk",
+        help="with --model biped_v3: walk, or the back flip (WP8-03)",
     )  # fmt: skip
     parser.add_argument(
         "--joint-feedback", choices=bve.JOINT_FEEDBACK, default="measured",
