@@ -121,4 +121,5 @@ c74023e. Phase 5 (hardware) waits for a purchase decision and applies to v1 and 
   - G8.3 jumps and lands; then a back flip and a front flip, landed and standing, within the motor limits
 - No purchase is planned for this phase.
 - Status (2026-12-23): G8.1 and G8.2 met in the cloud (1.22 m, RobStride 03 / 04, `hardware/bom/biped_v3_bom.md`;
-  walks a 1 m square, `docs/experiments/2026-12-23-wp8-02-v3-walks.md`). G8.3 is next.
+  walks a 1 m square, `docs/experiments/2026-12-23-wp8-02-v3-walks.md`). G8.3: the back flip
+  lands and stands (`docs/experiments/2026-12-23-wp8-03-flips.md`); the front flip is in training.
