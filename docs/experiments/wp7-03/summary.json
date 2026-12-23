@@ -1,0 +1,1824 @@
+{
+"env": "cloud",
+"date": "2026-12-23",
+"speech": "30 Turkish sentences, one synthetic voice (Piper tr_TR-dfki-medium, CC BY-NC-SA 4.0: test tool only, no audio kept), normal speed; hum + broadband noise at 10 and 3 dB",
+"engines": {
+"small / base": "faster-whisper 1.2.1, int8, 2 CPU threads, beam 1, Turkish prompt",
+"vosk": "vosk 0.3.45, vosk-model-small-tr-0.3; -grammar = limited to the command words"
+},
+"columns": [
+"noise",
+"said",
+"heard"
+],
+"heard": {
+"small": [
+[
+"clean",
+"iki metre ileri git",
+" İki metre ileri git."
+],
+[
+"snr10",
+"iki metre ileri git",
+" İki metre ileri git."
+],
+[
+"snr3",
+"iki metre ileri git",
+" iki metre ileri git."
+],
+[
+"clean",
+"bir metre ileri",
+" Bir metre ileri."
+],
+[
+"snr10",
+"bir metre ileri",
+" Bir metre ileri."
+],
+[
+"snr3",
+"bir metre ileri",
+" Bir metre ileri."
+],
+[
+"clean",
+"bir buçuk metre ileri git",
+" Bir buçuk metre ileri git."
+],
+[
+"snr10",
+"bir buçuk metre ileri git",
+" Bir buçuk metre ileri git."
+],
+[
+"snr3",
+"bir buçuk metre ileri git",
+" Bir buçuk metre ileri git."
+],
+[
+"clean",
+"yarım metre ileri git",
+" yarım metre ileri git."
+],
+[
+"snr10",
+"yarım metre ileri git",
+" Yarım metre ileri git."
+],
+[
+"snr3",
+"yarım metre ileri git",
+" Yarım metre ileri git."
+],
+[
+"clean",
+"elli santim ileri git",
+" 50 santim ileri git."
+],
+[
+"snr10",
+"elli santim ileri git",
+" 50 santim ileri git."
+],
+[
+"snr3",
+"elli santim ileri git",
+" 50 santil ileri git."
+],
+[
+"clean",
+"sola dön",
+" Sola dön."
+],
+[
+"snr10",
+"sola dön",
+" Sola dön."
+],
+[
+"snr3",
+"sola dön",
+" Solada"
+],
+[
+"clean",
+"sağa dön",
+" Sağ dön."
+],
+[
+"snr10",
+"sağa dön",
+" Sadı."
+],
+[
+"snr3",
+"sağa dön",
+" Sadı."
+],
+[
+"clean",
+"sola kırk beş derece dön",
+" Sola 45 derece dön."
+],
+[
+"snr10",
+"sola kırk beş derece dön",
+" Sol A 45 derece dön"
+],
+[
+"snr3",
+"sola kırk beş derece dön",
+" Solat 45 derece dön."
+],
+[
+"clean",
+"sağa otuz derece dön",
+" Sağ 30 derece dön."
+],
+[
+"snr10",
+"sağa otuz derece dön",
+" Sağ 30 derece dön."
+],
+[
+"snr3",
+"sağa otuz derece dön",
+" Sağ 30 derece dön."
+],
+[
+"clean",
+"arkana dön",
+" Arkana dön."
+],
+[
+"snr10",
+"arkana dön",
+" Arkan'a döv."
+],
+[
+"snr3",
+"arkana dön",
+" Arkana dön."
+],
+[
+"clean",
+"dur",
+" Dur."
+],
+[
+"snr10",
+"dur",
+" Dur."
+],
+[
+"snr3",
+"dur",
+" Dur."
+],
+[
+"clean",
+"hemen dur",
+" Hemen dur."
+],
+[
+"snr10",
+"hemen dur",
+" Hem andur."
+],
+[
+"snr3",
+"hemen dur",
+" Emangir"
+],
+[
+"clean",
+"eve dön",
+" Eve dön."
+],
+[
+"snr10",
+"eve dön",
+" Eve dön."
+],
+[
+"snr3",
+"eve dön",
+" Ebedo."
+],
+[
+"clean",
+"geri dön",
+" Yeredan."
+],
+[
+"snr10",
+"geri dön",
+" İyi de."
+],
+[
+"snr3",
+"geri dön",
+" Evi dön."
+],
+[
+"clean",
+"üç saniye bekle",
+" 3 saniye bekle."
+],
+[
+"snr10",
+"üç saniye bekle",
+" 3 saniye bekle."
+],
+[
+"snr3",
+"üç saniye bekle",
+" 3 Saniye Bekle"
+],
+[
+"clean",
+"beni takip et",
+" Beni takip et."
+],
+[
+"snr10",
+"beni takip et",
+" Beni takip et."
+],
+[
+"snr3",
+"beni takip et",
+" Beni takip et."
+],
+[
+"clean",
+"takip etmeyi bırak",
+" Takip etmeyi bırak."
+],
+[
+"snr10",
+"takip etmeyi bırak",
+" Takip etmeyi bırak."
+],
+[
+"snr3",
+"takip etmeyi bırak",
+" takip et mi bırakma?"
+],
+[
+"clean",
+"peşimden gel",
+" Pişimdangel."
+],
+[
+"snr10",
+"peşimden gel",
+" Pişin dan yay."
+],
+[
+"snr3",
+"peşimden gel",
+" Pişin an ya."
+],
+[
+"clean",
+"bu ne",
+" Bu ne?"
+],
+[
+"snr10",
+"bu ne",
+" Bu ne?"
+],
+[
+"snr3",
+"bu ne",
+" Bu ne?"
+],
+[
+"clean",
+"ne görüyorsun",
+" Ne görüyorsun?"
+],
+[
+"snr10",
+"ne görüyorsun",
+" Ne görüyorsun?"
+],
+[
+"snr3",
+"ne görüyorsun",
+" Ne görüyorsun?"
+],
+[
+"clean",
+"bu benim anahtarım",
+" Bu benim anahtarım."
+],
+[
+"snr10",
+"bu benim anahtarım",
+" Bu benim anahtarım."
+],
+[
+"snr3",
+"bu benim anahtarım",
+" Bu benim anahtarım."
+],
+[
+"clean",
+"bunun adı bardak",
+" Bunun adı bardak."
+],
+[
+"snr10",
+"bunun adı bardak",
+" Bu dizinin betimlemesi TRT tarafından Sesli Betimleme Derneğine yaptırılmıştır.  www.sebeder.org"
+],
+[
+"snr3",
+"bunun adı bardak",
+" Bunun adı var da"
+],
+[
+"clean",
+"iki metre ileri git sonra sola dön",
+" İki metre ileri git, sonra sola dön."
+],
+[
+"snr10",
+"iki metre ileri git sonra sola dön",
+" İki metre ileri git, sonra sola dön."
+],
+[
+"snr3",
+"iki metre ileri git sonra sola dön",
+" iki metre ileri git, sonra sola dön."
+],
+[
+"clean",
+"bir metre ileri git sola dön bir metre ileri git",
+" Bir metre ileri git, sola dön, bir metre ileri git."
+],
+[
+"snr10",
+"bir metre ileri git sola dön bir metre ileri git",
+" Bir metre ileri git, sola dön bir metre ileri git."
+],
+[
+"snr3",
+"bir metre ileri git sola dön bir metre ileri git",
+" Bir metre ileri git, sola dön, bir metre ileri git."
+],
+[
+"clean",
+"üç metre ileri git ve eve dön",
+" Üç metre ileri git ve eve dön."
+],
+[
+"snr10",
+"üç metre ileri git ve eve dön",
+" Üç metre ileri git ve eve dön."
+],
+[
+"snr3",
+"üç metre ileri git ve eve dön",
+" Üç metre ileri git ve eve dön."
+],
+[
+"clean",
+"yavaşla",
+" Yavaşsa."
+],
+[
+"snr10",
+"yavaşla",
+" Yavaş lan."
+],
+[
+"snr3",
+"yavaşla",
+" Yoruldum."
+],
+[
+"clean",
+"otur",
+" Otur."
+],
+[
+"snr10",
+"otur",
+" Otur."
+],
+[
+"snr3",
+"otur",
+" Otur."
+],
+[
+"clean",
+"ayağa kalk",
+" Ayağa kalk."
+],
+[
+"snr10",
+"ayağa kalk",
+" Ayakkab"
+],
+[
+"snr3",
+"ayağa kalk",
+" Ayakal."
+],
+[
+"clean",
+"neredesin",
+" Nere desin?"
+],
+[
+"snr10",
+"neredesin",
+" Nere gitsin?"
+],
+[
+"snr3",
+"neredesin",
+" Merdi sen."
+],
+[
+"clean",
+"pilin ne kadar",
+" Pilin Ne Kadar"
+],
+[
+"snr10",
+"pilin ne kadar",
+" Pilin ne kadar"
+],
+[
+"snr3",
+"pilin ne kadar",
+" Bilinme kadar."
+]
+],
+"base": [
+[
+"clean",
+"iki metre ileri git",
+" iki metre ileri git."
+],
+[
+"snr10",
+"iki metre ileri git",
+" iki metre ileri git."
+],
+[
+"snr3",
+"iki metre ileri git",
+" İki metre ileri git."
+],
+[
+"clean",
+"bir metre ileri",
+" Bir mete ileri."
+],
+[
+"snr10",
+"bir metre ileri",
+" Bir meytayileri."
+],
+[
+"snr3",
+"bir metre ileri",
+" Bir mekte ileri."
+],
+[
+"clean",
+"bir buçuk metre ileri git",
+" Bir buçuk metre ileri git."
+],
+[
+"snr10",
+"bir buçuk metre ileri git",
+" Bir buçuk metre ileri git."
+],
+[
+"snr3",
+"bir buçuk metre ileri git",
+" Bir buçuk mu etre ineri mi?"
+],
+[
+"clean",
+"yarım metre ileri git",
+" Yarım metre ileri git."
+],
+[
+"snr10",
+"yarım metre ileri git",
+" Yarım mese ileri git."
+],
+[
+"snr3",
+"yarım metre ileri git",
+" Yarın meçeyi verildi."
+],
+[
+"clean",
+"elli santim ileri git",
+" 50 santim ileri git."
+],
+[
+"snr10",
+"elli santim ileri git",
+" 50 santim ileri git."
+],
+[
+"snr3",
+"elli santim ileri git",
+" Eldi sante bir ileri git."
+],
+[
+"clean",
+"sola dön",
+" sola dön."
+],
+[
+"snr10",
+"sola dön",
+" sola dön."
+],
+[
+"snr3",
+"sola dön",
+" sola dön."
+],
+[
+"clean",
+"sağa dön",
+" Sada."
+],
+[
+"snr10",
+"sağa dön",
+" Sadı."
+],
+[
+"snr3",
+"sağa dön",
+" Saadem."
+],
+[
+"clean",
+"sola kırk beş derece dön",
+" sola kıp beş derece dön."
+],
+[
+"snr10",
+"sola kırk beş derece dön",
+" sola 45 derece dön."
+],
+[
+"snr3",
+"sola kırk beş derece dön",
+" Solak bir beş dereci dön."
+],
+[
+"clean",
+"sağa otuz derece dön",
+" Saa otuz derece dön."
+],
+[
+"snr10",
+"sağa otuz derece dön",
+" Sağı 30 derece dön."
+],
+[
+"snr3",
+"sağa otuz derece dön",
+" Sağ otuz dereceden."
+],
+[
+"clean",
+"arkana dön",
+" Arkana dön."
+],
+[
+"snr10",
+"arkana dön",
+" Arkana döv"
+],
+[
+"snr3",
+"arkana dön",
+" Artan hadi."
+],
+[
+"clean",
+"dur",
+" Dur."
+],
+[
+"snr10",
+"dur",
+" Dur."
+],
+[
+"snr3",
+"dur",
+" Dur."
+],
+[
+"clean",
+"hemen dur",
+" Hemen dur."
+],
+[
+"snr10",
+"hemen dur",
+" Heman dur."
+],
+[
+"snr3",
+"hemen dur",
+" Hemen dur."
+],
+[
+"clean",
+"eve dön",
+" Ereden."
+],
+[
+"snr10",
+"eve dön",
+" eve dön."
+],
+[
+"snr3",
+"eve dön",
+" eve dön."
+],
+[
+"clean",
+"geri dön",
+" Geri dön."
+],
+[
+"snr10",
+"geri dön",
+" Yeride."
+],
+[
+"snr3",
+"geri dön",
+" Evi dön."
+],
+[
+"clean",
+"üç saniye bekle",
+" 3 saniye bekle."
+],
+[
+"snr10",
+"üç saniye bekle",
+" 3 saniye bekle."
+],
+[
+"snr3",
+"üç saniye bekle",
+" 3 saniye bekle."
+],
+[
+"clean",
+"beni takip et",
+" Beni takip et."
+],
+[
+"snr10",
+"beni takip et",
+" Beni takip et."
+],
+[
+"snr3",
+"beni takip et",
+" Beni katip et."
+],
+[
+"clean",
+"takip etmeyi bırak",
+" Takip etmeyi bırak."
+],
+[
+"snr10",
+"takip etmeyi bırak",
+" Takip etmeyi bırak."
+],
+[
+"snr3",
+"takip etmeyi bırak",
+" Takip etni bir rak."
+],
+[
+"clean",
+"peşimden gel",
+" Pişimden gel."
+],
+[
+"snr10",
+"peşimden gel",
+" Peşimden gel."
+],
+[
+"snr3",
+"peşimden gel",
+" Pişimden ya."
+],
+[
+"clean",
+"bu ne",
+" Bu ne?"
+],
+[
+"snr10",
+"bu ne",
+" Bu ne?"
+],
+[
+"snr3",
+"bu ne",
+" Bu ne?"
+],
+[
+"clean",
+"ne görüyorsun",
+" Ne görüyorsun?"
+],
+[
+"snr10",
+"ne görüyorsun",
+" Ne gülüyorsun?"
+],
+[
+"snr3",
+"ne görüyorsun",
+" Ne bir yolsun?"
+],
+[
+"clean",
+"bu benim anahtarım",
+" Bu benim anahtarım."
+],
+[
+"snr10",
+"bu benim anahtarım",
+" Bu benim anahtarım."
+],
+[
+"snr3",
+"bu benim anahtarım",
+" Bu benim on hafta."
+],
+[
+"clean",
+"bunun adı bardak",
+" Bunun adı bardak."
+],
+[
+"snr10",
+"bunun adı bardak",
+" Bunun adı bardak."
+],
+[
+"snr3",
+"bunun adı bardak",
+" Buralım Autobata."
+],
+[
+"clean",
+"iki metre ileri git sonra sola dön",
+" İki metre ileri git, sola dön."
+],
+[
+"snr10",
+"iki metre ileri git sonra sola dön",
+" iki metre ileri git, sola dön."
+],
+[
+"snr3",
+"iki metre ileri git sonra sola dön",
+" iki metre ileri git, sola dön."
+],
+[
+"clean",
+"bir metre ileri git sola dön bir metre ileri git",
+" Bir metre ileri git, sola dön, bir metre ileri git."
+],
+[
+"snr10",
+"bir metre ileri git sola dön bir metre ileri git",
+" Bir metre ileri git, sola dön bir metre ileri git."
+],
+[
+"snr3",
+"bir metre ileri git sola dön bir metre ileri git",
+" Bir mete ileri git, sola dön, dur, medyaya git."
+],
+[
+"clean",
+"üç metre ileri git ve eve dön",
+" 3 metre ileri git ve eve dön."
+],
+[
+"snr10",
+"üç metre ileri git ve eve dön",
+" 3 metre ileri git ve eve dön."
+],
+[
+"snr3",
+"üç metre ileri git ve eve dön",
+" 3 metre ileri git ve eve dön."
+],
+[
+"clean",
+"yavaşla",
+" Yavaşlar."
+],
+[
+"snr10",
+"yavaşla",
+" Yavaşlar."
+],
+[
+"snr3",
+"yavaşla",
+" Yavaş ol."
+],
+[
+"clean",
+"otur",
+" Otur."
+],
+[
+"snr10",
+"otur",
+" Otur."
+],
+[
+"snr3",
+"otur",
+" Otur."
+],
+[
+"clean",
+"ayağa kalk",
+" Ayak alp."
+],
+[
+"snr10",
+"ayağa kalk",
+" Ayakal."
+],
+[
+"snr3",
+"ayağa kalk",
+" Hayako."
+],
+[
+"clean",
+"neredesin",
+" Neredesin?"
+],
+[
+"snr10",
+"neredesin",
+" Nereli sen."
+],
+[
+"snr3",
+"neredesin",
+" Yere bir sen."
+],
+[
+"clean",
+"pilin ne kadar",
+" Pilin ne kadar?"
+],
+[
+"snr10",
+"pilin ne kadar",
+" Pilin ne kadar?"
+],
+[
+"snr3",
+"pilin ne kadar",
+" Bir yüney kadar."
+]
+],
+"vosk": [
+[
+"clean",
+"iki metre ileri git",
+"i̇ki metre ileri git"
+],
+[
+"snr10",
+"iki metre ileri git",
+"i̇ki metre ileri git"
+],
+[
+"snr3",
+"iki metre ileri git",
+"hükümet"
+],
+[
+"clean",
+"bir metre ileri",
+"bir metre ileri"
+],
+[
+"snr10",
+"bir metre ileri",
+"bir şeyleri"
+],
+[
+"snr3",
+"bir metre ileri",
+"bir şey"
+],
+[
+"clean",
+"bir buçuk metre ileri git",
+"bir buçuk metre ileri git"
+],
+[
+"snr10",
+"bir buçuk metre ileri git",
+"bir buçuk metre ileride"
+],
+[
+"snr3",
+"bir buçuk metre ileri git",
+"bir buçuk"
+],
+[
+"clean",
+"yarım metre ileri git",
+"yarım metre ileri git"
+],
+[
+"snr10",
+"yarım metre ileri git",
+"yarım metre ileri gitti"
+],
+[
+"snr3",
+"yarım metre ileri git",
+"geri çekiyorum"
+],
+[
+"clean",
+"elli santim ileri git",
+"pili santim ileri git"
+],
+[
+"snr10",
+"elli santim ileri git",
+"telli santim ileri git"
+],
+[
+"snr3",
+"elli santim ileri git",
+"bir lisans"
+],
+[
+"clean",
+"sola dön",
+"sola dön"
+],
+[
+"snr10",
+"sola dön",
+"sola dön"
+],
+[
+"snr3",
+"sola dön",
+"sonra değil"
+],
+[
+"clean",
+"sağa dön",
+"sağda"
+],
+[
+"snr10",
+"sağa dön",
+"sade"
+],
+[
+"snr3",
+"sağa dön",
+"dön"
+],
+[
+"clean",
+"sola kırk beş derece dön",
+"sola kırk beş derece da"
+],
+[
+"snr10",
+"sola kırk beş derece dön",
+"sola kırk beş derecede"
+],
+[
+"snr3",
+"sola kırk beş derece dön",
+"sola kırk beş derecede"
+],
+[
+"clean",
+"sağa otuz derece dön",
+"sağ otuz derece dön"
+],
+[
+"snr10",
+"sağa otuz derece dön",
+"sağa otuz derece mi"
+],
+[
+"snr3",
+"sağa otuz derece dön",
+"son vereceğim"
+],
+[
+"clean",
+"arkana dön",
+"arkanı dön"
+],
+[
+"snr10",
+"arkana dön",
+"arkanı dön"
+],
+[
+"snr3",
+"arkana dön",
+"arkanı dön"
+],
+[
+"clean",
+"dur",
+"dört"
+],
+[
+"snr10",
+"dur",
+"gör"
+],
+[
+"snr3",
+"dur",
+""
+],
+[
+"clean",
+"hemen dur",
+"hemen dur"
+],
+[
+"snr10",
+"hemen dur",
+"hemen dur"
+],
+[
+"snr3",
+"hemen dur",
+"hemen"
+],
+[
+"clean",
+"eve dön",
+"eve dön"
+],
+[
+"snr10",
+"eve dön",
+"evet"
+],
+[
+"snr3",
+"eve dön",
+""
+],
+[
+"clean",
+"geri dön",
+"geri dön"
+],
+[
+"snr10",
+"geri dön",
+"geri dön"
+],
+[
+"snr3",
+"geri dön",
+"biri de"
+],
+[
+"clean",
+"üç saniye bekle",
+"üç saniye bekle"
+],
+[
+"snr10",
+"üç saniye bekle",
+"üç saniye bekle"
+],
+[
+"snr3",
+"üç saniye bekle",
+"üç saniye bekle"
+],
+[
+"clean",
+"beni takip et",
+"beni takip et"
+],
+[
+"snr10",
+"beni takip et",
+"beni takip et"
+],
+[
+"snr3",
+"beni takip et",
+"beni takip et"
+],
+[
+"clean",
+"takip etmeyi bırak",
+"takip etmeyi bırak"
+],
+[
+"snr10",
+"takip etmeyi bırak",
+"takip etmeyi bırak"
+],
+[
+"snr3",
+"takip etmeyi bırak",
+"takip etmeyi bırak"
+],
+[
+"clean",
+"peşimden gel",
+"peşimden gel"
+],
+[
+"snr10",
+"peşimden gel",
+"peşimden gel"
+],
+[
+"snr3",
+"peşimden gel",
+"peşimden gel"
+],
+[
+"clean",
+"bu ne",
+"bu ne"
+],
+[
+"snr10",
+"bu ne",
+"bu ne"
+],
+[
+"snr3",
+"bu ne",
+"şunu"
+],
+[
+"clean",
+"ne görüyorsun",
+"ne görüyorsun"
+],
+[
+"snr10",
+"ne görüyorsun",
+"ne görüyorsun"
+],
+[
+"snr3",
+"ne görüyorsun",
+"ne görüyorsun"
+],
+[
+"clean",
+"bu benim anahtarım",
+"bu benim anahtarı mı"
+],
+[
+"snr10",
+"bu benim anahtarım",
+"bu benim anahtarı"
+],
+[
+"snr3",
+"bu benim anahtarım",
+"bu benim"
+],
+[
+"clean",
+"bunun adı bardak",
+"bunun adı bardak"
+],
+[
+"snr10",
+"bunun adı bardak",
+"bunun adı barda"
+],
+[
+"snr3",
+"bunun adı bardak",
+"bunun adı"
+],
+[
+"clean",
+"iki metre ileri git sonra sola dön",
+"i̇ki metre ileri git sonra sola dan"
+],
+[
+"snr10",
+"iki metre ileri git sonra sola dön",
+"kim eti ileri git sonrası orada"
+],
+[
+"snr3",
+"iki metre ileri git sonra sola dön",
+"kime şeyleri sonucu"
+],
+[
+"clean",
+"bir metre ileri git sola dön bir metre ileri git",
+"bir metre ileri git sola dön bir metre ileri git"
+],
+[
+"snr10",
+"bir metre ileri git sola dön bir metre ileri git",
+"bir şeyleri git sola dön bir şeyleri git"
+],
+[
+"snr3",
+"bir metre ileri git sola dön bir metre ileri git",
+"geri döndü"
+],
+[
+"clean",
+"üç metre ileri git ve eve dön",
+"üç metre ileri git ve eve dön"
+],
+[
+"snr10",
+"üç metre ileri git ve eve dön",
+"üç metre ileri git ve eve"
+],
+[
+"snr3",
+"üç metre ileri git ve eve dön",
+"üç metre ileri gitti"
+],
+[
+"clean",
+"yavaşla",
+"yavaşla"
+],
+[
+"snr10",
+"yavaşla",
+"yavaşla"
+],
+[
+"snr3",
+"yavaşla",
+"yavaş"
+],
+[
+"clean",
+"otur",
+"motor"
+],
+[
+"snr10",
+"otur",
+"bu tür"
+],
+[
+"snr3",
+"otur",
+"foto"
+],
+[
+"clean",
+"ayağa kalk",
+"ayağa kalk"
+],
+[
+"snr10",
+"ayağa kalk",
+"ayağa kalk"
+],
+[
+"snr3",
+"ayağa kalk",
+"hayatım"
+],
+[
+"clean",
+"neredesin",
+"neredesin"
+],
+[
+"snr10",
+"neredesin",
+"neredesin"
+],
+[
+"snr3",
+"neredesin",
+"neredesin"
+],
+[
+"clean",
+"pilin ne kadar",
+"pelin ne kadar"
+],
+[
+"snr10",
+"pilin ne kadar",
+"film ne kadar"
+],
+[
+"snr3",
+"pilin ne kadar",
+"ne kadar"
+]
+],
+"vosk-grammar": [
+[
+"clean",
+"iki metre ileri git",
+"iki metre ileri git"
+],
+[
+"snr10",
+"iki metre ileri git",
+"iki metre ileri git"
+],
+[
+"snr3",
+"iki metre ileri git",
+""
+],
+[
+"clean",
+"bir metre ileri",
+"bir metre ileri"
+],
+[
+"snr10",
+"bir metre ileri",
+"bir metre ileri"
+],
+[
+"snr3",
+"bir metre ileri",
+"[unk]"
+],
+[
+"clean",
+"bir buçuk metre ileri git",
+"bir buçuk metre ileri git"
+],
+[
+"snr10",
+"bir buçuk metre ileri git",
+"bir buçuk metre ileri"
+],
+[
+"snr3",
+"bir buçuk metre ileri git",
+"buçuk"
+],
+[
+"clean",
+"yarım metre ileri git",
+"yarım metre ileri git"
+],
+[
+"snr10",
+"yarım metre ileri git",
+"yarım metre ileri git"
+],
+[
+"snr3",
+"yarım metre ileri git",
+"yarım"
+],
+[
+"clean",
+"elli santim ileri git",
+"elli santim ileri git"
+],
+[
+"snr10",
+"elli santim ileri git",
+"elli santim ileri git"
+],
+[
+"snr3",
+"elli santim ileri git",
+"elli santim"
+],
+[
+"clean",
+"sola dön",
+"sola dön"
+],
+[
+"snr10",
+"sola dön",
+"sola"
+],
+[
+"snr3",
+"sola dön",
+""
+],
+[
+"clean",
+"sağa dön",
+"sağa adı"
+],
+[
+"snr10",
+"sağa dön",
+"sağa adı"
+],
+[
+"snr3",
+"sağa dön",
+"sağa dön"
+],
+[
+"clean",
+"sola kırk beş derece dön",
+"sola kırk beş derece dön"
+],
+[
+"snr10",
+"sola kırk beş derece dön",
+"sola kırk beş derece dön"
+],
+[
+"snr3",
+"sola kırk beş derece dön",
+"sola kırk beş derece dön"
+],
+[
+"clean",
+"sağa otuz derece dön",
+"sağa otuz derece dön"
+],
+[
+"snr10",
+"sağa otuz derece dön",
+"sağa otuz derece dön"
+],
+[
+"snr3",
+"sağa otuz derece dön",
+"sağa otuz derece dön"
+],
+[
+"clean",
+"arkana dön",
+"dön"
+],
+[
+"snr10",
+"arkana dön",
+"adı"
+],
+[
+"snr3",
+"arkana dön",
+""
+],
+[
+"clean",
+"dur",
+"dört"
+],
+[
+"snr10",
+"dur",
+"dön"
+],
+[
+"snr3",
+"dur",
+""
+],
+[
+"clean",
+"hemen dur",
+"hemen dur"
+],
+[
+"snr10",
+"hemen dur",
+"hemen dur"
+],
+[
+"snr3",
+"hemen dur",
+"hemen"
+],
+[
+"clean",
+"eve dön",
+"eve"
+],
+[
+"snr10",
+"eve dön",
+"eve"
+],
+[
+"snr3",
+"eve dön",
+""
+],
+[
+"clean",
+"geri dön",
+"geri"
+],
+[
+"snr10",
+"geri dön",
+""
+],
+[
+"snr3",
+"geri dön",
+""
+],
+[
+"clean",
+"üç saniye bekle",
+"üç saniye bekle"
+],
+[
+"snr10",
+"üç saniye bekle",
+"üç saniye bekle"
+],
+[
+"snr3",
+"üç saniye bekle",
+"üç saniye bekle"
+],
+[
+"clean",
+"beni takip et",
+"beni takip et"
+],
+[
+"snr10",
+"beni takip et",
+"beni takip et"
+],
+[
+"snr3",
+"beni takip et",
+"beni takip"
+],
+[
+"clean",
+"takip etmeyi bırak",
+"takip etmeyi bırak"
+],
+[
+"snr10",
+"takip etmeyi bırak",
+"takip etmeyi bırak"
+],
+[
+"snr3",
+"takip etmeyi bırak",
+"takip etmeyi bırak"
+],
+[
+"clean",
+"peşimden gel",
+"peşimden gel"
+],
+[
+"snr10",
+"peşimden gel",
+"peşimden gel"
+],
+[
+"snr3",
+"peşimden gel",
+"peşimden"
+],
+[
+"clean",
+"bu ne",
+"bu ne"
+],
+[
+"snr10",
+"bu ne",
+"bu ne"
+],
+[
+"snr3",
+"bu ne",
+""
+],
+[
+"clean",
+"ne görüyorsun",
+"ne görüyorsun"
+],
+[
+"snr10",
+"ne görüyorsun",
+"ne görüyorsun"
+],
+[
+"snr3",
+"ne görüyorsun",
+"görüyorsun"
+],
+[
+"clean",
+"bu benim anahtarım",
+"bu benim on altı yarım"
+],
+[
+"snr10",
+"bu benim anahtarım",
+"bu benim"
+],
+[
+"snr3",
+"bu benim anahtarım",
+""
+],
+[
+"clean",
+"bunun adı bardak",
+"bunun adı bardak"
+],
+[
+"snr10",
+"bunun adı bardak",
+"bunun adı bardak"
+],
+[
+"snr3",
+"bunun adı bardak",
+"bunun adı"
+],
+[
+"clean",
+"iki metre ileri git sonra sola dön",
+"iki metre ileri git sonra sola"
+],
+[
+"snr10",
+"iki metre ileri git sonra sola dön",
+"metre ileri git sonra sola"
+],
+[
+"snr3",
+"iki metre ileri git sonra sola dön",
+"sonra"
+],
+[
+"clean",
+"bir metre ileri git sola dön bir metre ileri git",
+"bir metre ileri git sola dön bir metre ileri git"
+],
+[
+"snr10",
+"bir metre ileri git sola dön bir metre ileri git",
+"yirmi geri git sola dön bir metre geri git"
+],
+[
+"snr3",
+"bir metre ileri git sola dön bir metre ileri git",
+"yirmi geri git sonra dön"
+],
+[
+"clean",
+"üç metre ileri git ve eve dön",
+"üç metre ileri git ve eve dön"
+],
+[
+"snr10",
+"üç metre ileri git ve eve dön",
+"üç metre ileri git ve eve"
+],
+[
+"snr3",
+"üç metre ileri git ve eve dön",
+"üç geri git ve evet"
+],
+[
+"clean",
+"yavaşla",
+"yavaşla"
+],
+[
+"snr10",
+"yavaşla",
+"yavaşla"
+],
+[
+"snr3",
+"yavaşla",
+"yavaşla"
+],
+[
+"clean",
+"otur",
+"otur"
+],
+[
+"snr10",
+"otur",
+"otur"
+],
+[
+"snr3",
+"otur",
+""
+],
+[
+"clean",
+"ayağa kalk",
+"ayağa kalk"
+],
+[
+"snr10",
+"ayağa kalk",
+"ayağa kalk"
+],
+[
+"snr3",
+"ayağa kalk",
+"ayağa"
+],
+[
+"clean",
+"neredesin",
+"neredesin"
+],
+[
+"snr10",
+"neredesin",
+"neredesin"
+],
+[
+"snr3",
+"neredesin",
+"neredesin"
+],
+[
+"clean",
+"pilin ne kadar",
+"peşimden kadar"
+],
+[
+"snr10",
+"pilin ne kadar",
+"kadar"
+],
+[
+"snr3",
+"pilin ne kadar",
+""
+]
+]
+}
+}

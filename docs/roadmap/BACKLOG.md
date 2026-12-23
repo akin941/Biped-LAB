@@ -170,7 +170,7 @@ task matching your environment whose deps are `done`.
 | WP6-xx | Autonomy | – | later |
 | WP7-01 | Robot packages (ADR-0018): `robots/<id>/robot.toml`, `bipedlab.robots`, `--robot` in the mission scripts, `bipedlab robot list / sim / pack`; v1 frozen | cloud + mac | cloud part done (cloud: unit tests; the runtime built for the Pi runs under ARM emulation, 100 periods, 0 misses, same events as natively). Pack and simulate v1 with its real policy = MAC-78 |
 | WP7-02 | Skills behind one interface (go, turn, stop, follow, look, teach), each naming the capabilities it needs; phrases become intents | cloud | ready |
-| WP7-03 | Voice: compare offline speech engines on recorded Turkish commands, then microphone → text → intent → robot; "dur" first | cloud + mac | ready |
+| WP7-03 | Voice: compare offline speech engines on recorded Turkish commands, then microphone → text → intent → robot; "dur" first | cloud + mac | in progress (cloud: `bipedlab.brain.intents` understands spoken Turkish, doubt moves nothing; Whisper picked, small 29 / 30 and base 27 / 30 clean sentences right, 0 wrong, synthetic voice: `docs/experiments/2026-12-23-wp7-03-speech-engine.md`). Next: microphone, live link to the robot, the owner's voice = MAC-79 |
 | WP7-04 | Camera on the simulated robot and a person to follow; person detector with a permissive licence; "beni takip et" | cloud + mac | after WP7-02 |
 | WP7-05 | Name common objects; teach new ones by name from a few looks | cloud + mac | after WP7-04 |
 | WP8-01 | v3 body, 1.0-1.2 m: motors of a published class, sizing, model, cost estimate | cloud | ready |
