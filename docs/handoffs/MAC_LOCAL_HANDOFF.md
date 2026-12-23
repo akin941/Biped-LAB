@@ -3601,7 +3601,7 @@ verdict: met. The hold no longer touches the pre-mission settle; fixed courses a
 ---
 
 ## MAC-70 — keep a second copy of the reference policy (RISKS R-18)
-Status: `pending` · Deps: `<mac54>/runs/mac54/`
+Status: `archive made; waiting for the owner's off-Mac copy` · Deps: `<mac54>/runs/mac54/`
 
 The MAC-54 policy and its checkpoints exist only on this Mac; `runs/` is not in git. If the disk goes, so does
 the whole MAC-50 → 54 training lineage. Make one archive and let the owner put it somewhere off this Mac
@@ -3617,6 +3617,18 @@ shasum -a 256 ~/Desktop/mac54-policy.tgz
 **Acceptance:** the first two hashes are `e5720fca62fc5750660962384f6ce16c9ec80555818c6ef1b552963d30cffcb1` (onnx) and
 `4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98` (bpml); the archive's hash is recorded here;
 the owner confirms the copy exists.
+
+Result (env: mac-m5, 2026-12-22, revision 94d81af on claude/project-thread-8tmecl): archive made, owner copy pending
+```
+policy.onnx sha256 e5720fca62fc5750660962384f6ce16c9ec80555818c6ef1b552963d30cffcb1  (matches)
+policy.bpml sha256 4a32b010888a47cdaa05ff54d63eb957612e03f43a36c89305f5c22fc3dd3b98  (matches)
+archive ~/Desktop/mac54-policy.tgz, 5,706,007 bytes
+  sha256 d27f921505fdf12950bc2cb1bceff8993f9a18009f2cc8011c306aab9ba251db
+  contents: policy.onnx, policy.bpml, run.json, report.json, model_9600.pt (newest checkpoint,
+  sha256 c772080e3dc58739d33b32475d42d1db133a1dc3d590000c57203b0eaeb8ef6d)
+  checked: extracted to a scratch folder, onnx / bpml / checkpoint hashes equal the originals
+not published, not committed. Owner: copy the .tgz to an external disk or your own cloud drive and confirm here.
+```
 
 ---
 
@@ -3713,3 +3725,97 @@ planner turns right instead of left into the gap, in runs that differ from the i
 Open as WP6-23.
 
 ---
+
+## MAC-73 — sensor layouts with the walking policy (WP6-18, WP6-19)
+Status: `done` · Deps: WP6-18/19 on the branch (rebuild the runtime), MAC-54 policy, G = 1.11
+
+Same setup as MAC-66 (odometry G 1.11, tof sensors as named), into `runs/mac73/`, for each of `--sensor tof3` and
+`--sensor tof5`: `nav_benchmark.py --movers 2 --seeds 0:40`, `--seeds 0:40` (static), the four fixed courses, and
+`--tour 3 --tour-pause 4 --seeds 0:20` with runtime `--hold-still 0.5:0.5`.
+
+**Acceptance (WP6-19, a comparison):** report per layout pass rates, failed seeds with reasons, fixed-course results,
+0 falls / fault bits. Question: does tof5 (cloud kinematic: 2 movers 81 → 91 with tof3) keep its gain on the walking
+robot without losing static / fixed / tour results against tof3? Summary JSON under `docs/experiments/mac73/`. No hardware.
+
+Result (env: mac-m5, 2026-12-22, revision fe003d0 on claude/project-thread-8tmecl): comparison done
+```
+MAC-54 policy through the runtime, odometry G 1.11, navigator untouched; hold-still 0.5:0.5 for the tours
+                         tof3                                   tof5 (+-50 / +-25 / 0 deg)
+2 movers 0:40            25/40; 2135 contact periods            26/40; 1321 contact periods
+static 0:40              40/40                                  39/40 (seed 32 clearance 0.099 m)
+tour 3 pause 4, hold     19/20 (seed 17 clearance 0.094 m);     20/20; heading 4.0 / 10.0 deg;
+                         heading 3.6 / 7.9 deg; bias upd 20/20  bias upd 20/20
+square                   passed 29.88 s, 0.039 m, 7.7 deg       identical
+obstacle                 passed 15.46 s, clearance 0.171 m      passed 16.56 s, clearance 0.212 m
+doorway                  passed 18.68 s, 2.87 m, 0.146 m        passed 20.28 s, 3.04 m (through the gap), 0.246 m
+crossing                 passed, clearance at fault 0.110 m     passed, clearance at fault 0.136 m
+falls / fault bits       0 / 0 everywhere                       0 / 0 everywhere
+0x400 slew events        movers 2 seeds 14, 25                  movers 2 seed 38
+fixed courses: 0 contacts, 0 deadline misses with both
+2 movers failed seeds (all "clearance while approaching"):
+  tof3: 4 (0.075, 0 contacts) 6 (0.060, 14) 7 (0.077, 0) 9 (0.027 + odometry 0.96 m, 376) 11 (0.058, 82)
+        12 (0.047 + odometry 0.46, 215) 14 (0.010 + 0x400, 400) 20 (0.069, 14) 22 (0.075, 6) 23 (0.057, 2)
+        25 (0.037 + 0x400, 88) 29 (0.063, 17) 37 (0.059 + odometry 1.04, 227) 38 (0.046, 74)
+        39 (0.028 + odometry 1.58, 620)
+  tof5: 0 (0.038 + odometry 1.31, 625) 2 (0.068, 65) 6 (0.094, 0) 7 (0.096, 0) 9 (0.056 + odometry 1.06, 347)
+        11 (0.083, 0) 12 (0.052 + odometry 0.40, 217) 18 (0.097, 0) 20 (0.093, 0) 23 (0.085, 0) 29 (0.058, 40)
+        32 (0.085 + timeout step 0, 0) 37 (0.063, 4) 38 (0.053 + 0x400, 23)
+answer: mostly no. tof5's moving-box gain (cloud 81 -> 91 /100) shrinks to 25 -> 26 /40 on the walking robot.
+  It does make the misses gentler: contacts -38 %, and 7 of its 14 failures are 0-contact misses at
+  0.083-0.097 m. Static loses one seed by 1 mm, tours gain one, fixed courses keep passing (doorway 3.04 m
+  is just over WP6-07's 3 m bar but goes through the gap with more clearance). No hardware.
+```
+
+---
+
+## MAC-74 — how fast does the walking robot answer a command? (WP6-20)
+Status: `done` · Deps: branch at or after this commit, MAC-54 policy, no hold-still
+
+Cloud finding (WP6-20, kinematic stand-in, 2 movers, seeds 0–99, tof3): with a velocity lag of tau 0.3 s the stand-in
+passes 81, with tau 1.0 s only 67 (the walking robot: 25 / 40 = 62 %); faster than 0.3 s gains nothing. So the
+question is the walking robot's real lag. Run, lockstep, a mission of `walk` steps (no navigator) through the runtime
+(`scripts/run_mission.py` on a course with no obstacles, or your own probe script reusing `runner.MissionDriver`):
+vx 0 → 0.2 m/s for 4 s, stop 3 s, wz 0 → 0.6 rad/s for 3 s, stop 3 s, vx 0.2 for 3 s then vx 0.2 + wz 0.6 for 3 s.
+Record the true trunk planar velocity (body frame vx, wz) at 50 Hz and the gate output. For each step change report
+the dead time (gate starts moving → trunk responds) and the time to 63 % and 90 % of the change, for gate and trunk
+separately, plus the peak overshoot. Repeat 3 times from different start seeds if you can.
+
+**Acceptance (measurement):** a table of these times per step, and one number per axis: the first-order lag tau that
+best fits trunk vs gate output (vx and wz). Raw traces in `runs/mac74/`, summary JSON under `docs/experiments/mac74/`.
+No hardware.
+
+Result (env: mac-m5, 2026-12-22, revision 76fd31e on claude/project-thread-8tmecl): measured
+```
+probe runs/mac74/lag_probe.py: walk-only mission through MissionDriver + biped-runtime, lockstep, MAC-54
+  policy, no hold-still, BridgeConfig.init_seed 0 / 1 / 2; all done, no fall, bits 0, deadline misses 0.
+trunk velocity smoothed with a centred moving average of one gait period (0.51 s -> 0.52 s window);
+  thresholds: gate start 2 %, trunk responds 10 %; times from the mission command change, mean of 3 seeds
+step                       gate 63/90 %   trunk dead  trunk 63/90 %   trunk 63 after gate 63  overshoot  gain
+vx 0 -> 0.2 (start)        0.24 / 0.36 s  0.02 s      0.30 / 0.45 s   0.06 s                  6 %        0.98
+vx 0.2 -> 0                0.24 / 0.34    0.05        0.35 / 0.52     0.11                    5 %        0.98
+wz 0 -> 0.6                0.18 / 0.26    0.00        0.27 / 0.49     0.09                    3 %        1.14
+wz 0.6 -> 0                0.18 / 0.26    0.00        0.20 / 0.32     0.02                    29 %       0.96
+vx 0 -> 0.2                0.24 / 0.36    0.01        0.29 / 0.43     0.05                    10 %       0.95
+wz 0 -> 0.6 while vx 0.2   0.18 / 0.26    0.00        0.25 / 0.40     0.07                    12 %       0.93
+vx 0.2 -> 0 (with wz)      0.24 / 0.34    0.06        0.37 / 0.53     0.13                    4 %        0.94
+wz 0.6 -> 0 (with vx)      0.18 / 0.26    0.00        0.28 / 0.45     0.10                    8 %        1.11
+first-order fit, trunk vs gate output (whole run, 3 seeds):
+  raw gate:                       tau vx 0.08 s, wz 0.04-0.08 s (mean 0.06); fitted dead time 0
+  gate smoothed like the trunk:   tau vx 0.04-0.06 s, wz 0.04 s; dead time <= 0.02 s; gain vx 1.05, wz 1.01
+one number per axis: tau_vx ~0.06 s, tau_wz ~0.05 s (behind the gate; command -> trunk 63 % = 0.3 s,
+  of which ~0.24 / 0.18 s is the gate's own slew ramp)
+also: yaw-rate oscillation from the gait 0.22 rad/s RMS (vx 0.026 m/s) at a 0.51 s period; wz overshoots
+  ~29 % when a turn in place stops; the trunk drifts -0.06...-0.08 rad/s after stops
+reading: the walking robot is not slower than the stand-in's tau 0.3 s, it is faster. Its weaker moving-box
+  result (25 / 40) must come from something else: the gait yaw sway (0.22 rad/s RMS, which the stand-in
+  does not have), stop drift and overshoot. No hardware.
+follow-up (same mission, 3 seeds rerun with trunk x/y/yaw logged; position minus its one-period
+  centred average, projected on the body y axis; first 1 s of each walk skipped):
+  lateral sway  straight vx 0.2:      p2p 2.0-2.2 cm (per cycle 1.9-2.0 cm), RMS 0.71-0.75 cm, period ~0.52 s
+                vx 0.2 + wz 0.6:      p2p 2.0-2.1 cm (per cycle 1.9-2.0 cm), RMS 0.71-0.73 cm, period ~0.52 s
+                fore-aft residual RMS 0.26-0.32 cm
+  i.e. about +-1 cm amplitude, not +-2 cm. No falls, bits 0, deadline misses 0.
+```
+
+---
+

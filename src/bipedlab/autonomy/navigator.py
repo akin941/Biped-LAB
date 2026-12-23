@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -67,6 +67,12 @@ class NavLimits:
     # drops to 0.0003 m clearance and a static tour fails (WP6-14, not adopted).
     predict_s: float = 0.0
     predict_min_speed: float = 0.04
+    # WP6-21: while a steadily moving cluster (as tracked above) was seen in the last
+    # moving_hold_s seconds, plan with this robot half width instead of half_width;
+    # 0 = off, the default.
+    moving_half_width: float = 0.0
+    moving_hold_s: float = 2.0
+    moving_min_speed: float = 0.05  # m/s across the robot's heading
 
 
 @dataclass(frozen=True)
@@ -100,6 +106,29 @@ class RangeFan:
             angles += np.radians(np.linspace(c - fov_deg / 2, c + fov_deg / 2, rays)).tolist()
             cones.append(tuple(range(first, len(angles))))
         return RangeFan(tuple(angles), max_range, tuple(cones))
+
+    @staticmethod
+    def multizone(
+        centers_deg: Sequence[float] = (0.0,),
+        fov_deg: float = 45.0,
+        zones: int = 8,
+        rays: int = 2,
+        max_range: float = 2.0,
+    ) -> RangeFan:
+        """WP6-18: multizone ToF (VL53L5CX: 45 deg square field, 8 x 8 zones, ~2 m
+        indoors at 15 Hz); each of the ``zones`` columns is a cone reporting its
+        nearest return (the rows are folded: the robot plans in 2D)."""
+        width = fov_deg / zones
+        centers = [c - fov_deg / 2 + width * (k + 0.5) for c in centers_deg for k in range(zones)]
+        return RangeFan.tof(centers_deg=centers, fov_deg=width, rays=rays, max_range=max_range)
+
+    @staticmethod
+    def lidar(beams: int = 180, max_range: float = 4.0) -> RangeFan:
+        """WP6-18: a cheap 360 deg 2D lidar (LD06 / RPLIDAR C1 class: ~1 deg, 10 Hz,
+        8-12 m); 2 deg beams and a 4 m cap are plenty for a 4 m room and cheaper."""
+        step = 360.0 / beams
+        return RangeFan(tuple(np.radians(np.arange(-180.0 + step, 180.0 + 1e-9, step)).tolist()),
+                        max_range)  # fmt: skip
 
     def apply_cones(self, ranges: Sequence[float]) -> list[float]:
         out = list(ranges)
@@ -216,6 +245,7 @@ class Navigator:
         self._memory: dict[tuple[int, int], tuple[float, float, float]] = {}  # cell -> x, y, t
         # WP6-14 tracks: centroid x, y, velocity vx, vy, matches, last time
         self._tracks: list[list[float]] = []
+        self._moving_seen = -math.inf
 
     def _advance(self, t: float, why: str) -> None:
         self.status.events.append(f"{t:.2f}s step {self.status.step} {why}")
@@ -268,15 +298,17 @@ class Navigator:
                     mem[(round(x / 0.02), round(y / 0.02))] = (x, y, t)
         while len(mem) > lim.memory_points:
             del mem[min(mem, key=lambda k: mem[k][2])]
-        if lim.predict_s > 0:
-            old += self._predict(t, hits)
+        if lim.predict_s > 0 or lim.moving_half_width > 0:
+            old += self._predict(t, hits, pose.yaw)
         if not old:
             return None
         pts = np.array(old)
         dx, dy = pts[:, 0] - pose.x, pts[:, 1] - pose.y
         return np.hypot(dx, dy), np.arctan2(dy, dx) - pose.yaw
 
-    def _predict(self, t: float, hits: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    def _predict(
+        self, t: float, hits: list[tuple[float, float]], yaw: float = 0.0
+    ) -> list[tuple[float, float]]:
         """WP6-14: cluster this scan's hits (0.15 m links), match clusters to tracks by
         nearest centroid (0.25 m), smooth their velocity, and return the hits of every
         steadily moving cluster shifted along its velocity over ``predict_s``."""
@@ -312,9 +344,14 @@ class Navigator:
             tracks.append([cx, cy, vx, vy, n, t])
             speed = math.hypot(vx, vy)
             if n >= 3 and lim.predict_min_speed <= speed <= 0.6:
+                # WP6-21: hits on a static wall slide along it as the robot walks, so
+                # only motion across the robot's heading counts as a moving obstacle.
+                if abs(-vx * math.sin(yaw) + vy * math.cos(yaw)) >= lim.moving_min_speed:
+                    self._moving_seen = t
                 for k in range(1, 5):
                     h = lim.predict_s * k / 4
-                    out += [(q[0] + vx * h, q[1] + vy * h) for q in c]
+                    if h > 0:
+                        out += [(q[0] + vx * h, q[1] + vy * h) for q in c]
         self._tracks = tracks
         return out
 
@@ -365,8 +402,11 @@ class Navigator:
         speed_scale = 1.0
         if ranges is not None:
             remembered = self._remember(t, pose, ranges)
+            plan = lim
+            if lim.moving_half_width > 0 and t - self._moving_seen <= lim.moving_hold_s:
+                plan = replace(lim, half_width=lim.moving_half_width)
             heading, front = choose_heading(
-                bearing, dist, ranges, self.fan, lim, self._side, remembered
+                bearing, dist, ranges, self.fan, plan, self._side, remembered
             )
             self.min_front = min(self.min_front, front)
             if front < lim.slow_dist:
