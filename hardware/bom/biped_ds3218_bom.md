@@ -43,6 +43,7 @@ option if the gait needs it.
 | 10 | Blade fuse + holder (≈ 10 A) | 1 | not checked | – | ~2 g | S-4 |
 | 11 | Structure: MG995/MG996-size aluminium servo brackets (10 multi-function + U, horns, bearings) or a printed PLA/PETG frame; layout and prices in `frame_ds3218b.md` | – | est. 1,000–1,600 TL (brackets) | Turkish stock not confirmed | ~250–300 g (brackets) | layout = `biped_ds3218b` (WP5-13) |
 | 12 | VL53L0X ToF range sensor (GY-530 / CJMCU-530 breakout, I²C 0x29, ~25° cone, ~1.2 m default mode): left / front / right at −30° / 0° / +30° on the trunk front, addresses set at start through XSHUT (WP6-03) | 3 | direnc.net CJMCU-530: 123.74 TL incl. VAT; robotistan GY-VL53L0XV2: 587.40 TL incl. VAT; (VL53L1X 4 m, Pololu: 1,491.63 TL at robotistan) | 2026-12-18: direnc.net and robotistan sold out; robotsepeti: not found in search | ~1 g | Phase 6 obstacle sensing, not needed for first steps; ≈ 370 TL at the direnc.net price |
+| (v2) | Raspberry Pi 5 instead of item 3, and Raspberry Pi Camera Module 3 Wide (102° x 67°) tilted up 10° on the trunk front; USB microphone (WP7-03 … 05) | 1 each | not checked | not checked | not checked | v2 only; weight, power and the 5 V regulator (item 6) must be recalculated first |
 | (opt.) | PCA9685 16-channel PWM board | 1 | robotistan: 249.69 TL incl. VAT | robotistan: sold out; robotsepeti: in stock | ~9 g | only if not driving PWM from the RP2040 |
 
 ## Cost summary

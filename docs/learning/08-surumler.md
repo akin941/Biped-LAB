@@ -72,6 +72,22 @@ uv run python scripts/talk.py 127.0.0.1:9870 --eyes 9880
 
 *Ortam: bulut, simülasyon. Kamera da simüle; gerçek görüntüyle insan tanıma sıradaki iş.*
 
+## "Bu ne?"
+Bilgisayarının kamerasıyla dene (ilk seferde modeller iner, yaklaşık 60 MB; Mac kamera izni sorar):
+
+```bash
+uv run --extra vision python scripts/talk.py 127.0.0.1:9870 --camera
+```
+
+- Bir eşyayı kameraya göster, "bu ne" yaz: "Bu bir bardak." Emin değilse "Sanırım" der.
+- "Ne görüyorsun" deyince gördüklerini sayar: "İki sandalye ve bir bardak görüyorum."
+- 80 yaygın şeyi tanır: bardak, şişe, telefon, kitap, sandalye, kedi gibi. Anahtar gibi şeyler listede yok; onları
+  öğretmek sıradaki iş.
+- Görüntü bilgisayarından çıkmaz ve kaydedilmez.
+
+*Ortam: bulut, 200 gerçek fotoğraf. Söylediği eşya adlarının %78'i doğru; çok küçük olmayan eşyaların %72'sini buluyor.
+Gerçek kamerayla deneme MAC-80'de.*
+
 ## Cihaza yüklemek
 Aşağıdaki komut, seçtiğin sürümü Raspberry Pi için tek dosya hâline getirir. İçinde robot programı, yürüme politikası ve
 başlatma komutu vardır.

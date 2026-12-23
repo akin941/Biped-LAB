@@ -27,7 +27,7 @@ FACE_RAD = math.radians(15)
 SMOOTH = 0.4  # share of a new sighting in the place: one bad distance is no step
 NOBODY = "Seni göremiyorum. Önüme geçer misin?"
 MANY = "Birden fazla kişi görüyorum. Önüme yalnız sen geç."
-ALIKE = 0.9  # cosine of two looks of the same person
+ALIKE = 0.925  # cosine of two looks of the same person (measured, WP7-04)
 
 
 @dataclass(frozen=True)
