@@ -211,8 +211,7 @@ V3_SCALE = Scale(
     push_dv=0.4,
     trunk_com=0.02,
 )
-V3_MOTORS = tuple(biped_v3.V3.motors[j] for _ in biped.SIDES for j in biped.LEG_JOINTS)
-CURVE_POINTS = 512
+V3_MOTORS = biped_v3.MOTOR_SETS["biped_v3"]
 
 
 # Uneven floor (WP4-31/32): a periodic patch of square tiles at random heights. MAC-40
@@ -375,10 +374,7 @@ class BipedVelocityEnv:
         if self.motors is not None:
             if len(self.motors) != ACT_DIM or self.motor_no_load_speed or self.torque_limit:
                 raise ValueError(f"motors: {ACT_DIM} of them, and no other motor limits")
-            # Tables: the curves are read at every physics step.
-            self._curve_top = 1.1 * max(x.no_load_speed for x in self.motors)
-            grid = np.linspace(0.0, self._curve_top, CURVE_POINTS)
-            self._curves = np.array([x.available(grid) for x in self.motors])
+            self._limits = biped_v3.MotorLimits(self.motors)
         self.model = m
         self.stall_torque = m.actuator_forcerange[:, 1].copy()
         self._kp0 = m.actuator_gainprm[:, 0].copy()
@@ -788,13 +784,9 @@ class BipedVelocityEnv:
         """Set this physics step's force range from the joint speeds (WP4-28)."""
         k = self._supply_k if self.supply_dr else 1.0
         if self.motors is not None:
-            w = d.qvel[self.actuator_dof]
-            stall = self.stall_torque * k
-            at = np.abs(w) / k * ((CURVE_POINTS - 1) / self._curve_top)
-            at = np.minimum(at, CURVE_POINTS - 1).astype(int)
-            drive = k * self._curves[np.arange(ACT_DIM), at]
-            self.model.actuator_forcerange[:, 0] = -np.where(w < 0, drive, stall)
-            self.model.actuator_forcerange[:, 1] = np.where(w > 0, drive, stall)
+            lo, hi = self._limits.force_range(d.qvel[self.actuator_dof], k)
+            self.model.actuator_forcerange[:, 0] = lo
+            self.model.actuator_forcerange[:, 1] = hi
             return
         assert self.motor_no_load_speed is not None
         lo, hi = actuators.motor_force_range(

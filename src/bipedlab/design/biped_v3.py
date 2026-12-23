@@ -12,7 +12,7 @@ Original primitive geometry only (ADR-0004)."""
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -284,3 +284,29 @@ def to_mjcf(p: V3Params = V3) -> str:
   </keyframe>
 </mujoco>
 """
+
+
+class MotorLimits:
+    """Force range of each actuator at the joint speeds, from the motors' curves.
+
+    Along the motion a motor gives what its curve leaves; braking keeps the full peak."""
+
+    POINTS = 512  # the curves are read at every physics step, so they are tables here
+
+    def __init__(self, motors: Sequence[Motor]) -> None:
+        self.motors = tuple(motors)
+        self.peak = np.array([m.peak_torque for m in motors])
+        top = 1.1 * max(m.no_load_speed for m in motors)
+        self._per_speed = (self.POINTS - 1) / top
+        self._table = np.array([m.available(np.linspace(0.0, top, self.POINTS)) for m in motors])
+        self._rows = np.arange(len(motors))
+
+    def force_range(self, speed: np.ndarray, supply: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
+        """(lower, upper) in N*m; ``supply`` scales torque and speed, as a lower voltage does."""
+        at = np.minimum(np.abs(speed) / supply * self._per_speed, self.POINTS - 1).astype(int)
+        drive, peak = supply * self._table[self._rows, at], supply * self.peak
+        return -np.where(speed < 0, drive, peak), np.where(speed > 0, drive, peak)
+
+
+# In actuator order; what a robot package may name as its motors.
+MOTOR_SETS = {"biped_v3": tuple(V3.motors[j] for _ in SIDES for j in LEG_JOINTS)}

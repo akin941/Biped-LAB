@@ -31,6 +31,7 @@ from bipedlab.autonomy import cli, runner, world
 from bipedlab.autonomy.navigator import Pose2D
 from bipedlab.brain import eyes
 from bipedlab.brain.simeyes import SimEyes, SimPerson
+from bipedlab.design.biped_v3 import MOTOR_SETS
 
 
 def see(a: argparse.Namespace, course: world.Course) -> Callable[[float, Pose2D], None]:
@@ -91,6 +92,7 @@ def main() -> int:
         bridge=rb.BridgeConfig(
             torque_limit=a.torque_limit,
             motor_no_load_speed=a.motor_no_load_speed,
+            motors=MOTOR_SETS.get(a.motors),
             gyro_bias=a.gyro_bias,
         ),
         stop=stop.is_set,

@@ -32,7 +32,7 @@ from typing import Any
 import mujoco
 import numpy as np
 
-from bipedlab.design import actuators, biped
+from bipedlab.design import actuators, biped, biped_v3
 
 # Same reset ranges as BipedVelocityEnv (kept here to avoid importing the RL env).
 RESET_JOINT_NOISE = 0.05  # rad
@@ -192,6 +192,7 @@ class BridgeConfig:
     # (no-load speed, rad/s), as in BipedVelocityEnv. None keeps the ideal 0.52 N*m.
     torque_limit: float | None = None
     motor_no_load_speed: float | None = None
+    motors: Sequence[biped_v3.Motor] | None = None  # WP8-02: instead, one curve per joint
     # WP4-36: start from a perturbed keyframe, as the env's reset does (joint noise, yaw,
     # small lift), so one policy can be scored over several runtime trajectories.
     # None keeps the exact keyframe (deterministic, as before).
@@ -230,6 +231,13 @@ class SimBridge:
             m.actuator_forcelimited[:] = 1
         if self.cfg.motor_no_load_speed is not None and self.cfg.motor_no_load_speed <= 0:
             raise ValueError("motor_no_load_speed must be > 0")
+        self.limits = None
+        if self.cfg.motors is not None:
+            if self.cfg.torque_limit is not None or self.cfg.motor_no_load_speed is not None:
+                raise ValueError("motors come with their own torque and speed limits")
+            if len(self.cfg.motors) != self.n:
+                raise ValueError(f"{len(self.cfg.motors)} motors for {self.n} joints")
+            self.limits = biped_v3.MotorLimits(self.cfg.motors)
         if (self.cfg.ranges is None) != (self.cfg.n_ranges == 0) or self.cfg.n_ranges < 0:
             raise ValueError("ranges and n_ranges go together")
         self.torque_limit = m.actuator_forcerange[:, 1].copy()
@@ -360,6 +368,9 @@ class SimBridge:
                     lo, hi = actuators.motor_force_range(
                         self.torque_limit, d.qvel[self.vadr], cfg.motor_no_load_speed
                     )
+                    m.actuator_forcerange[:, 0], m.actuator_forcerange[:, 1] = lo, hi
+                elif self.limits is not None:
+                    lo, hi = self.limits.force_range(d.qvel[self.vadr])
                     m.actuator_forcerange[:, 0], m.actuator_forcerange[:, 1] = lo, hi
                 mujoco.mj_step(m, d)
                 if cfg.on_substep is not None:

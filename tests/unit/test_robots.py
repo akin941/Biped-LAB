@@ -46,7 +46,7 @@ def write(tmp_path, change=lambda s: s, robot="v1"):
 
 
 def test_every_package_loads_and_v1_is_as_it_was_frozen():
-    assert {"v1", "v2"} <= set(robots.ids())
+    assert {"v1", "v2", "v3"} <= set(robots.ids())
     for r in map(robots.load, robots.ids()):
         assert r.changed_files() == []
         assert r.range_sensor in cli.SENSORS and r.model in map(Path, cli.MODELS.values())
@@ -170,6 +170,21 @@ def test_robot_option_sets_everything_and_typed_options_win(policies, monkeypatc
     assert a.controller == walk and "--controller" not in a.runtime_args
     a = parse(monkeypatch)  # without it nothing changed
     assert a.torque_limit is None and a.runtime_args == [] and a.sensor == "fan31"
+
+
+def test_a_robot_with_a_motor_per_joint(tmp_path, policies, monkeypatch):
+    a = parse(monkeypatch, "--robot", "v3")
+    assert (a.model, a.motors, a.torque_limit) == ("biped_v3", "biped_v3", None)
+    root = write(tmp_path, lambda s: s.replace('motors = "biped_v3"', 'motors = "x"'), "v3")
+    with pytest.raises(robots.RobotError, match="motors must be one of biped_v3"):
+        robots.load("v3", root)
+    (root / "v3/robot.toml").write_text(
+        (robots.ROBOTS / "v3/robot.toml")
+        .read_text()
+        .replace('motors = "biped_v3"', 'motors = "biped_v3"\ntorque_limit = 1.0')
+    )
+    with pytest.raises(robots.RobotError, match="unknown torque_limit"):
+        robots.load("v3", root)
 
 
 def test_kinematic_runs_need_no_policy(tmp_path, monkeypatch):

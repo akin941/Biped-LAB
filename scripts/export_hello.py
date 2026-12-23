@@ -26,6 +26,7 @@ MODELS = {
     "biped_ds3218": bve.DS3218_SCENE,
     "biped_ds3218b": bve.DS3218B_SCENE,
     "biped_ds3218b_heavy": bve.DS3218B_HEAVY_SCENE,
+    "biped_v3": bve.V3_SCENE,
 }
 
 

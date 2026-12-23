@@ -1,8 +1,11 @@
 """WP8-02: the training environment for the 1.22 m body; v1's behaviour is untouched."""
 
+import mujoco
 import numpy as np
 import pytest
 
+from bipedlab import runtime_bridge as rb
+from bipedlab.design import biped_v3
 from bipedlab.rl import biped_velocity_env as bve
 from bipedlab.rl.parallel_env import ParallelBatchEnv
 
@@ -61,3 +64,20 @@ def test_workers_give_the_same_as_one_process():
             np.testing.assert_array_equal(x.reward, y.reward)
     finally:
         many.close()
+
+
+def test_a_lower_supply_scales_torque_and_speed():
+    lim = biped_v3.MotorLimits(bve.V3_MOTORS)
+    w = np.full(bve.ACT_DIM, 10.0)
+    lo, hi = lim.force_range(w * 0.9, 0.9)
+    np.testing.assert_allclose(hi, 0.9 * lim.force_range(w)[1])
+    np.testing.assert_allclose(lo, -0.9 * lim.peak)
+
+
+def test_the_bridge_takes_the_motors_and_no_second_limit():
+    m = mujoco.MjModel.from_xml_path(str(bve.V3_SCENE))
+    rb.SimBridge(model=m, cfg=rb.BridgeConfig(motors=bve.V3_MOTORS))
+    with pytest.raises(ValueError, match="own torque and speed limits"):
+        rb.SimBridge(model=m, cfg=rb.BridgeConfig(motors=bve.V3_MOTORS, torque_limit=5.0))
+    with pytest.raises(ValueError, match="1 motors for 10 joints"):
+        rb.SimBridge(model=m, cfg=rb.BridgeConfig(motors=bve.V3_MOTORS[:1]))
