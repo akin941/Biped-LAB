@@ -18,13 +18,38 @@ comes. Arguments after ``--`` go to biped-runtime.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import signal
+import socket
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 from bipedlab import runtime_bridge as rb
 from bipedlab.autonomy import cli, runner, world
+from bipedlab.autonomy.navigator import Pose2D
+from bipedlab.brain import eyes
+from bipedlab.brain.simeyes import SimEyes, SimPerson
+
+
+def see(a: argparse.Namespace, course: world.Course) -> Callable[[float, Pose2D], None]:
+    """Puts the person into the course and a camera onto the robot (WP7-04)."""
+    path = tuple((float(x), float(y)) for x, y in a.person)
+    person = SimPerson(path, a.person_speed, a.person_start)
+    walls = list(course.obstacles)
+    course.obstacles.append(person)  # type: ignore[arg-type]  # has at() and a size like a Box
+    now = [0.0, Pose2D(0.0, 0.0, 0.0)]
+    camera = SimEyes(lambda: now[1], lambda: now[0], [person], walls)  # type: ignore
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    def watch(t: float, pose: Pose2D) -> None:
+        now[:] = [t, pose]
+        if (people := camera()) is not None:
+            with contextlib.suppress(OSError):  # nobody listens yet
+                sock.sendto(eyes.encode(people), ("127.0.0.1", a.eyes_port))
+
+    return watch
 
 
 def main() -> int:
@@ -37,6 +62,12 @@ def main() -> int:
     p.add_argument("--max-s", type=float, default=300.0)
     p.add_argument("--gyro-bias", type=float, default=0.005, help="rad/s on the yaw rate")
     cli.add_robot_arguments(p)
+    p.add_argument(
+        "--person", type=json.loads, metavar="[[X,Y],...]", help="somebody who walks this path"
+    )
+    p.add_argument("--person-speed", type=float, default=0.15, help="m/s")
+    p.add_argument("--person-start", type=float, default=10.0, help="s before the person walks")
+    p.add_argument("--eyes-port", type=int, default=9880, help="the camera sends here (loopback)")
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--env-label", default="unlabelled", help="cloud / gha-linux / mac-m5")
     a = cli.parse(p)
@@ -47,9 +78,11 @@ def main() -> int:
     extra = ["--controller", a.controller, *a.runtime_args]
     if a.command_key:
         extra = ["--command-key", str(a.command_key), *extra]
+    course = world.load_course(a.course)
+    watch = see(a, course) if a.person else lambda t, pose: None
     print(f"virtual robot on udp://{a.host}:{a.port}, Ctrl-C ends it", flush=True)
     r = runner.run_virtual_robot(
-        world.load_course(a.course),
+        course,
         cli.MODELS[a.model],
         f"{a.host}:{a.port}",
         extra,
@@ -61,6 +94,7 @@ def main() -> int:
             gyro_bias=a.gyro_bias,
         ),
         stop=stop.is_set,
+        watch=watch,
     )
     r.update(model=a.model, env_label=a.env_label)
     if a.out:

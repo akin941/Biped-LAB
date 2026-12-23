@@ -24,6 +24,7 @@ from bipedlab import command_channel as cc
 from bipedlab import robots
 from bipedlab.autonomy.odometry import DeadReckoning
 from bipedlab.brain.assistant import Assistant
+from bipedlab.brain.eyes import UdpEyes
 from bipedlab.brain.session import RobotSession
 
 
@@ -67,6 +68,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--command-key", type=Path, metavar="FILE", help="needed over the network")
     p.add_argument("--mic", action="store_true", help="listen instead of reading the keyboard")
     p.add_argument("--speech-model", default="small", help="Whisper size: base, small, medium")
+    p.add_argument(
+        "--eyes", type=int, metavar="PORT", help="sightings from sim_robot.py --person (9880)"
+    )
     p.add_argument("--quiet", action="store_true", help="print the answers, do not speak them")
     a = p.parse_args(argv)
     robot = robots.load(a.package)
@@ -89,7 +93,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     say = print if a.quiet else voice()
     gain = robot.policies["walk"].odom_vx_gain
-    session = RobotSession(sender, say=say, odometry=DeadReckoning(vx_gain=gain))
+    eyes = UdpEyes(a.eyes) if a.eyes else lambda: None
+    session = RobotSession(sender, say=say, eyes=eyes, odometry=DeadReckoning(vx_gain=gain))
     brain = Assistant(session, robot.capabilities, say=say, battery=lambda: battery(session))
     print("Dinliyorum. Çıkmak için Ctrl-C.", flush=True)
     reason = converse(session, brain, heard)

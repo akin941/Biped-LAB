@@ -5,7 +5,7 @@
 | Sürüm | Ne yapar | Durum |
 |---|---|---|
 | **v1 Walker** | Yürür, sabit engellerden kaçar, yazıyla verilen görevi yapar | Donduruldu, değişmez |
-| **v2 Listener** | v1 + sesli komut (simülasyonda çalışıyor), "beni takip et", eşya tanıma ve öğrenme | Geliştiriliyor |
+| **v2 Listener** | v1 + sesli komut ve "beni takip et" (simülasyonda çalışıyor), eşya tanıma ve öğrenme | Geliştiriliyor |
 | **v3** | 1 metreden uzun, takla atan robot | Sırada; yalnızca bilgisayarda |
 
 ## Nasıl çalışıyor?
@@ -51,6 +51,26 @@ Mikrofonsuz denemek için `--mic` yazma; cümleleri klavyeden yazarsın.
   anahtarı olacak.
 
 *Ortam: bulut, simülasyon, yapay ses. Senin sesinle deneme MAC-79'da.*
+
+## "Beni takip et"
+Simülasyonda bir insan yürüsün, robot onu izlesin. Birinci terminal:
+
+```bash
+uv run python scripts/sim_robot.py simulation/courses/square.json --robot v2 --person "[[1.2,0],[3,0],[3,2]]"
+```
+
+İkinci terminal; açılınca "beni takip et" yaz:
+
+```bash
+uv run python scripts/talk.py 127.0.0.1:9870 --eyes 9880
+```
+
+- Yaklaşık 1 metre arkanda durur, engellerden kaçar. "Dur" ya da "takip etmeyi bırak" deyince bırakır.
+- Seni 1 saniye göremezse durup son gördüğü yere bakar; 10 saniye göremezse "Seni kaybettim" der.
+- Seni yerinden ve kıyafetinin renginden tanır. **Aynı renk giyinen iki kişiyi karıştırabilir.**
+- **Yavaş yürümelisin:** bu gövde saniyede en fazla 20 cm yürüyor. Normal yürüyüşüne yetişemez.
+
+*Ortam: bulut, simülasyon. Kamera da simüle; gerçek görüntüyle insan tanıma sıradaki iş.*
 
 ## Cihaza yüklemek
 Aşağıdaki komut, seçtiğin sürümü Raspberry Pi için tek dosya hâline getirir. İçinde robot programı, yürüme politikası ve
