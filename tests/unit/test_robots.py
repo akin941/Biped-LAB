@@ -175,6 +175,7 @@ def test_robot_option_sets_everything_and_typed_options_win(policies, monkeypatc
 def test_a_robot_with_a_motor_per_joint(tmp_path, policies, monkeypatch):
     a = parse(monkeypatch, "--robot", "v3")
     assert (a.model, a.motors, a.torque_limit) == ("biped_v3", "biped_v3", None)
+    assert "--hold-still" not in a.runtime_args  # its fixed pose let v3 fall over (WP8-02)
     root = write(tmp_path, lambda s: s.replace('motors = "biped_v3"', 'motors = "x"'), "v3")
     with pytest.raises(robots.RobotError, match="motors must be one of biped_v3"):
         robots.load("v3", root)

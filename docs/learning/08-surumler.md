@@ -127,7 +127,7 @@ uv run bipedlab robot sim v3
 
 - **Hızı:** saniyede 40 santim. Eğitim ortamında 71 santime çıkıyor, ama o hızda dizleri güvenlik sınırına dayanıyor.
 - **Dengesi:** itildiği ve sensörlerinin hata yaptığı 96 denemede hiç düşmedi.
-- **Olduğu yerde dönüyor ve duruyor.** Yana yürümesi hâlâ yavaş: istenenin yarısı.
+- **Olduğu yerde dönüyor ve duruyor.** Beklerken dengesini korumak için yerinde küçük adımlar atıyor. Yana yürümesi hâlâ yavaş: istenenin yarısı.
 - **Henüz yok:** engellerden kaçma, ses, kamera. Bunlar küçük robota göre ayarlı.
 
 *Ortam: bulut, simülasyon.*
