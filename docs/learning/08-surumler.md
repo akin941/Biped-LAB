@@ -114,9 +114,9 @@ Bu paket gerçek bir Pi'de henüz denenmedi. Motorlara ilk kez güç vermek seni
 - v1'in tam hâli `c74023e` kaydında durur; istenirse aynen geri alınır.
 
 ## v3'ün gövdesi
-- **1,22 metre, yaklaşık 23 kilo**, v1 ile aynı 10 eklem. Bu yüzden aynı yazılım ve eğitim altyapısını kullanır.
-- **Motorlar gerçekten satılan ürünler:** kalça ve dizde 4 × RobStride 04, diğer eklemlerde 6 × RobStride 03.
-- **Yapılsaydı maliyeti:** kargo ve vergiyle yaklaşık 245.000–425.000 TL. Vergi kısmı kaba tahmin; satın alma planlanmıyor.
+- **1,22 metre, yaklaşık 24 kilo**, v1 ile aynı 10 eklem. Bu yüzden aynı yazılım ve eğitim altyapısını kullanır.
+- **Motorlar gerçekten satılan ürünler:** kalça ve dizde 6 × RobStride 04, diğer eklemlerde 4 × RobStride 03.
+- **Yapılsaydı maliyeti:** kargo ve vergiyle yaklaşık 250.000–430.000 TL. Vergi kısmı kaba tahmin; satın alma planlanmıyor.
 
 ## Takla yapabilir mi?
 | | v1 / v2 gövdesi | v3 |

@@ -68,7 +68,7 @@ class V3Params:
     motors: Mapping[str, Motor] = field(
         default_factory=lambda: {
             "hip_yaw": RS03,
-            "hip_roll": RS03,
+            "hip_roll": RS04,  # an RS03 ran at 81-97 % of its continuous torque when walking
             "hip_pitch": RS04,
             "knee": RS04,
             "ankle_pitch": RS03,
