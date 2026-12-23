@@ -14,6 +14,8 @@ dependencies = [
 
 [project.optional-dependencies]
 policy = ["onnxruntime==1.32.0", "onnx==1.23.2"]
+# Offline speech for scripts/talk.py --mic (WP7-03).
+voice = ["faster-whisper==1.2.1", "sounddevice==0.5.6"]
 
 [project.scripts]
 bipedlab = "bipedlab.cli:main"
@@ -51,10 +53,11 @@ strict = true
 files = ["src/bipedlab"]
 
 [[tool.mypy.overrides]]
-module = ["mujoco", "mujoco.*", "onnxruntime", "onnx", "onnx.*", "torch", "torch.*", "tensordict", "tensordict.*"]
+module = ["mujoco", "mujoco.*", "onnxruntime", "onnx", "onnx.*", "torch", "torch.*", "tensordict", "tensordict.*", "faster_whisper", "sounddevice"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
+pythonpath = ["tests/unit"]  # test_brain uses the fake robot of test_live_mission
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [

@@ -23,5 +23,12 @@ or wrong. 4 of the 30 sentences ask for things we do not offer (sit, stand up, s
 ## Choice
 Whisper: **small** on the owner's Mac, **base** as the candidate for the Raspberry Pi 5 (speed there not measured).
 
+## The whole chain (cloud, simulation)
+`scripts/talk.py`'s microphone path, fed with recordings in real time over a constant hum: sound, Whisper small, intent,
+`RobotSession`, biped-runtime, walking robot (WP4-43 policy, symmetrized). Seven sentences in 86 s: walk 2 m, turn left,
+turn 30 degrees right, "otur" (refused, as it should be), walk 2 m, "hemen dur" while walking, go home. All seven as asked;
+0 falls, 0 supervisor bits, 0 deadline misses. Writing a sentence down took 1.2-1.4 s, after a 0.6 s pause that ends it: **a
+spoken "dur" takes about two seconds to act.** It is no emergency stop.
+
 ## What this does not show
 One synthetic voice is easier than people. The real test is the owner's voice through a real microphone (MAC-79).

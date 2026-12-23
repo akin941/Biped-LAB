@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import ipaddress
 import json
 import sys
 from collections.abc import Sequence
@@ -73,18 +72,6 @@ def plan(a: argparse.Namespace) -> tuple[world.Course, list[dict[str, Any]]]:
     return course, json.loads(a.course.read_text())["mission"]
 
 
-def connect(robot: str, key_file: Path | None) -> cc.CommandSender:
-    """A sender for ``robot``; ValueError or OSError if it cannot work."""
-    host, _, port = robot.rpartition(":")
-    if not host or not port.isdigit() or not 0 < int(port) < 65536:
-        raise ValueError(f"robot address must be HOST:PORT, got {robot!r}")
-    sender = cc.CommandSender(host, int(port), cc.load_key(key_file) if key_file else None)
-    if key_file is None and not ipaddress.ip_address(sender.addr[0]).is_loopback:
-        sender.close()
-        raise ValueError("a robot on the network needs --command-key")
-    return sender
-
-
 def run(
     a: argparse.Namespace,
     course: world.Course,
@@ -128,7 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 path.parent.mkdir(parents=True, exist_ok=True)
         log = a.log.open("w") if a.log else None
         dash = LiveDashboard(a.dashboard) if a.dashboard is not None else None
-        sender = connect(a.robot, a.command_key)
+        sender = cc.connect(a.robot, a.command_key)
     except (KeyError, TypeError, ValueError, OSError) as e:
         print(f"refused: {e}", file=sys.stderr)
         return 2

@@ -42,6 +42,7 @@ the same command → policy → actuator interfaces are kept.
 | Autonomy: mission schema, navigator, odometry, phrases, live client (ADR-0006, ADR-0016) | `src/bipedlab/autonomy/`, `simulation/courses/` | 6 | Python |
 | Safety supervisor firmware (RP2040, ADR-0015) | `firmware/supervisor-core/`, `firmware/supervisor-rp2040/` | 5 | Rust |
 | BOM, frame, calibration files | `hardware/` | 4–5 | — |
+| Brain: spoken Turkish to intents, speech input, lasting robot session, assistant | `src/bipedlab/brain/`, `scripts/talk.py` | 7 | Python |
 | Robot packages: which body, servos, policy and device (ADR-0018) | `robots/<id>/robot.toml`, `src/bipedlab/robots.py` | 7 | TOML + Python |
 
 ## 3. Repository layout
