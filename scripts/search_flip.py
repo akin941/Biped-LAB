@@ -14,6 +14,7 @@ import argparse
 import json
 import math
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 from time import perf_counter
 
@@ -54,7 +55,7 @@ def targets(x: np.ndarray) -> np.ndarray:
     return np.array(rows)
 
 
-def score(x: np.ndarray) -> tuple[float, dict[str, float]]:
+def score(x: np.ndarray, front: bool = False) -> tuple[float, dict[str, float]]:
     try:
         m = flip.Motion.play(targets(x), MODEL, bve.V3_MOTORS)
     except ValueError:
@@ -63,7 +64,7 @@ def score(x: np.ndarray) -> tuple[float, dict[str, float]]:
     d = mujoco.MjData(MODEL)
     d.qpos[:], d.qvel[:] = m.qpos[k], m.qvel[k]
     mujoco.mj_forward(MODEL, d)
-    turned = -float(m.turn[k]) / (2 * math.pi)
+    turned = (1 if front else -1) * float(m.turn[k]) / (2 * math.pi)
     foot = float(np.mean([d.geom_xpos[g][2] for g in FEET]))
     others = [i for i in range(MODEL.ngeom) if MODEL.geom_bodyid[i] and i not in FEET]
     lowest = float(np.min(d.geom_xpos[others, 2]))
@@ -74,15 +75,16 @@ def score(x: np.ndarray) -> tuple[float, dict[str, float]]:
         "feet_below_the_rest_m": lowest - foot,
         "forward_m": float(d.subtree_com[1][0] - np.mean([d.geom_xpos[g][0] for g in FEET])),
     }
-    s = 4 * min(turned, 1.0) - 6 * max(0.0, turned - 1.03) + min(out["air_s"], 0.6)
+    s = 4 * min(turned, 1.0) - 6 * max(0.0, turned - 1.03) + 5 * min(out["air_s"], 0.6)
     if turned > 0.8:  # only a body that is nearly round can land on its feet
         s += 3 * min(out["trunk_height_m"], 0.8) + 5 * min(out["feet_below_the_rest_m"], 0.05)
         s -= abs(out["forward_m"])
     return s, out
 
 
-def search(pool: ProcessPoolExecutor, seed: int, seconds: float, x0: np.ndarray, sigma: float
-           ) -> tuple[float, np.ndarray, dict[str, float]]:  # fmt: skip
+def search(
+    pool: ProcessPoolExecutor, seed: int, seconds: float, x0: np.ndarray, sigma: float, front: bool
+) -> tuple[float, np.ndarray, dict[str, float]]:
     """CMA-ES (Hansen's defaults, 32 per generation)."""
     rng, n, lam, mu = np.random.default_rng(seed), len(x0), 32, 16
     w = np.log(mu + 0.5) - np.log(np.arange(1, mu + 1))
@@ -103,7 +105,7 @@ def search(pool: ProcessPoolExecutor, seed: int, seconds: float, x0: np.ndarray,
         root = np.sqrt(np.maximum(values, 1e-12))
         steps = (rng.normal(size=(lam, n)) * root) @ axes.T
         xs = x0 + SPREAD * (mean + sigma * steps)
-        got = list(pool.map(score, xs, chunksize=4))
+        got = list(pool.map(partial(score, front=front), xs, chunksize=4))
         order = np.argsort([-g[0] for g in got])
         if got[order[0]][0] > best[0]:
             best = (got[order[0]][0], xs[order[0]], got[order[0]][1])
@@ -126,18 +128,23 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--sigma", type=float, default=0.8, help="first step size")
     p.add_argument("--start", type=Path, default=None, help="continue from this file")
+    p.add_argument("--front", action="store_true", help="a front flip instead")
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
     x0 = np.array(json.loads(a.start.read_text())["x"]) if a.start else START
     with ProcessPoolExecutor(a.workers) as pool:
-        s, x, facts = search(pool, a.seed, a.seconds, x0, a.sigma)
+        s, x, facts = search(pool, a.seed, a.seconds, x0, a.sigma, a.front)
     rows = np.round(targets(x), 3).tolist()
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    body = {"what": "v3 back flip, open loop: hip pitch, knee, ankle targets (rad) at 50 Hz",
-            "made_by": f"scripts/search_flip.py --seconds {a.seconds:g} --seed {a.seed}"
-                       + (" --start (an earlier result)" if a.start else ""),
-            "score": round(s, 3), "facts": {k: round(v, 3) for k, v in facts.items()},
-            "x": np.round(x, 5).tolist()}  # fmt: skip
+    way = "front" if a.front else "back"
+    made_by = f"scripts/search_flip.py --seconds {a.seconds:g} --seed {a.seed} --sigma {a.sigma:g}"
+    body = {
+        "what": f"v3 {way} flip, open loop: hip pitch, knee, ankle targets (rad) at 50 Hz",
+        "made_by": made_by + (" --start (an earlier result)" if a.start else ""),
+        "score": round(s, 3),
+        "facts": {k: round(v, 3) for k, v in facts.items()},
+        "x": np.round(x, 5).tolist(),
+    }
     text = json.dumps(body, indent=1)[:-2] + ',\n "targets": [\n  '
     a.out.write_text(text + ",\n  ".join(map(json.dumps, rows)) + "\n ]\n}\n")
     print(a.out.name, f"score {s:.2f}", body["facts"])
