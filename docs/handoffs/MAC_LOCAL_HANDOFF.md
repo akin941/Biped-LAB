@@ -3819,3 +3819,58 @@ follow-up (same mission, 3 seeds rerun with trunk x/y/yaw logged; position minus
 
 ---
 
+## MAC-76 — MAC-54 averaged with its mirror image (WP6-23)
+Status: `done` · Deps: WP6-23 on main, MAC-54 policy
+
+MAC-54 swings 4-8 deg to the right when it starts to walk. The average with its mirror image should not. Seconds of
+work, no training; `<mac54>/runs/mac54/` is only read.
+```bash
+P=<mac54>/runs/mac54
+mkdir -p runs/mac76
+uv run python scripts/symmetrize_policy.py $P/policy.onnx --out runs/mac76/policy.onnx
+uv run python scripts/export_mlp.py runs/mac76/policy.onnx --out runs/mac76/policy.bpml \
+    --rust-bin runtime/target/release/mlp-eval
+```
+Then the MAC-54 evals (`--servo-dr`, with `--dr --robustness` and with `--obs-mode runtime`), the odometry gain as in
+MAC-58, the live doorway as in MAC-75 (client after 2 and 15 s), `nav_benchmark.py --seeds 0:40` and `--tour 3
+--tour-pause 4 --seeds 0:20` with `--hold-still 0.5:0.5`.
+
+**Acceptance (all, to replace MAC-54 as the reference):** 0 falls; vx >= 86 %; |wz| <= 0.08 at 0.15 / 0.25 / zero command;
+turn 0.8 -> at least 0.5; every joint <= 1.3 N.m; both live doorway runs < 3.2 m and passed; static 40 / 40; tours
+>= 18 / 20. Otherwise MAC-54 stays. Summary JSON under `docs/experiments/mac76/`. No hardware.
+
+Result (env: mac-m5, 2026-12-23, revision 03b29da): MET. **New reference policy**, with the owner's go
+```
+policy: onnx dc883e26...59456f, bpml 2d57299c...75095f1b5; made again from MAC-54's onnx in seconds, so MAC-54's
+  backup (MAC-70) covers it
+walking (--servo-dr): 0 falls in every case; DR on vx 0.144 (96 %) / 0.218 (87 %); |wz| <= 0.017 everywhere;
+  turn 0.8 -> 0.94 / 0.78 (DR); highest joint torque 1.07 N.m
+yaw in the first second, mean: -3.4 to -5.2 deg before, +0.4 to +1.1 deg now
+gain G = 1.07 (as MAC-58)
+live doorway: 2.82 / 2.90 m through the gap (client after 2 / 15 s), clearance 0.179 / 0.186 m (MAC-75: 7.00 / 6.66 m)
+static 0:40: 40/40; tour 3: 20/20; 0 falls, 0 bits, 0 contacts
+not in the criteria: 2 movers 26/40 (MAC-54 25/40); power 6.3 / 7.3 A peak, as before
+```
+**One fixed course is lost:** `crossing` (moving boxes) passed with MAC-54 at 0.110 m and fails now with 0.015 m and 91
+contact periods. It was missing from the criteria above. Checked with the boxes shifted to 12 offsets: MAC-54 passes
+5, the new policy 4, so the old pass was timing and not skill. Moving boxes are equally weak with both.
+Supply sag and uneven floor: MAC-77, met.
+
+---
+
+## MAC-77 — MAC-55's supply sag and uneven floor with the MAC-76 policy
+Status: `done` · Deps: MAC-76
+```bash
+uv run python scripts/eval_biped.py runs/mac76/policy.onnx --model biped_ds3218b_heavy --joint-feedback commanded \
+    --torque-limit 1.96 --motor-no-load-speed 7.0 --servo-dr --supply-dr --dr --robustness --terrain \
+    --out runs/mac77/eval.json
+```
+**Acceptance:** 0 falls on the flat and at 5 mm; falls at 10 mm no more than MAC-54's 5 of 8. If it misses, say so in the
+Turkish summary and ask the owner whether MAC-54 comes back. Summary JSON under `docs/experiments/mac77/`. No hardware.
+
+Result (env: mac-m5, 2026-12-23, revision 03b29da): MET
+```
+supply sag on the flat: 0 falls in every case; DR on vx 0.218 at 0.25 (87 %); |wz| <= 0.025
+uneven floor, falls of 8: 5 mm 0; 10 mm 4; 20 mm 8. MAC-54 in the same run: 0 / 3 / 8 (MAC-55: 5 of 8 at 10 mm)
+```
+The limit stays where it was: floors within 5 mm.

@@ -20,12 +20,17 @@ için kanıt değildir. Hiçbir şey satın alınmadı.
   ve sessiz kalan Pi durumlarında servo sinyalini o kart kesiyor. Kod hazır, gerçek
   kartta hiç denenmedi.
 
-## Yürüme politikası: MAC-54
-- 0,15 ve 0,25 m/s'de istenen hızın en az %86'sı, hiç düşme yok (Mac).
+## Yürüme politikası: MAC-76
+- 23 Aralık'tan beri referans bu: MAC-54'ün, kendi sağ-sol aynasıyla ortalaması. Yeni eğitim yok.
+- MAC-54 yürümeye başlarken 4–5° sağa savruluyordu; bu politika ~1° içinde kalıyor. Robot artık
+  kapıdan geçiyor, duvarın etrafından dolaşmıyor (Mac, MAC-76).
+- Voltaj düşüşü, itme, gecikme ve 5 mm engebe sınavlarını da düşmeden geçti (Mac, MAC-77).
+
+- 0,15 ve 0,25 m/s'de istenen hızın en az %87'si, hiç düşme yok (Mac).
 - Hiçbir eklem 1,08 N·m'yi aşmıyor; servonun sınırı 1,96 N·m.
 - %15'e varan voltaj düşüşünde, itmelerde, 20–60 ms gecikmede ve 5 mm engebede de
-  düşmüyor (Mac, MAC-55).
-- **Bilinen sınır:** 10 mm engebede 8 denemenin 5'inde düşüyor. Bunu düzelten
+  düşmüyor (Mac, MAC-55 ve MAC-77).
+- **Bilinen sınır:** 10 mm engebede 8 denemenin 4'ünde düşüyor (MAC-54: 3–5). Bunu düzelten
   eğitimler düz yürüyüşü bozduğu için politika değiştirilmedi. Şimdilik düz zemin.
 - **Bilinen sınır:** "dur" komutunda yerinde adım atmayı sürdürüyor. `--hold-still`
   seçeneği robotu gerçekten durduruyor (Mac, MAC-69).

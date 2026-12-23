@@ -76,8 +76,8 @@ gate item has evidence in the named environment.
   - Status (2026-12-22): G4.2, G4.3, G4.4 met; G4.1 closed by owner decision below its 2×
     margin (ADR-0017); G4.5 servo picked (10 × DS3218MG, 2026-11-23), owner decided on 2026-12-22 not to
     buy anything for now, so Phase 5 does not start. Reference policy for that build:
-    MAC-54 on `biped_ds3218b_heavy` (1.17 kg), 0 falls, vx ≥ 86 %, every joint ≤ 1.08 N·m, clean
-    through the runtime (mac-m5). Turkish summary: `docs/learning/06-faz4-durumu.md`.
+    MAC-76 (MAC-54 averaged with its mirror image) on `biped_ds3218b_heavy` (1.17 kg), 0 falls,
+    vx ≥ 87 %, every joint ≤ 1.07 N·m, clean through the runtime (mac-m5). Turkish summary: `docs/learning/06-faz4-durumu.md`.
 - **Owner gate:** explicit approval required before any purchase.
 
 ## Phase 5 — Physical prototype

@@ -170,5 +170,1067 @@
    "tour 3": "24/25",
    "fixed": "3/4 (crossing 0.061 m)"
   }
+ },
+ "symmetrized_policy_cloud": {
+  "env": "cloud",
+  "date": "2026-12-23",
+  "source": "WP4-43 policy (onnx 0edae5e8...)",
+  "drift_8_starts_per_row": {
+   "WP4-43": {
+    "columns": [
+     "vx",
+     "yaw in the first second, deg: mean [min..max]",
+     "steady yaw rate, deg/s: mean [min..max]"
+    ],
+    "rows": [
+     [
+      0.15,
+      "+3.8 [+1.7..+5.8]",
+      "+3.25 [+3.05..+3.56]"
+     ],
+     [
+      0.2,
+      "+2.7 [+0.4..+5.4]",
+      "+3.33 [+3.08..+3.56]"
+     ],
+     [
+      0.25,
+      "+1.7 [-1.8..+5.2]",
+      "+3.97 [+3.71..+4.22]"
+     ]
+    ]
+   },
+   "WP4-43 symmetrized": {
+    "columns": [
+     "vx",
+     "yaw in the first second, deg: mean [min..max]",
+     "steady yaw rate, deg/s: mean [min..max]"
+    ],
+    "rows": [
+     [
+      0.15,
+      "-0.3 [-2.6..+1.3]",
+      "+0.23 [-0.27..+0.69]"
+     ],
+     [
+      0.2,
+      "-0.3 [-2.1..+1.0]",
+      "+0.20 [-0.41..+0.50]"
+     ],
+     [
+      0.25,
+      "+0.0 [-1.5..+0.8]",
+      "+0.19 [-0.04..+0.61]"
+     ]
+    ]
+   },
+   "run F it 4100 (std2 0.25, mirror 1.0)": {
+    "columns": [
+     "vx",
+     "yaw in the first second, deg: mean [min..max]",
+     "steady yaw rate, deg/s: mean [min..max]"
+    ],
+    "rows": [
+     [
+      0.15,
+      "-2.0 [-3.8..+0.5]",
+      "-4.03 [-4.76..-3.47]"
+     ],
+     [
+      0.2,
+      "-3.3 [-6.2..+1.1]",
+      "-4.68 [-5.94..-3.23]"
+     ],
+     [
+      0.25,
+      "-4.1 [-8.1..+1.0]",
+      "-3.57 [-4.55..-3.15]"
+     ]
+    ]
+   },
+   "run G it 4100 (std2 0.5, mirror 3.0)": {
+    "columns": [
+     "vx",
+     "yaw in the first second, deg: mean [min..max]",
+     "steady yaw rate, deg/s: mean [min..max]"
+    ],
+    "rows": [
+     [
+      0.15,
+      "+3.7 [+3.1..+4.1]",
+      "+3.46 [+3.18..+3.74]"
+     ],
+     [
+      0.2,
+      "+4.2 [+3.3..+5.5]",
+      "+3.85 [+3.23..+4.48]"
+     ],
+     [
+      0.25,
+      "+4.5 [+2.6..+5.6]",
+      "+4.79 [+4.04..+5.30]"
+     ]
+    ]
+   }
+  },
+  "eval_servo_dr_robustness": [
+   {
+    "case": "nominal",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.1629,
+    "vy_mean": 0.002,
+    "wz_mean": 0.0206
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.2544,
+    "vy_mean": 0.0024,
+    "wz_mean": 0.0139
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.0,
+    "vy_mean": 0.0028,
+    "wz_mean": -0.0014
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.0,
+     0.0,
+     0.8
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.0,
+    "vy_mean": 0.0068,
+    "wz_mean": 0.8572
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.0,
+    "vy_mean": -0.0,
+    "wz_mean": 0.0
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": true,
+    "falls": 0,
+    "vx_mean": 0.1372,
+    "vy_mean": 0.0005,
+    "wz_mean": 0.0101
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "dr": true,
+    "falls": 0,
+    "vx_mean": 0.2171,
+    "vy_mean": -0.0011,
+    "wz_mean": -0.02
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "dr": true,
+    "falls": 0,
+    "vx_mean": -0.0028,
+    "vy_mean": 0.0013,
+    "wz_mean": -0.0103
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.0,
+     0.0,
+     0.8
+    ],
+    "dr": true,
+    "falls": 0,
+    "vx_mean": -0.0023,
+    "vy_mean": 0.0047,
+    "wz_mean": 0.7314
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": true,
+    "falls": 0,
+    "vx_mean": 0.0,
+    "vy_mean": 0.0,
+    "wz_mean": 0.0
+   },
+   {
+    "case": "friction_0.5",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.1593,
+    "vy_mean": 0.0018,
+    "wz_mean": 0.0564
+   },
+   {
+    "case": "friction_1.5",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.1639,
+    "vy_mean": 0.0019,
+    "wz_mean": 0.0066
+   },
+   {
+    "case": "push_forward",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.1635,
+    "vy_mean": 0.0018,
+    "wz_mean": 0.0209
+   },
+   {
+    "case": "push_sideways",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.1618,
+    "vy_mean": 0.0024,
+    "wz_mean": 0.0227
+   },
+   {
+    "case": "latency_20ms",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.1384,
+    "vy_mean": 0.0028,
+    "wz_mean": 0.0147
+   },
+   {
+    "case": "latency_40ms",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.1196,
+    "vy_mean": 0.0024,
+    "wz_mean": -0.0002
+   },
+   {
+    "case": "latency_60ms",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.1059,
+    "vy_mean": 0.002,
+    "wz_mean": 0.0001
+   }
+  ],
+  "eval_servo_dr_runtime_obs": [
+   {
+    "case": "nominal",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.1642,
+    "vy_mean": 0.0019,
+    "wz_mean": 0.0217
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.25,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.2559,
+    "vy_mean": 0.0026,
+    "wz_mean": 0.0101
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.0006,
+    "vy_mean": 0.0026,
+    "wz_mean": -0.0013
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.0,
+     0.0,
+     0.8
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.0004,
+    "vy_mean": 0.0074,
+    "wz_mean": 0.8697
+   },
+   {
+    "case": "nominal",
+    "twist": [
+     0.15,
+     0.0,
+     0.0
+    ],
+    "dr": false,
+    "falls": 0,
+    "vx_mean": 0.0,
+    "vy_mean": -0.0,
+    "wz_mean": 0.0
+   }
+  ],
+  "live": {
+   "doorway, client after 2 s": {
+    "final_pose_error_m": 0.066,
+    "allowed_m": 0.296,
+    "max_pose_error_m": 0.076,
+    "final_heading_error_deg": 2.8,
+    "path_m": 2.961,
+    "moved_before_start_m": 0.006,
+    "turned_before_start_deg": 3.3,
+    "passed": true,
+    "min_clearance_m": 0.17412590539123318,
+    "bits_seen": 0,
+    "fell": false
+   },
+   "doorway, client after 6 s": {
+    "final_pose_error_m": 0.076,
+    "allowed_m": 0.307,
+    "max_pose_error_m": 0.092,
+    "final_heading_error_deg": 4.2,
+    "path_m": 3.069,
+    "moved_before_start_m": 0.006,
+    "turned_before_start_deg": 3.3,
+    "passed": true,
+    "min_clearance_m": 0.17840532065809317,
+    "bits_seen": 0,
+    "fell": false
+   },
+   "doorway, client after 15 s": {
+    "final_pose_error_m": 0.062,
+    "allowed_m": 0.305,
+    "max_pose_error_m": 0.071,
+    "final_heading_error_deg": 2.7,
+    "path_m": 3.047,
+    "moved_before_start_m": 0.006,
+    "turned_before_start_deg": 3.3,
+    "passed": true,
+    "min_clearance_m": 0.199976964293604,
+    "bits_seen": 0,
+    "fell": false
+   },
+   "square, client after 2 s": {
+    "final_pose_error_m": 0.097,
+    "allowed_m": 0.483,
+    "max_pose_error_m": 0.127,
+    "final_heading_error_deg": 10.2,
+    "path_m": 4.827,
+    "moved_before_start_m": 0.006,
+    "turned_before_start_deg": 3.3,
+    "passed": true,
+    "min_clearance_m": null,
+    "bits_seen": 0,
+    "fell": false
+   },
+   "obstacle, client after 2 s": {
+    "final_pose_error_m": 0.082,
+    "allowed_m": 0.277,
+    "max_pose_error_m": 0.091,
+    "final_heading_error_deg": 2.7,
+    "path_m": 2.77,
+    "moved_before_start_m": 0.006,
+    "turned_before_start_deg": 3.3,
+    "passed": true,
+    "min_clearance_m": 0.16780566739661681,
+    "bits_seen": 0,
+    "fell": false
+   },
+   "crossing, client after 2 s": {
+    "final_pose_error_m": 0.815,
+    "allowed_m": 0.396,
+    "max_pose_error_m": 0.954,
+    "final_heading_error_deg": 6.5,
+    "path_m": 3.96,
+    "moved_before_start_m": 0.006,
+    "turned_before_start_deg": 3.3,
+    "passed": false,
+    "min_clearance_m": 0.05075515024085378,
+    "bits_seen": 0,
+    "fell": false
+   }
+  },
+  "benchmarks_tof3_odometry": {
+   "e3600 static": {
+    "passed": 40,
+    "total": 40,
+    "falls": 0,
+    "bits": [
+     0
+    ],
+    "contacts": 0,
+    "pos_err_mean": 0.072,
+    "pos_err_max": 0.202,
+    "heading_mean": 3.5,
+    "heading_max": 7.45,
+    "min_clear": 0.111,
+    "path_mean": 3.256,
+    "bias_updated": 0
+   },
+   "e3600 mov2": {
+    "passed": 26,
+    "total": 40,
+    "falls": 1,
+    "bits": [
+     0,
+     1025
+    ],
+    "contacts": 2819,
+    "pos_err_mean": 0.209,
+    "pos_err_max": 1.413,
+    "heading_mean": 8.1,
+    "heading_max": 115.36,
+    "min_clear": 0.0,
+    "path_mean": 4.359,
+    "bias_updated": 0
+   },
+   "e3600 tour": {
+    "passed": 20,
+    "total": 20,
+    "falls": 0,
+    "bits": [
+     0
+    ],
+    "contacts": 0,
+    "pos_err_mean": 0.109,
+    "pos_err_max": 0.276,
+    "heading_mean": 2.3,
+    "heading_max": 5.96,
+    "min_clear": 0.101,
+    "path_mean": 11.327,
+    "bias_updated": 20
+   },
+   "se3600 static": {
+    "passed": 39,
+    "total": 40,
+    "falls": 0,
+    "bits": [
+     0
+    ],
+    "contacts": 0,
+    "pos_err_mean": 0.122,
+    "pos_err_max": 0.232,
+    "heading_mean": 4.67,
+    "heading_max": 8.73,
+    "min_clear": 0.085,
+    "path_mean": 3.121,
+    "bias_updated": 0
+   },
+   "se3600 mov2": {
+    "passed": 23,
+    "total": 40,
+    "falls": 0,
+    "bits": [
+     0
+    ],
+    "contacts": 1494,
+    "pos_err_mean": 0.228,
+    "pos_err_max": 1.452,
+    "heading_mean": 6.31,
+    "heading_max": 10.56,
+    "min_clear": 0.0,
+    "path_mean": 3.973,
+    "bias_updated": 0
+   },
+   "se3600 tour": {
+    "passed": 20,
+    "total": 20,
+    "falls": 0,
+    "bits": [
+     0
+    ],
+    "contacts": 0,
+    "pos_err_mean": 0.135,
+    "pos_err_max": 0.333,
+    "heading_mean": 4.11,
+    "heading_max": 11.02,
+    "min_clear": 0.131,
+    "path_mean": 11.434,
+    "bias_updated": 20
+   }
+  },
+  "compute_mean_us_cloud": {
+   "WP4-43": 93.8,
+   "symmetrized": 352.8
+  },
+  "supply_sag_and_terrain": {
+   "WP4-43": [
+    {
+     "case": "nominal",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1609,
+     "wz_mean": 0.0824
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.25,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.2556,
+     "wz_mean": 0.0361
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.0031,
+     "wz_mean": 0.1096
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.0,
+      0.0,
+      0.8
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": -0.0106,
+     "wz_mean": 0.9634
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.0,
+     "wz_mean": 0.0
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": 0.1347,
+     "wz_mean": 0.0441
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.25,
+      0.0,
+      0.0
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": 0.2148,
+     "wz_mean": -0.0304
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": -0.0026,
+     "wz_mean": 0.0654
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.0,
+      0.0,
+      0.8
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": -0.0141,
+     "wz_mean": 0.7845
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": 0.0,
+     "wz_mean": 0.0
+    },
+    {
+     "case": "friction_0.5",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1582,
+     "wz_mean": 0.0962
+    },
+    {
+     "case": "friction_1.5",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1629,
+     "wz_mean": 0.0759
+    },
+    {
+     "case": "push_forward",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1614,
+     "wz_mean": 0.0816
+    },
+    {
+     "case": "push_sideways",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1606,
+     "wz_mean": 0.0777
+    },
+    {
+     "case": "latency_20ms",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1355,
+     "wz_mean": 0.0535
+    },
+    {
+     "case": "latency_40ms",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1154,
+     "wz_mean": 0.0241
+    },
+    {
+     "case": "latency_60ms",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1015,
+     "wz_mean": 0.0085
+    },
+    {
+     "case": "rough_5mm",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 1,
+     "vx_mean": 0.1446,
+     "wz_mean": 0.0746
+    },
+    {
+     "case": "rough_10mm",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 7,
+     "vx_mean": 0.02,
+     "wz_mean": 0.065
+    },
+    {
+     "case": "rough_20mm",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 8,
+     "vx_mean": -0.2976,
+     "wz_mean": -0.0246
+    }
+   ],
+   "symmetrized": [
+    {
+     "case": "nominal",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1613,
+     "wz_mean": 0.0247
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.25,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.2559,
+     "wz_mean": 0.0182
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": -0.0017,
+     "wz_mean": 0.003
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.0,
+      0.0,
+      0.8
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": -0.0014,
+     "wz_mean": 0.8632
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.0,
+     "wz_mean": 0.0
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": 0.1355,
+     "wz_mean": 0.0104
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.25,
+      0.0,
+      0.0
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": 0.2169,
+     "wz_mean": -0.0115
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": -0.0056,
+     "wz_mean": -0.0071
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.0,
+      0.0,
+      0.8
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": -0.0046,
+     "wz_mean": 0.7364
+    },
+    {
+     "case": "nominal",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": true,
+     "falls": 0,
+     "vx_mean": 0.0,
+     "wz_mean": 0.0
+    },
+    {
+     "case": "friction_0.5",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.158,
+     "wz_mean": 0.05
+    },
+    {
+     "case": "friction_1.5",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1623,
+     "wz_mean": 0.0088
+    },
+    {
+     "case": "push_forward",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.162,
+     "wz_mean": 0.0229
+    },
+    {
+     "case": "push_sideways",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1598,
+     "wz_mean": 0.0256
+    },
+    {
+     "case": "latency_20ms",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1355,
+     "wz_mean": 0.0098
+    },
+    {
+     "case": "latency_40ms",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.116,
+     "wz_mean": -0.0008
+    },
+    {
+     "case": "latency_60ms",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1022,
+     "wz_mean": -0.0005
+    },
+    {
+     "case": "rough_5mm",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 0,
+     "vx_mean": 0.1485,
+     "wz_mean": 0.0152
+    },
+    {
+     "case": "rough_10mm",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 8,
+     "vx_mean": -0.1702,
+     "wz_mean": 0.0325
+    },
+    {
+     "case": "rough_20mm",
+     "twist": [
+      0.15,
+      0.0,
+      0.0
+     ],
+     "dr": false,
+     "falls": 8,
+     "vx_mean": -0.1714,
+     "wz_mean": 0.1023
+    }
+   ]
+  }
  }
 }

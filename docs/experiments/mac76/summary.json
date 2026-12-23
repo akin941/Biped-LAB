@@ -1,0 +1,497 @@
+{
+ "env": "mac-m5",
+ "date": "2026-12-23",
+ "revision": "03b29da",
+ "verdict": "met; new reference policy (owner's go, 2026-12-23)",
+ "policy": {
+  "made_by": "scripts/symmetrize_policy.py from MAC-54 policy.onnx (e5720fca...)",
+  "onnx_sha256": "dc883e26371208d782181115bac848409ad1e303e58f50955efffc32cf59456f",
+  "bpml_sha256": "2d57299c953c2a7faca2feb283a2dc0ab9add6456febe3261e0bdca75095f1b5"
+ },
+ "eval_servo_dr": {
+  "falls": 0,
+  "cases": [
+   {
+    "case": "nominal",
+    "dr": false,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.164,
+    "wz": 0.013
+   },
+   {
+    "case": "nominal",
+    "dr": false,
+    "twist": [
+     0.25,
+     0,
+     0
+    ],
+    "vx": 0.243,
+    "wz": 0.007
+   },
+   {
+    "case": "nominal",
+    "dr": false,
+    "twist": [
+     0,
+     0,
+     0
+    ],
+    "vx": 0.006,
+    "wz": 0.002
+   },
+   {
+    "case": "nominal",
+    "dr": false,
+    "twist": [
+     0,
+     0,
+     0.8
+    ],
+    "vx": 0.006,
+    "wz": 0.944
+   },
+   {
+    "case": "nominal",
+    "dr": true,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.144,
+    "wz": 0.005
+   },
+   {
+    "case": "nominal",
+    "dr": true,
+    "twist": [
+     0.25,
+     0,
+     0
+    ],
+    "vx": 0.218,
+    "wz": 0.0
+   },
+   {
+    "case": "nominal",
+    "dr": true,
+    "twist": [
+     0,
+     0,
+     0
+    ],
+    "vx": 0.002,
+    "wz": -0.01
+   },
+   {
+    "case": "nominal",
+    "dr": true,
+    "twist": [
+     0,
+     0,
+     0.8
+    ],
+    "vx": -0.001,
+    "wz": 0.781
+   },
+   {
+    "case": "friction_0.5",
+    "dr": false,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.16,
+    "wz": 0.017
+   },
+   {
+    "case": "friction_1.5",
+    "dr": false,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.169,
+    "wz": 0.009
+   },
+   {
+    "case": "push_forward",
+    "dr": false,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.165,
+    "wz": 0.011
+   },
+   {
+    "case": "push_sideways",
+    "dr": false,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.163,
+    "wz": 0.015
+   },
+   {
+    "case": "latency_20ms",
+    "dr": false,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.149,
+    "wz": 0.001
+   },
+   {
+    "case": "latency_40ms",
+    "dr": false,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.136,
+    "wz": 0.008
+   },
+   {
+    "case": "latency_60ms",
+    "dr": false,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.121,
+    "wz": 0.01
+   }
+  ],
+  "runtime_obs": [
+   {
+    "case": "nominal",
+    "dr": false,
+    "twist": [
+     0.15,
+     0,
+     0
+    ],
+    "vx": 0.164,
+    "wz": 0.012
+   },
+   {
+    "case": "nominal",
+    "dr": false,
+    "twist": [
+     0.25,
+     0,
+     0
+    ],
+    "vx": 0.244,
+    "wz": 0.011
+   },
+   {
+    "case": "nominal",
+    "dr": false,
+    "twist": [
+     0,
+     0,
+     0
+    ],
+    "vx": 0.005,
+    "wz": 0.005
+   },
+   {
+    "case": "nominal",
+    "dr": false,
+    "twist": [
+     0,
+     0,
+     0.8
+    ],
+    "vx": 0.006,
+    "wz": 0.952
+   }
+  ],
+  "torque_max": {
+   "hip_yaw": 0.419,
+   "hip_roll": 1.008,
+   "hip_pitch": 1.071,
+   "knee": 0.933,
+   "ankle_pitch": 0.792
+  }
+ },
+ "yaw_8_starts": {
+  "columns": [
+   "vx",
+   "first second, deg: mean [min..max]",
+   "steady, deg/s"
+  ],
+  "MAC-54": [
+   [
+    0.15,
+    "-5.2 [-8.5..+0.1]",
+    -1.55
+   ],
+   [
+    0.2,
+    "-4.5 [-7.7..+1.0]",
+    0.78
+   ],
+   [
+    0.25,
+    "-3.4 [-6.9..-0.6]",
+    2.35
+   ]
+  ],
+  "MAC-76": [
+   [
+    0.15,
+    "+0.4 [-2.0..+3.0]",
+    0.34
+   ],
+   [
+    0.2,
+    "+0.9 [-1.3..+3.3]",
+    0.1
+   ],
+   [
+    0.25,
+    "+1.1 [-1.9..+4.5]",
+    0.39
+   ]
+  ]
+ },
+ "odom_vx_gain": 1.07,
+ "live_doorway": {
+  "client after 2 s": {
+   "passed": true,
+   "path_m": 2.823,
+   "final_pose_error_m": 0.073,
+   "min_clearance_m": 0.179,
+   "turned_before_start_deg": -0.3,
+   "deadline_misses": 0
+  },
+  "client after 15 s": {
+   "passed": true,
+   "path_m": 2.904,
+   "final_pose_error_m": 0.127,
+   "min_clearance_m": 0.186,
+   "turned_before_start_deg": -0.3,
+   "deadline_misses": 3
+  }
+ },
+ "static_0_40": {
+  "passed": 40,
+  "total": 40,
+  "falls": 0,
+  "bits": [
+   0
+  ],
+  "contacts": 0,
+  "pos_err_max": 0.394,
+  "min_clearance_m": 0.111
+ },
+ "tour3_0_20": {
+  "passed": 20,
+  "total": 20,
+  "falls": 0,
+  "bits": [
+   0
+  ],
+  "contacts": 0,
+  "pos_err_max": 0.398,
+  "heading_max_deg": 11.22,
+  "bias_updated": 20,
+  "min_clearance_m": 0.139
+ },
+ "movers2_0_40": {
+  "passed": 26,
+  "total": 40,
+  "falls": 0,
+  "bits": [
+   0,
+   1024
+  ],
+  "contacts": 1603,
+  "MAC-54 (MAC-73)": "25/40, contacts 2135"
+ },
+ "fixed_in_loop": {
+  "square": {
+   "passed": true,
+   "path_m": 4.525
+  },
+  "obstacle": {
+   "passed": true,
+   "path_m": 2.575
+  },
+  "doorway": {
+   "passed": true,
+   "path_m": 2.781
+  },
+  "crossing": {
+   "passed": false,
+   "min_clearance_m": 0.015,
+   "contacts": 91
+  }
+ },
+ "crossing_with_12_box_offsets": {
+  "columns": [
+   "offset",
+   "clearance while approaching, m",
+   "contact periods"
+  ],
+  "MAC-54": {
+   "passed": 5,
+   "rows": [
+    [
+     0,
+     0.11,
+     0
+    ],
+    [
+     1,
+     0.053,
+     471
+    ],
+    [
+     2,
+     0.032,
+     467
+    ],
+    [
+     3,
+     0.055,
+     380
+    ],
+    [
+     4,
+     0.031,
+     374
+    ],
+    [
+     5,
+     0.081,
+     7
+    ],
+    [
+     6,
+     0.105,
+     0
+    ],
+    [
+     7,
+     0.102,
+     0
+    ],
+    [
+     8,
+     0.145,
+     0
+    ],
+    [
+     9,
+     0.15,
+     0
+    ],
+    [
+     10,
+     0.07,
+     11
+    ],
+    [
+     11,
+     0.087,
+     4
+    ]
+   ]
+  },
+  "MAC-76": {
+   "passed": 4,
+   "rows": [
+    [
+     0,
+     0.015,
+     91
+    ],
+    [
+     1,
+     0.053,
+     461
+    ],
+    [
+     2,
+     0.052,
+     416
+    ],
+    [
+     3,
+     0.067,
+     23
+    ],
+    [
+     4,
+     0.07,
+     7
+    ],
+    [
+     5,
+     0.131,
+     0
+    ],
+    [
+     6,
+     0.145,
+     0
+    ],
+    [
+     7,
+     0.144,
+     0
+    ],
+    [
+     8,
+     0.054,
+     341
+    ],
+    [
+     9,
+     0.053,
+     222
+    ],
+    [
+     10,
+     0.063,
+     38
+    ],
+    [
+     11,
+     0.409,
+     0
+    ]
+   ]
+  }
+ },
+ "power": {
+  "0.15": {
+   "supply_a_mean": 2.521,
+   "supply_a_max": 6.315,
+   "runtime_min": 21.52
+  },
+  "0.25": {
+   "supply_a_mean": 3.216,
+   "supply_a_max": 7.273,
+   "runtime_min": 17.44
+  }
+ }
+}
