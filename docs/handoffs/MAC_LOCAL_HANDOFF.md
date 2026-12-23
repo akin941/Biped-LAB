@@ -3909,3 +3909,17 @@ dön; üç metre ileri git, then "dur" on the way; eve dön; and two things it c
 
 **Acceptance (G7.2):** nothing is done that was not asked; every "dur" stops the robot; at least 8 of 10 sentences are
 understood the first time. Report the seconds from the end of "dur" to standing. No recordings are kept. No hardware.
+
+---
+
+## MAC-80 — a real camera: name what is shown (WP7-04, WP7-05, G7.4)
+Status: `pending` · Deps: this work on main; macOS asks once for the camera
+```bash
+uv run bipedlab robot sim v2 --env-label mac-m5                                                  # terminal 1
+uv run --extra vision --extra voice python scripts/talk.py 127.0.0.1:9870 --camera --mic         # terminal 2
+```
+The owner holds up five common things one after another (cup, phone, book, remote, bottle) and asks "bu ne?", then once "ne
+görüyorsun?". Note each answer, and the pictures a second.
+
+**Acceptance (first half of G7.4):** at least 4 of 5 named right; no wrong name said without "sanırım". No picture is saved.
+Following with a real camera waits until the camera sits on a robot: the Mac's does not move with the simulated one.

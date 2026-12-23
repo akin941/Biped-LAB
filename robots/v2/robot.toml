@@ -3,7 +3,7 @@ schema = 1
 id = "v2"
 name = "Listener"
 status = "development"  # development | frozen
-capabilities = ["walk", "avoid", "typed-missions", "voice", "follow"]  # look and teach are added as they work
+capabilities = ["walk", "avoid", "typed-missions", "voice", "follow", "look"]  # teach is added when it works
 
 [body]
 model = "simulation/custom-biped/biped_ds3218b_heavy.xml"  # 1.17 kg, 10 joints
@@ -19,7 +19,7 @@ args = ["--joint-feedback", "commanded", "--hold-still", "0.5:0.5"]
 
 [sensors]
 range = "tof3"  # 3 x VL53L0X
-camera = true  # simulated so far (WP7-04)
+camera = true  # planned: Raspberry Pi Camera Module 3 Wide (WP7-04)
 microphone = false
 
 [policy.walk]

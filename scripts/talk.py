@@ -19,6 +19,7 @@ import sys
 import threading
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
+from typing import Any
 
 from bipedlab import command_channel as cc
 from bipedlab import robots
@@ -71,6 +72,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument(
         "--eyes", type=int, metavar="PORT", help="sightings from sim_robot.py --person (9880)"
     )
+    p.add_argument(
+        "--camera", nargs="?", const="0", metavar="N", help="a real camera (default: the first)"
+    )
     p.add_argument("--quiet", action="store_true", help="print the answers, do not speak them")
     a = p.parse_args(argv)
     robot = robots.load(a.package)
@@ -93,9 +97,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     say = print if a.quiet else voice()
     gain = robot.policies["walk"].odom_vx_gain
-    eyes = UdpEyes(a.eyes) if a.eyes else lambda: None
+    eyes: Any = UdpEyes(a.eyes) if a.eyes else lambda: None
+    look = lambda: None  # noqa: E731
+    if a.camera is not None:
+        try:
+            from bipedlab.brain.camera import open_camera
+
+            print("kamera açılıyor ...", flush=True)
+            eyes = open_camera(int(a.camera) if a.camera.isdigit() else a.camera)
+            look = eyes.look
+        except ImportError as e:
+            print(f"refused: {e}; run with: uv run --extra vision ...", file=sys.stderr)
+            return 2
+        except (OSError, RuntimeError) as e:
+            print(f"refused: {e}", file=sys.stderr)
+            return 2
     session = RobotSession(sender, say=say, eyes=eyes, odometry=DeadReckoning(vx_gain=gain))
-    brain = Assistant(session, robot.capabilities, say=say, battery=lambda: battery(session))
+    brain = Assistant(
+        session, robot.capabilities, say=say, battery=lambda: battery(session), look=look
+    )
     print("Dinliyorum. Çıkmak için Ctrl-C.", flush=True)
     reason = converse(session, brain, heard)
     if reason is not None:

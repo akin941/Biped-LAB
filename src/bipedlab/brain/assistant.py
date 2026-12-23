@@ -6,8 +6,9 @@ tried. Sentences are Turkish because the owner is."""
 from __future__ import annotations
 
 from collections.abc import Callable, Collection
-from typing import Protocol
+from typing import Any, Protocol
 
+from bipedlab.brain import vision
 from bipedlab.brain.intents import Intent, understand
 
 # intent -> the capability a robot needs for it
@@ -32,8 +33,10 @@ class Assistant:
         capabilities: Collection[str],
         say: Callable[[str], None] = print,
         battery: Callable[[], float | None] = lambda: None,
+        look: Callable[[], tuple[Any, list[vision.Thing]] | None] = lambda: None,
     ) -> None:
         self.body, self.capabilities, self.say, self.battery = body, capabilities, say, battery
+        self.look = look
 
     def hear(self, sentence: str) -> Intent:
         wish = understand(sentence)
@@ -47,11 +50,26 @@ class Assistant:
             self.say("Pilimi bilmiyorum." if volts is None else f"Pilim {volts:.1f} volt.")
         elif NEEDS[wish.kind] not in self.capabilities:
             self.say(_CANNOT[wish.kind])
+        elif wish.kind == "look":
+            self.say(self._see(wish))
         else:
             if wish.kind == "mission":
                 self.say(f"Tamam: {spoken(wish)}.")
             self.body.ask(wish)
         return wish
+
+    def _see(self, wish: Intent) -> str:
+        seen = self.look()
+        if seen is None:
+            return "Kameramdan görüntü gelmiyor."
+        picture, things = seen
+        if "goruyorsun" in wish.heard:
+            return vision.describe(things)
+        thing = vision.shown(things, picture.shape[1], picture.shape[0])
+        if thing is None:
+            return "Bunu bilmiyorum."
+        sure = "" if thing.score >= 0.8 else "Sanırım "
+        return vision.capital(f"{sure}bu bir {thing.name}.")
 
 
 _SPOKEN = {"don": "dön", "geri": "geri", "derece": "derece", "saga": "sağa", "sag": "sağa",
