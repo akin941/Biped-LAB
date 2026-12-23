@@ -24,10 +24,12 @@ from bipedlab.rl import biped_velocity_env as bve
 SECONDS = 5.0
 
 
-def run(policy: Path | None, envs: int, seed: int, dr: bool, motion: Path) -> dict[str, Any]:
+def run(
+    policy: Path | None, envs: int, seed: int, dr: bool, motion: Path, substeps: int
+) -> dict[str, Any]:
     env = flip.BipedFlipEnv(
         num_envs=envs, seed=seed, dr=dr, start_fraction=1.0, episode_s=SECONDS + 1,
-        common_step=10**6, motion_file=motion,
+        common_step=10**6, motion_file=motion, substeps=substeps,
     )  # fmt: skip
     session = ort.InferenceSession(str(policy)) if policy else None
     motors = env.motors
@@ -66,6 +68,7 @@ def run(policy: Path | None, envs: int, seed: int, dr: bool, motion: Path) -> di
         "flips": envs,
         "seed": seed,
         "randomised": dr,
+        "physics_step_ms": round(1000 * bve.PHYSICS_DT / substeps, 2),
         "landed_and_standing": int((up & still).sum()),
         "not_fallen": int(up.sum()),
         **{k: round(v, 3) for k, v in seen.items()},
@@ -79,8 +82,12 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=99)
     p.add_argument("--dr", action="store_true", help="friction, mass, rotor inertia, delay drawn")
     p.add_argument("--flip", choices=sorted(flip.MOTIONS), default="back-flip")
+    p.add_argument(
+        "--substeps", type=int, default=flip.SUBSTEPS,
+        help="physics steps per 5 ms; a flip counts only if it also lands at finer steps",
+    )  # fmt: skip
     a = p.parse_args()
-    print(json.dumps(run(a.policy, a.envs, a.seed, a.dr, flip.MOTIONS[a.flip])))
+    print(json.dumps(run(a.policy, a.envs, a.seed, a.dr, flip.MOTIONS[a.flip], a.substeps)))
 
 
 if __name__ == "__main__":

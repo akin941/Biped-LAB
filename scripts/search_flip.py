@@ -31,7 +31,7 @@ START = np.array([-1.7, 1.9, -0.7, 0.9, 0.0, 0.7, -2.0, 2.2, 0.0, -0.7, 1.0, -0.
                   0.2, 0.35, 0.0, 0.0])  # fmt: skip
 SPREAD = np.array([0.4, 0.3, 0.25, 0.4, 0.3, 0.3, 0.3, 0.3, 0.4, 0.3, 0.3, 0.25,
                    0.06, 0.1, 0.05, 0.05])  # fmt: skip
-MODEL = mujoco.MjModel.from_xml_path(str(bve.V3_SCENE))
+MODEL = flip.flip_model()
 JOINTS = MODEL.actuator_trnid[2:5, 0]
 LOW, HIGH = MODEL.jnt_range[JOINTS].T
 STAND = MODEL.key_ctrl[0][2:5].copy()

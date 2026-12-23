@@ -338,6 +338,9 @@ class BipedVelocityEnv:
     # instead of one straight line for all.
     scale: Scale = field(default_factory=Scale)
     motors: Sequence[biped_v3.Motor] | None = None
+    # Physics steps per PHYSICS_DT. Walking comes out the same at 5, 2.5 and 1 ms; a flip
+    # does not (WP8-03).
+    substeps: int = 1
     model: mujoco.MjModel = field(init=False, repr=False)
     datas: list[mujoco.MjData] = field(init=False, repr=False)
 
@@ -364,6 +367,9 @@ class BipedVelocityEnv:
             m = mujoco.MjModel.from_xml_path(str(self.scene))
         if abs(m.opt.timestep - PHYSICS_DT) > 1e-12:
             raise ValueError(f"model timestep must be {PHYSICS_DT}")
+        if self.substeps < 1:
+            raise ValueError("substeps must be >= 1")
+        m.opt.timestep = PHYSICS_DT / self.substeps
         if m.nu != ACT_DIM:
             raise ValueError(f"model must have {ACT_DIM} actuators, has {m.nu}")
         if self.torque_limit is not None:
@@ -842,9 +848,9 @@ class BipedVelocityEnv:
             d.ctrl[:] = self._servo_ctrl(i, targets[i])
             self._apply_supply(i)
             if self.motor_no_load_speed is None and self.motors is None:
-                mujoco.mj_step(self.model, d, nstep=DECIMATION)
+                mujoco.mj_step(self.model, d, nstep=DECIMATION * self.substeps)
             else:
-                for _ in range(DECIMATION):
+                for _ in range(DECIMATION * self.substeps):
                     self._motor_limits(d)
                     mujoco.mj_step(self.model, d)
         self.episode_steps += 1

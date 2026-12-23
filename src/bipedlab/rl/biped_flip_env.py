@@ -30,6 +30,10 @@ from bipedlab.rl.velocity_env import rotate_inverse
 BACK_FLIP = REPO_ROOT / "simulation/motions/v3_back_flip.json"
 FRONT_FLIP = REPO_ROOT / "simulation/motions/v3_front_flip.json"
 MOTIONS = {"back-flip": BACK_FLIP, "front-flip": FRONT_FLIP}
+# A flip turns on a few milliseconds of contact. At the walking environment's 5 ms the motion
+# itself changes with the step (turn, landing); from 2.5 ms down it does not.
+SUBSTEPS = 2
+FOOT_SOLREF_S = (0.005, 0.02)  # how hard the feet meet the floor (time constant), drawn with dr
 EPISODE_S = 4.0
 SETTLED_S = 0.3  # the stand keyframe starts 2 mm above the floor: not a take-off
 START_FRACTION = 0.4  # share of episodes that start standing; the others anywhere before landing
@@ -91,7 +95,7 @@ class Motion:
             air.append(d.ncon == 0 and d.time > SETTLED_S)
             on_body.append(body_on_floor(d, np.array([model.geom("floor").id]), np.array(feet)))
             d.ctrl[:] = target
-            for _ in range(bve.DECIMATION):
+            for _ in range(round(bve.STEP_DT / model.opt.timestep)):
                 lo, hi = limits.force_range(d.qvel[dof])
                 model.actuator_forcerange[:, 0], model.actuator_forcerange[:, 1] = lo, hi
                 mujoco.mj_step(model, d)
@@ -127,6 +131,13 @@ def unwrap(before: float, now: float) -> float:
     return before + math.remainder(now - before, 2 * math.pi)
 
 
+def flip_model(scene: str | Path = bve.V3_SCENE) -> mujoco.MjModel:
+    """The body with the physics step the motions are searched and played with."""
+    model = mujoco.MjModel.from_xml_path(str(scene))
+    model.opt.timestep = bve.PHYSICS_DT / SUBSTEPS
+    return model
+
+
 @dataclass
 class BipedFlipEnv(bve.BipedVelocityEnv):
     scene: str | Path = bve.V3_SCENE
@@ -136,11 +147,13 @@ class BipedFlipEnv(bve.BipedVelocityEnv):
     motors: tuple[biped_v3.Motor, ...] | None = bve.V3_MOTORS
     motion_file: str | Path = BACK_FLIP
     start_fraction: float = START_FRACTION
+    substeps: int = SUBSTEPS
 
     def __post_init__(self) -> None:
         n = self.num_envs
         assert self.motors is not None
-        model = mujoco.MjModel.from_xml_path(str(self.scene))
+        model = flip_model(self.scene)
+        self.foot_solref = np.full(n, model.geom("left_foot").solref[0])
         self.motion = Motion.load(Path(self.motion_file), model, self.motors)
         self.phase = np.zeros(n, dtype=np.int64)
         self.turn = np.zeros(n)
@@ -170,6 +183,15 @@ class BipedFlipEnv(bve.BipedVelocityEnv):
 
     def _push(self) -> None:
         """No shoves: the flight itself is the disturbance."""
+
+    def _sample_dr_reset(self, i: int) -> None:
+        super()._sample_dr_reset(i)
+        self.foot_solref[i] = self._start_rngs[i].uniform(*FOOT_SOLREF_S)
+
+    def _apply_physics(self, i: int) -> None:
+        super()._apply_physics(i)
+        if self.dr:
+            self.model.geom_solref[self.foot_geoms, 0] = self.foot_solref[i]
 
     # ----- start anywhere in the motion ---------------------------------------------
 
