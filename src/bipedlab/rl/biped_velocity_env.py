@@ -190,6 +190,7 @@ class Scale:
     twist_range: tuple[float, float, float] = (0.3, 0.2, 1.0)  # TWIST_RANGE
     forward_min_vx: float = FORWARD_MIN_VX
     turn_wz: tuple[float, float] = TURN_WZ
+    turn_fraction: float = TURN_FRACTION
     track_lin_std2: float = TRACK_LIN_STD2
     air_time_window: tuple[float, float] = AIR_TIME_WINDOW
     foot_target_height: float = FOOT_TARGET_HEIGHT
@@ -203,6 +204,7 @@ V3_SCALE = Scale(
     twist_range=(0.8, 0.4, 1.0),
     forward_min_vx=0.3,
     turn_wz=(0.3, 1.0),
+    turn_fraction=0.30,  # with 0.15 it turned 0.15 of 0.8 rad/s after 1,700 iterations
     track_lin_std2=0.2,
     air_time_window=(0.1, 0.5),  # from 0.2 s on it only learned to stand (WP8-02)
     foot_target_height=0.06,
@@ -578,7 +580,7 @@ class BipedVelocityEnv:
         r = rng.uniform()
         if r < FORWARD_FRACTION:
             twist = np.array([max(abs(twist[0]), self.scale.forward_min_vx), 0.0, 0.0])
-        elif r < FORWARD_FRACTION + TURN_FRACTION:
+        elif r < FORWARD_FRACTION + self.scale.turn_fraction:
             twist = np.array([0.0, 0.0, rng.choice([-1.0, 1.0]) * rng.uniform(*self.scale.turn_wz)])
         if rng.uniform() < STANDING_FRACTION:
             twist[:] = 0.0
