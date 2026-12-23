@@ -6,7 +6,7 @@
 |---|---|---|
 | **v1 Walker** | Yürür, sabit engellerden kaçar, yazıyla verilen görevi yapar | Donduruldu, değişmez |
 | **v2 Listener** | v1 + sesli komut ve "beni takip et" (simülasyonda çalışıyor), eşya tanıma ve öğrenme | Geliştiriliyor |
-| **v3** | 1,22 metrelik robot; hedef takla | Yürüyor ve ters takla atıyor; yalnızca bilgisayarda |
+| **v3** | 1,22 metrelik robot; hedef takla | Yürüyor; takla eğitiliyor; yalnızca bilgisayarda |
 
 ## Nasıl çalışıyor?
 Üçü de aynı yazılımı kullanır. Her robotun `robots/` içinde bir **paketi** var: gövdesi, motorları, sensörleri, hangi
@@ -136,10 +136,11 @@ uv run bipedlab robot sim v3
 | | v1 / v2 gövdesi | v3 |
 |---|---|---|
 | Zıplama | 0,04 saniye havada | 0,77 saniye havada, ayakta iniyor |
-| Ters takla | olmaz | **Oluyor:** 192 denemenin 190'ında ayakta ve sakin bitiyor |
+| Ters takla | olmaz | Hareketi bulundu, dengesi eğitiliyor |
 | Düz takla | olmaz | Hareketi bulundu, dengesi eğitiliyor |
 
-- Ağırlık, zemin tutuşu ve gecikme rastgele değişince ters takla 192'de 173 kez tutuyor.
+- **Eğitilen ilk taklaları geri çektik.** Yalnızca simülasyonun 5 milisaniyelik kaba adımında ayakta bitiyorlardı; adım
+  inceltilince hepsi düştü. Şimdi 2,5 milisaniyeyle yeniden eğitiliyorlar. Yürüyüşte böyle bir sorun yok, onu da sınadık.
 - Motorlar üreticinin verdiği sınırı hiç aşmıyor. Ama 5,3 kW anlık güç istiyor; pil ve kabloların bunu taşıyıp
   taşımayacağı hesaplanmadı.
 - **Takla yalnızca eğitim ortamında çalışıyor.** Robot programının güvenlik denetçisi 45 dereceden fazla yatan robotun

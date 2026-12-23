@@ -3944,3 +3944,16 @@ uv run bipedlab robot list                      # v3 must show the policy's path
 uv run python scripts/run_mission.py simulation/courses/square.json --robot v3 --env-label mac-m5 --out runs/v3/square.json
 ```
 **Acceptance:** `passed` true, no fall, no supervisor bits. Simulation only.
+
+---
+
+## MAC-83 — v1's released policy at a finer physics step (WP8-03)
+Status: `pending` · Deps: this work on main; `runs/mac76/policy.onnx`
+Why: v3's first flips landed only at the simulation's 5 ms step. A v1 policy trained in the cloud walks the same at 5, 2.5 and 1 ms;
+the released one (MAC-76) exists only on the Mac.
+```bash
+E="--model biped_ds3218b_heavy --joint-feedback commanded --torque-limit 1.96 --motor-no-load-speed 7.0 --dr"
+uv run python scripts/eval_biped.py runs/mac76/policy.onnx ${=E} --substeps 1 --out runs/mac83/5ms.json
+uv run python scripts/eval_biped.py runs/mac76/policy.onnx ${=E} --substeps 5 --out runs/mac83/1ms.json
+```
+**Acceptance:** 0 falls in both; mean speeds within 0.03 m/s and 0.08 rad/s of each other. Simulation only, v1 is not changed.
