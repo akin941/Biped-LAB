@@ -3854,12 +3854,12 @@ not in the criteria: 2 movers 26/40 (MAC-54 25/40); power 6.3 / 7.3 A peak, as b
 **One fixed course is lost:** `crossing` (moving boxes) passed with MAC-54 at 0.110 m and fails now with 0.015 m and 91
 contact periods. It was missing from the criteria above. Checked with the boxes shifted to 12 offsets: MAC-54 passes
 5, the new policy 4, so the old pass was timing and not skill. Moving boxes are equally weak with both.
-**Not measured yet:** supply sag and uneven floor (MAC-55's cases) with this policy = MAC-77.
+Supply sag and uneven floor: MAC-77, met.
 
 ---
 
 ## MAC-77 — MAC-55's supply sag and uneven floor with the MAC-76 policy
-Status: `pending` · Deps: MAC-76
+Status: `done` · Deps: MAC-76
 ```bash
 uv run python scripts/eval_biped.py runs/mac76/policy.onnx --model biped_ds3218b_heavy --joint-feedback commanded \
     --torque-limit 1.96 --motor-no-load-speed 7.0 --servo-dr --supply-dr --dr --robustness --terrain \
@@ -3867,3 +3867,10 @@ uv run python scripts/eval_biped.py runs/mac76/policy.onnx --model biped_ds3218b
 ```
 **Acceptance:** 0 falls on the flat and at 5 mm; falls at 10 mm no more than MAC-54's 5 of 8. If it misses, say so in the
 Turkish summary and ask the owner whether MAC-54 comes back. Summary JSON under `docs/experiments/mac77/`. No hardware.
+
+Result (env: mac-m5, 2026-12-23, revision 03b29da): MET
+```
+supply sag on the flat: 0 falls in every case; DR on vx 0.218 at 0.25 (87 %); |wz| <= 0.025
+uneven floor, falls of 8: 5 mm 0; 10 mm 4; 20 mm 8. MAC-54 in the same run: 0 / 3 / 8 (MAC-55: 5 of 8 at 10 mm)
+```
+The limit stays where it was: floors within 5 mm.

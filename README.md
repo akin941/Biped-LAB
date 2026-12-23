@@ -18,7 +18,7 @@ Ayrıntılı durum: [yol haritası](docs/roadmap/ROADMAP.md) ve [görev listesi]
 | Microduck'ın resmi modeli ve politikaları bizim çalıştırıcımızda | ✅ çalışıyor; resmi yürüme politikası hız eşiğini (G1.3) geçemiyor, bu politikanın sınırı | GitHub Linux |
 | Telemetri kaydı ve tek dosyalık HTML rapor | ✅ | GitHub Linux |
 | Microduck için sıfırdan PPO eğitimi (G3.3) | ✅ gerçekçi motor modeliyle yürüyor; dönüş hâlâ açık konu | Mac (M5) |
-| Kendi robotumuz: 1,17 kg, 10 eklem, 10 × DS3218MG servo | ✅ yürüyor: istenen hızın en az %87'si, düşme yok, düz gidiyor (MAC-76). Sınır: 5 mm'ye kadar engebe (MAC-54 ile ölçüldü). Bulutta ayrıca eğitilen ikinci bir politika da yürüyor (WP4-43) | Mac (M5), bulut |
+| Kendi robotumuz: 1,17 kg, 10 eklem, 10 × DS3218MG servo | ✅ yürüyor: istenen hızın en az %87'si, düşme yok, düz gidiyor (MAC-76). Sınır: 5 mm'ye kadar engebe (MAC-77). Bulutta ayrıca eğitilen ikinci bir politika da yürüyor (WP4-43) | Mac (M5), bulut |
 | Rust çalışma zamanı ve güvenlik denetleyicisi (G4.4) | ✅ 50 Hz, eğitilmiş politikayla | GitHub Linux + Mac (M5) |
 | Otonom gezinme: 3 mesafe sensörü, konum tahmini | ✅ 40 rastgele parkurun 40'ı, 3 duraklı turların 19/20'si (MAC-63, MAC-69). Hareketli iki kutuyla zayıf: 25/40 | Mac (M5), simülasyon |
 | Türkçe/İngilizce yazılı komut ("2 metre ileri git, eve dön") | ✅ (MAC-67) | Mac (M5), simülasyon |
