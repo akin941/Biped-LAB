@@ -163,7 +163,7 @@ def test_camera_eyes_give_each_picture_once_and_answer_questions():
 
     now = [0.0]
     found = [v.Thing(v.PERSON, 0.9, (50, 20, 100, 260))]
-    e = CameraEyes(grab, lambda _: found, lambda: lambda _: [cup], clock=lambda: now[0])
+    e = CameraEyes(grab, lambda _: found, lambda: lambda _p, _s: [cup], clock=lambda: now[0])
     said = []
     brain = Assistant(None, ("look",), say=said.append, look=e.look)  # type: ignore[arg-type]
     brain.hear("bu ne")
@@ -185,6 +185,9 @@ def test_a_broken_camera_is_not_an_empty_room():
     def grab():
         raise OSError("unplugged")
 
-    e = CameraEyes(grab, lambda _: [], lambda: lambda _: []).start()
+    e = CameraEyes(grab, lambda _: [], lambda: lambda _p, _s: []).start()
     assert wait(lambda: e.error is not None)
-    assert "unplugged" in e.error and e() is None and e.look() is None
+    assert e() is None
+    said = []
+    Assistant(None, ("look",), say=said.append, look=e.look).hear("bu ne")  # type: ignore
+    assert said == ["Bakamadım: OSError: unplugged"]

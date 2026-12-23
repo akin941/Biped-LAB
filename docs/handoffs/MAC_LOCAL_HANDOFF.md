@@ -3923,3 +3923,13 @@ görüyorsun?". Note each answer, and the pictures a second.
 
 **Acceptance (first half of G7.4):** at least 4 of 5 named right; no wrong name said without "sanırım". No picture is saved.
 Following with a real camera waits until the camera sits on a robot: the Mac's does not move with the simulated one.
+
+---
+
+## MAC-81 — teach the owner's own things (WP7-05, G7.4)
+Status: `pending` · Deps: this work on main, MAC-80
+Start as in MAC-80. The owner holds up their key and says "bu benim anahtarım", then does it again in another place; the same
+with two more things of their choice. Then each of the three, and three untaught things, with "bu ne?" in a third place.
+
+**Acceptance (second half of G7.4):** all three known, "sanırım" allowed; none of the untaught things is called a taught
+one without "sanırım". Taught things are in `~/.local/share/bipedlab/things.json`: numbers and names, no pictures.

@@ -18,6 +18,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable, Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,7 @@ from bipedlab.autonomy.odometry import DeadReckoning
 from bipedlab.brain.assistant import Assistant
 from bipedlab.brain.eyes import UdpEyes
 from bipedlab.brain.session import RobotSession
+from bipedlab.brain.teach import FIND_SCORE, STORE, Dino, Memory, Teacher
 
 
 def voice() -> Callable[[str], None]:
@@ -75,6 +77,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument(
         "--camera", nargs="?", const="0", metavar="N", help="a real camera (default: the first)"
     )
+    p.add_argument("--things", type=Path, default=STORE, help="where taught things are kept")
     p.add_argument("--quiet", action="store_true", help="print the answers, do not speak them")
     a = p.parse_args(argv)
     robot = robots.load(a.package)
@@ -99,6 +102,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     gain = robot.policies["walk"].odom_vx_gain
     eyes: Any = UdpEyes(a.eyes) if a.eyes else lambda: None
     look = lambda: None  # noqa: E731
+    teacher = None
     if a.camera is not None:
         try:
             from bipedlab.brain.camera import open_camera
@@ -106,6 +110,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("kamera açılıyor ...", flush=True)
             eyes = open_camera(int(a.camera) if a.camera.isdigit() else a.camera)
             look = eyes.look
+            teacher = Teacher(lambda: eyes.look(FIND_SCORE), Dino, Memory(a.things))
         except ImportError as e:
             print(f"refused: {e}; run with: uv run --extra vision ...", file=sys.stderr)
             return 2
@@ -113,11 +118,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"refused: {e}", file=sys.stderr)
             return 2
     session = RobotSession(sender, say=say, eyes=eyes, odometry=DeadReckoning(vx_gain=gain))
+    looking = ThreadPoolExecutor(max_workers=1)
     brain = Assistant(
-        session, robot.capabilities, say=say, battery=lambda: battery(session), look=look
-    )
+        session, robot.capabilities, say=say, battery=lambda: battery(session), look=look,
+        teacher=teacher, later=looking.submit,
+    )  # fmt: skip
     print("Dinliyorum. Çıkmak için Ctrl-C.", flush=True)
     reason = converse(session, brain, heard)
+    looking.shutdown(wait=True, cancel_futures=True)
+    if hasattr(eyes, "close"):
+        eyes.close()  # a thread inside a detector must not outlive the program
     if reason is not None:
         print(f"robot bağlantısı bitti: {reason}", file=sys.stderr)
     return 0 if reason is None else 1

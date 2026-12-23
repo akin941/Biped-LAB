@@ -92,7 +92,7 @@ def test_a_new_wish_replaces_the_old_one():
         ("ileri gitme", "Anlamadım."),
         ("beni takip et", "Seni takip etmeyi henüz bilmiyorum."),
         ("bu ne", "Henüz göremiyorum."),
-        ("bu benim anahtarım", "Eşyaları tanımayı henüz bilmiyorum."),
+        ("bu benim anahtarım", "Yeni eşya öğrenmeyi bilmiyorum."),
         ("pilin ne kadar", "Pilim 7.4 volt."),
     ],
 )
