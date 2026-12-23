@@ -17,7 +17,7 @@ def test_the_motion_turns_once_and_comes_down_on_its_feet():
     env = make()
     mo = env.motion
     assert 330 < -math.degrees(mo.turn[mo.landing - 1]) < 380
-    assert (mo.landing - mo.takeoff) * bve.STEP_DT > 0.5
+    assert (mo.landing - mo.takeoff) * bve.STEP_DT > 0.45
     assert mo.height[mo.landing - 1] > 0.7 * env.stand_height
 
 

@@ -194,11 +194,11 @@ def _leg(p: V3Params, side: str) -> str:
           {_motor(f"{side}_hip_pitch_motor", m["hip_pitch"], "y", (0, out, -p.roll_to_pitch))}
           <body name="{side}_thigh" pos="{_n(0, 0, -p.roll_to_pitch)}">
             {joint("hip_pitch", "0 1 0")}
-            {_box(f"{side}_thigh", (w, w, p.thigh), (0, 0, -p.thigh / 2), p.thigh_mass)}
+            {_box(f"{side}_thigh", (w, w, p.thigh), (0, 0, -p.thigh / 2), p.thigh_mass, "frame")}
             {_motor(f"{side}_knee_motor", m["knee"], "y", (0, knee_y, -p.thigh))}
             <body name="{side}_shin" pos="{_n(0, 0, -p.thigh)}">
               {joint("knee", "0 1 0")}
-              {_box(f"{side}_shin", (w * 0.8, w * 0.8, p.shin), (0, 0, -p.shin / 2), p.shin_mass)}
+              {_box(f"{side}_shin", (w * 0.8, w * 0.8, p.shin), (0, 0, -p.shin / 2), p.shin_mass, "frame")}
               {_motor(f"{side}_ankle_motor", m["ankle_pitch"], "y", (0, 0, -(p.shin - p.ankle_motor_up)))}
               <body name="{side}_foot" pos="{_n(0, 0, -p.shin)}">
                 {joint("ankle_pitch", "0 1 0")}
@@ -212,7 +212,12 @@ def _leg(p: V3Params, side: str) -> str:
 
 
 def to_mjcf(p: V3Params = V3) -> str:
-    """MJCF text; the same names, sensors and STAND keyframe as v1's."""
+    """MJCF text; the same names, sensors and STAND keyframe as v1's.
+
+    Everything on the outside collides with the floor and with the other limbs: a flip
+    that needs a leg inside the trunk is none (WP8-03). MuJoCo leaves out neighbours in
+    the chain. The foot's contact is twice as stiff as the default, as stiff as the time
+    step allows; with the default the feet sank 4 cm into the floor at the landing."""
     tx, ty, tz = p.trunk_size
     z0 = stand_height(p) + 0.002
     pose = crouch_pose(p.stand_knee)
@@ -245,10 +250,13 @@ def to_mjcf(p: V3Params = V3) -> str:
     <joint damping="0.2" frictionloss="0.3"/>
     <geom contype="0" conaffinity="0" rgba="0.75 0.75 0.78 1"/>
     <default class="motor">
-      <geom contype="2" conaffinity="2" rgba="0.15 0.15 0.15 1"/>
+      <geom contype="2" conaffinity="3" rgba="0.15 0.15 0.15 1"/>
+    </default>
+    <default class="frame">
+      <geom contype="2" conaffinity="3"/>
     </default>
     <default class="foot">
-      <geom contype="1" conaffinity="3" priority="1" friction="{p.foot_friction:.6g} 0.005 0.0001" rgba="0.2 0.3 0.6 1"/>
+      <geom contype="1" conaffinity="3" priority="1" solref="0.01 1" friction="{p.foot_friction:.6g} 0.005 0.0001" rgba="0.2 0.3 0.6 1"/>
     </default>
   </default>
 
@@ -258,10 +266,10 @@ def to_mjcf(p: V3Params = V3) -> str:
 
     <body name="trunk" pos="0 0 {z0:.6g}">
       <freejoint name="root"/>
-      {_box("trunk", (tx, ty, tz), (0, 0, 0), p.trunk_mass)}
+      {_box("trunk", (tx, ty, tz), (0, 0, 0), p.trunk_mass, "frame")}
       {_box("electronics", (tx * 0.6, ty * 0.7, 0.06), (0, 0, tz * 0.3), p.electronics_mass)}
       {_box("battery", (0.09, 0.16, 0.10), (0, 0, -0.02), p.battery_mass)}
-      <geom name="head" type="sphere" size="{p.head_radius:.6g}" pos="0 0 {tz / 2 + p.head_radius + 0.02:.6g}" mass="{p.head_mass:.6g}"/>
+      <geom name="head" type="sphere" class="frame" size="{p.head_radius:.6g}" pos="0 0 {tz / 2 + p.head_radius + 0.02:.6g}" mass="{p.head_mass:.6g}"/>
 {yaw}
       <site name="imu" pos="0 0 0"/>
 {_leg(p, "left")}
@@ -303,7 +311,9 @@ class MotorLimits:
 
     def force_range(self, speed: np.ndarray, supply: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
         """(lower, upper) in N*m; ``supply`` scales torque and speed, as a lower voltage does."""
-        at = np.minimum(np.abs(speed) / supply * self._per_speed, self.POINTS - 1).astype(int)
+        # The next faster entry: never more than the curve gives.
+        at = np.ceil(np.abs(speed) / supply * self._per_speed)
+        at = np.minimum(at, self.POINTS - 1).astype(int)
         drive, peak = supply * self._table[self._rows, at], supply * self.peak
         return -np.where(speed < 0, drive, peak), np.where(speed > 0, drive, peak)
 

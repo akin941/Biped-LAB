@@ -12,10 +12,13 @@
     <joint damping="0.2" frictionloss="0.3"/>
     <geom contype="0" conaffinity="0" rgba="0.75 0.75 0.78 1"/>
     <default class="motor">
-      <geom contype="2" conaffinity="2" rgba="0.15 0.15 0.15 1"/>
+      <geom contype="2" conaffinity="3" rgba="0.15 0.15 0.15 1"/>
+    </default>
+    <default class="frame">
+      <geom contype="2" conaffinity="3"/>
     </default>
     <default class="foot">
-      <geom contype="1" conaffinity="3" priority="1" friction="1 0.005 0.0001" rgba="0.2 0.3 0.6 1"/>
+      <geom contype="1" conaffinity="3" priority="1" solref="0.01 1" friction="1 0.005 0.0001" rgba="0.2 0.3 0.6 1"/>
     </default>
   </default>
 
@@ -25,10 +28,10 @@
 
     <body name="trunk" pos="0 0 0.865834">
       <freejoint name="root"/>
-      <geom name="trunk" type="box" size="0.08 0.12 0.18" pos="0 0 0" mass="2.8"/>
+      <geom name="trunk" type="box" size="0.08 0.12 0.18" pos="0 0 0" mass="2.8" class="frame"/>
       <geom name="electronics" type="box" size="0.048 0.084 0.03" pos="0 0 0.108" mass="0.8"/>
       <geom name="battery" type="box" size="0.045 0.08 0.05" pos="0 0 -0.02" mass="2.2"/>
-      <geom name="head" type="sphere" size="0.07" pos="0 0 0.27" mass="0.4"/>
+      <geom name="head" type="sphere" class="frame" size="0.07" pos="0 0 0.27" mass="0.4"/>
       <geom name="left_hip_yaw_motor" type="cylinder" size="0.053 0.028" pos="0 0.1 -0.157" euler="0 0 0" mass="0.9" class="motor"/>
       <geom name="right_hip_yaw_motor" type="cylinder" size="0.053 0.028" pos="0 -0.1 -0.157" euler="0 0 0" mass="0.9" class="motor"/>
       <site name="imu" pos="0 0 0"/>
@@ -43,11 +46,11 @@
           <geom name="left_hip_pitch_motor" type="cylinder" size="0.06 0.028" pos="0 0.058 -0.05" euler="1.570796 0 0" mass="1.42" class="motor"/>
           <body name="left_thigh" pos="0 0 -0.05">
             <joint name="left_hip_pitch" axis="0 1 0" range="-2.3 1.2" armature="0.04"/>
-            <geom name="left_thigh" type="box" size="0.03 0.03 0.13" pos="0 0 -0.13" mass="0.8"/>
+            <geom name="left_thigh" type="box" size="0.03 0.03 0.13" pos="0 0 -0.13" mass="0.8" class="frame"/>
             <geom name="left_knee_motor" type="cylinder" size="0.06 0.028" pos="0 0.029 -0.26" euler="1.570796 0 0" mass="1.42" class="motor"/>
             <body name="left_shin" pos="0 0 -0.26">
               <joint name="left_knee" axis="0 1 0" range="-0.05 2.5" armature="0.04"/>
-              <geom name="left_shin" type="box" size="0.024 0.024 0.13" pos="0 0 -0.13" mass="0.7"/>
+              <geom name="left_shin" type="box" size="0.024 0.024 0.13" pos="0 0 -0.13" mass="0.7" class="frame"/>
               <geom name="left_ankle_motor" type="cylinder" size="0.053 0.028" pos="0 0 -0.125" euler="1.570796 0 0" mass="0.9" class="motor"/>
               <body name="left_foot" pos="0 0 -0.26">
                 <joint name="left_ankle_pitch" axis="0 1 0" range="-1.1 0.9" armature="0.02"/>
@@ -69,11 +72,11 @@
           <geom name="right_hip_pitch_motor" type="cylinder" size="0.06 0.028" pos="0 -0.058 -0.05" euler="1.570796 0 0" mass="1.42" class="motor"/>
           <body name="right_thigh" pos="0 0 -0.05">
             <joint name="right_hip_pitch" axis="0 1 0" range="-2.3 1.2" armature="0.04"/>
-            <geom name="right_thigh" type="box" size="0.03 0.03 0.13" pos="0 0 -0.13" mass="0.8"/>
+            <geom name="right_thigh" type="box" size="0.03 0.03 0.13" pos="0 0 -0.13" mass="0.8" class="frame"/>
             <geom name="right_knee_motor" type="cylinder" size="0.06 0.028" pos="0 -0.029 -0.26" euler="1.570796 0 0" mass="1.42" class="motor"/>
             <body name="right_shin" pos="0 0 -0.26">
               <joint name="right_knee" axis="0 1 0" range="-0.05 2.5" armature="0.04"/>
-              <geom name="right_shin" type="box" size="0.024 0.024 0.13" pos="0 0 -0.13" mass="0.7"/>
+              <geom name="right_shin" type="box" size="0.024 0.024 0.13" pos="0 0 -0.13" mass="0.7" class="frame"/>
               <geom name="right_ankle_motor" type="cylinder" size="0.053 0.028" pos="0 0 -0.125" euler="1.570796 0 0" mass="0.9" class="motor"/>
               <body name="right_foot" pos="0 0 -0.26">
                 <joint name="right_ankle_pitch" axis="0 1 0" range="-1.1 0.9" armature="0.02"/>
