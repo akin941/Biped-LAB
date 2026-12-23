@@ -3881,3 +3881,17 @@ supply sag on the flat: 0 falls in every case; DR on vx 0.218 at 0.25 (87 %); |w
 uneven floor, falls of 8: 5 mm 0; 10 mm 4; 20 mm 8. MAC-54 in the same run: 0 / 3 / 8 (MAC-55: 5 of 8 at 10 mm)
 ```
 The limit stays where it was: floors within 5 mm.
+
+---
+
+## MAC-78 — v1 as a package (WP7-01)
+Status: `pending` · Deps: WP7-01 on main, `runs/mac76/policy.bpml`
+```bash
+uv run bipedlab robot list
+rustup target add aarch64-unknown-linux-musl
+uv run bipedlab robot pack v1
+uv run bipedlab robot sim v1 --course doorway --env-label mac-m5          # terminal 1
+uv run python scripts/robot_mission.py 127.0.0.1:9870 simulation/courses/doorway.json --package v1   # terminal 2
+```
+**Acceptance:** `list` finds the MAC-76 policy; `pack` writes `dist/biped-v1-pi-zero-2w.tar.gz`; the doorway mission passes
+through the gap (< 3.2 m) as in MAC-76, with no option typed but the version. No hardware.

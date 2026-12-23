@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from bipedlab import command_channel as cc
+from bipedlab import robots
 from bipedlab.autonomy import phrases, world
 from bipedlab.autonomy.live import LiveMission, StatusHook
 from bipedlab.autonomy.odometry import DeadReckoning
@@ -40,7 +41,8 @@ def parse(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("course", type=Path, nargs="?", help="course JSON (simulation/courses/)")
     p.add_argument("--say", metavar="TEXT", help="plain-language mission (Turkish or English)")
     p.add_argument("--command-key", type=Path, default=None, metavar="FILE")
-    p.add_argument("--odom-vx-gain", type=float, default=1.0, help="walked / commanded speed")
+    p.add_argument("--package", choices=robots.ids(), help="robot package, for its odometry gain")
+    p.add_argument("--odom-vx-gain", type=float, default=None, help="walked / commanded speed")
     p.add_argument("--max-s", type=float, default=120.0, help="give up after this long")
     p.add_argument("--dry-run", action="store_true", help="print the mission, send nothing")
     p.add_argument("--log", type=Path, default=None, help="JSON line per status and command")
@@ -52,6 +54,9 @@ def parse(argv: Sequence[str] | None = None) -> argparse.Namespace:
     a = p.parse_args(argv)
     if (a.course is None) == (a.say is None):
         p.error("give a course file or --say TEXT")
+    if a.odom_vx_gain is None:
+        walk = robots.load(a.package).policies["walk"] if a.package else None
+        a.odom_vx_gain = walk.odom_vx_gain if walk else 1.0
     if not 0.0 < a.odom_vx_gain <= 2.0:
         p.error("--odom-vx-gain must be in (0, 2]")
     if not 0.0 < a.max_s <= 3600.0:

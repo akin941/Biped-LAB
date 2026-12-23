@@ -10,6 +10,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from bipedlab import robots
 from bipedlab import runtime_bridge as rb
 from bipedlab.autonomy import odometry, runner, world
 from bipedlab.autonomy.navigator import RangeFan
@@ -42,6 +43,12 @@ def _pair(text: str | None) -> tuple[float, float] | None:
 
 def add_robot_arguments(p: argparse.ArgumentParser) -> None:
     """The simulated robot itself (also ``scripts/sim_robot.py``)."""
+    p.add_argument(
+        "--robot",
+        choices=robots.ids(),
+        help="robot package (robots/): sets model, servo, policy and runtime arguments; "
+        "any of them can still be given",
+    )
     p.add_argument("--model", choices=sorted(MODELS), default="biped_ds3218b_heavy")
     p.add_argument("--binary", type=Path, default=rb.DEFAULT_BINARY)
     p.add_argument("--torque-limit", type=float, default=None, help="N*m (WP4-30)")
@@ -98,7 +105,37 @@ def parse(p: argparse.ArgumentParser) -> argparse.Namespace:
     cut = argv.index("--") if "--" in argv else len(argv)
     a = p.parse_args(argv[:cut])
     a.runtime_args = argv[cut + 1 :]
+    if a.robot:
+        try:
+            defaults, args = robot_defaults(robots.load(a.robot), vars(a))
+        except robots.RobotError as e:
+            p.error(str(e))
+        p.set_defaults(**defaults)
+        a = p.parse_args(argv[:cut])  # again: what the user typed wins over the package
+        a.runtime_args = [*args, *argv[cut + 1 :]]
     return a
+
+
+def robot_defaults(r: robots.Robot, options: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """A package as defaults for the script's ``options``, and its runtime arguments."""
+    model = next((n for n, path in MODELS.items() if Path(path) == r.model), None)
+    if model is None:
+        raise robots.RobotError(f"{r.id}: {r.model.name} is not a model the scripts know")
+    values = {
+        "model": model,
+        "torque_limit": r.torque_limit,
+        "motor_no_load_speed": r.no_load_speed,
+        "sensor": r.range_sensor,
+        "odom_vx_gain": r.policies["walk"].odom_vx_gain,
+    }
+    args = list(r.runtime_args)
+    if not options.get("kinematic"):
+        controller = f"policy:{r.find_policy()}"
+        if "controller" in options:
+            values["controller"] = controller
+        else:
+            args = ["--controller", controller, *args]
+    return {k: v for k, v in values.items() if k in options}, args
 
 
 def run(course: world.Course, a: argparse.Namespace) -> dict[str, Any]:
