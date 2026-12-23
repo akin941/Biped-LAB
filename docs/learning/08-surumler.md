@@ -6,7 +6,7 @@
 |---|---|---|
 | **v1 Walker** | Yürür, sabit engellerden kaçar, yazıyla verilen görevi yapar | Donduruldu, değişmez |
 | **v2 Listener** | v1 + sesli komut ve "beni takip et" (simülasyonda çalışıyor), eşya tanıma ve öğrenme | Geliştiriliyor |
-| **v3** | 1 metreden uzun, takla atan robot | Sırada; yalnızca bilgisayarda |
+| **v3** | 1,22 metrelik robot; hedef takla | Gövdesi hazır, yürümesi sırada; yalnızca bilgisayarda |
 
 ## Nasıl çalışıyor?
 Üçü de aynı yazılımı kullanır. Her robotun `robots/` içinde bir **paketi** var: gövdesi, motorları, sensörleri, hangi
@@ -113,5 +113,17 @@ Bu paket gerçek bir Pi'de henüz denenmedi. Motorlara ilk kez güç vermek seni
 - v1'in dosyalarının parmak izi paketinde yazılı. Biri değişirse testler kırmızıya döner.
 - v1'in tam hâli `c74023e` kaydında durur; istenirse aynen geri alınır.
 
-## Takla neden v2'de yok?
-Bugünkü servolarla robot yerden yaklaşık 0,04 saniye kesiliyor (bulut, simülasyon). Bu yüzden takla, güçlü motorlu v3'te.
+## v3'ün gövdesi
+- **1,22 metre, yaklaşık 23 kilo**, v1 ile aynı 10 eklem. Bu yüzden aynı yazılım ve eğitim altyapısını kullanır.
+- **Motorlar gerçekten satılan ürünler:** kalça ve dizde 4 × RobStride 04, diğer eklemlerde 6 × RobStride 03.
+- **Yapılsaydı maliyeti:** kargo ve vergiyle yaklaşık 245.000–425.000 TL. Vergi kısmı kaba tahmin; satın alma planlanmıyor.
+
+## Takla yapabilir mi?
+| | v1 / v2 gövdesi | v3 |
+|---|---|---|
+| Zıplama | 0,04 saniye havada | 0,77 saniye havada, ayakta iniyor |
+| Ters takla | olmaz | **Dönüş tamam, iniş değil:** 356° dönüyor ama dizlerinin üstüne düşüyor |
+| Düz takla | olmaz | Henüz olmuyor: kalkış 331°'ye yetiyor, 360° gerek |
+
+Bunlar dengesiz, önceden yazılmış hareketler. Ayakta inmek için robotun eğitilmesi gerekiyor (WP8-03).
+*Ortam: bulut, simülasyon.*
