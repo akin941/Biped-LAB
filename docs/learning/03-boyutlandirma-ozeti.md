@@ -16,7 +16,7 @@ zorlaştırılmış yürüyüş testi).
   servonun boşta hızı 7 rad/s. Eğitim bu sınırla yapıldı ve robot yürüyor, ama fazla payı yok.
 - **Güç:** yürürken ortalama 2,5–3,2 A, en fazla 7,9 A; pil ~18–22 dakika (bulut, WP4-42).
 - **Karar (22 Aralık 2026, G4.1):** ölçüt "en az 2× pay" diyordu; bu servo iki eklemde
-  1,8–1,9×'te kalıyor. Bunu kabul ettin (ADR-0017). Karşılığında 10 servo alınmadan önce
+  1,8–1,9×'te kalıyor. Bunu kabul ettin (ADR-0017). Hız payını da (~1,4×) 23 Aralık'ta kabul ettin. Karşılığında 10 servo alınmadan önce
   tek bir servonun gerçek torku ve hızı ölçülecek.
 
 Aşağısı ilk taslağın (0,51 kg) hesabıdır; tarihçe olarak duruyor.
