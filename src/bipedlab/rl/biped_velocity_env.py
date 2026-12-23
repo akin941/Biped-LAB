@@ -196,6 +196,7 @@ class Scale:
     foot_target_height: float = FOOT_TARGET_HEIGHT
     push_dv: float = PUSH_DV
     trunk_com: float = TRUNK_COM
+    slew_weight: float = -1.0  # WEIGHTS["action_slew"]
 
 
 # v3's legs are four times as long: speeds grow with the square root, 2 times, their squared
@@ -210,6 +211,7 @@ V3_SCALE = Scale(
     foot_target_height=0.06,
     push_dv=0.4,
     trunk_com=0.02,
+    slew_weight=-20.0,  # with -1 the knees asked for up to 17 rad/s, the supervisor allows 10
 )
 V3_MOTORS = biped_v3.MOTOR_SETS["biped_v3"]
 
@@ -769,6 +771,7 @@ class BipedVelocityEnv:
             values["torque_over"] = np.sum(np.square(excess), axis=1)
         weights = dict(WEIGHTS)
         weights["action_rate_l2"] = stage_value(ACTION_RATE_STAGES, self.common_step)
+        weights["action_slew"] = self.scale.slew_weight
         return {k: (weights[k] * v * STEP_DT).astype(np.float32) for k, v in values.items()}
 
     def _apply_supply(self, i: int) -> None:

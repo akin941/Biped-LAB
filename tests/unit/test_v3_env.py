@@ -16,6 +16,7 @@ def test_v1_is_the_default_scale():
     s = bve.Scale()
     assert s.twist_range == tuple(bve.TWIST_RANGE) and s.push_dv == bve.PUSH_DV
     assert s.foot_target_height == bve.FOOT_TARGET_HEIGHT and s.trunk_com == bve.TRUNK_COM
+    assert s.slew_weight == bve.WEIGHTS["action_slew"] and s.turn_wz == bve.TURN_WZ
     assert s.air_time_window == bve.AIR_TIME_WINDOW and s.track_lin_std2 == bve.TRACK_LIN_STD2
 
 
