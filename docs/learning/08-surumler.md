@@ -6,7 +6,7 @@
 |---|---|---|
 | **v1 Walker** | Yürür, sabit engellerden kaçar, yazıyla verilen görevi yapar | Donduruldu, değişmez |
 | **v2 Listener** | v1 + sesli komut ve "beni takip et" (simülasyonda çalışıyor), eşya tanıma ve öğrenme | Geliştiriliyor |
-| **v3** | 1,22 metrelik robot; hedef takla | Gövdesi hazır, yürümesi sırada; yalnızca bilgisayarda |
+| **v3** | 1,22 metrelik robot; hedef takla | Yürüyor, takla sırada; yalnızca bilgisayarda |
 
 ## Nasıl çalışıyor?
 Üçü de aynı yazılımı kullanır. Her robotun `robots/` içinde bir **paketi** var: gövdesi, motorları, sensörleri, hangi
@@ -117,6 +117,20 @@ Bu paket gerçek bir Pi'de henüz denenmedi. Motorlara ilk kez güç vermek seni
 - **1,22 metre, yaklaşık 24 kilo**, v1 ile aynı 10 eklem. Bu yüzden aynı yazılım ve eğitim altyapısını kullanır.
 - **Motorlar gerçekten satılan ürünler:** kalça ve dizde 6 × RobStride 04, diğer eklemlerde 4 × RobStride 03.
 - **Yapılsaydı maliyeti:** kargo ve vergiyle yaklaşık 250.000–430.000 TL. Vergi kısmı kaba tahmin; satın alma planlanmıyor.
+
+## v3 yürüyor
+Önce sana gönderilen `policy.bpml` dosyasını `runs/v3/` klasörüne koy (büyük dosyalar GitHub'a yüklenmiyor). Sonra:
+
+```bash
+uv run bipedlab robot sim v3
+```
+
+- **Hızı:** saniyede 40 santim. Eğitim ortamında 71 santime çıkıyor, ama o hızda dizleri güvenlik sınırına dayanıyor.
+- **Dengesi:** itildiği ve sensörlerinin hata yaptığı 96 denemede hiç düşmedi.
+- **Olduğu yerde dönüyor ve duruyor.** Yana yürümesi hâlâ yavaş: istenenin yarısı.
+- **Henüz yok:** engellerden kaçma, ses, kamera. Bunlar küçük robota göre ayarlı.
+
+*Ortam: bulut, simülasyon.*
 
 ## Takla yapabilir mi?
 | | v1 / v2 gövdesi | v3 |

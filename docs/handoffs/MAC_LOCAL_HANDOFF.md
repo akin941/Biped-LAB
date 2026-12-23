@@ -3933,3 +3933,14 @@ with two more things of their choice. Then each of the three, and three untaught
 
 **Acceptance (second half of G7.4):** all three known, "sanırım" allowed; none of the untaught things is called a taught
 one without "sanırım". Taught things are in `~/.local/share/bipedlab/things.json`: numbers and names, no pictures.
+
+---
+
+## MAC-82 — v3 walks on the Mac (WP8-02, G8.2)
+Status: `pending` · Deps: this work on main; the owner puts the `policy.bpml` they were sent into `runs/v3/` (sha256 71ca728d...)
+```bash
+cargo build --locked --release --manifest-path runtime/Cargo.toml
+uv run bipedlab robot list                      # v3 must show the policy's path
+uv run python scripts/run_mission.py simulation/courses/square.json --robot v3 --env-label mac-m5 --out runs/v3/square.json
+```
+**Acceptance:** `passed` true, no fall, no supervisor bits. Simulation only.

@@ -7,6 +7,8 @@
 //!                  [--tof vl53l0x:I2C_DEV:GPIOCHIP:PIN,PIN,PIN|vl53l0x:sim]
 //!                  --torque-fraction F [--seconds S])
 //!               [--controller stand|sit:AT:SECONDS:KNEE|policy:MLP_FILE|nan-at:T|jump-at:T:JOINT:DELTA]
+//!               [--max-command VX:VY:WZ]  (WP8-02: top speeds of the command gate,
+//!                default 0.3:0.15:1.0)
 //!               [--hold-still AFTER:BLEND]  (WP6-13: stand pose after AFTER s of zero command,
 //!                also while no client has commanded yet)
 //!               [--command START:END:VX:VY:WZ]... [--state-timeout-ms 500] [--realtime]
@@ -99,6 +101,7 @@ struct Args {
     seconds: Option<f64>,
     pwm: bool,
     hold_still: Option<(f64, f64)>,
+    gate: GateLimits,
 }
 
 fn floats(s: &str, n: usize) -> Result<Vec<f64>, String> {
@@ -133,6 +136,7 @@ fn parse_args() -> Result<Args, String> {
         seconds: None,
         pwm: false,
         hold_still: None,
+        gate: GateLimits::default(),
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -143,6 +147,14 @@ fn parse_args() -> Result<Args, String> {
             "--hold-still" => {
                 let v = floats(&value()?, 2)?;
                 a.hold_still = Some((v[0], v[1]));
+            }
+            "--max-command" => {
+                let v = floats(&value()?, 3)?;
+                a.gate = GateLimits::with_max(Command {
+                    vx: v[0],
+                    vy: v[1],
+                    wz: v[2],
+                })?;
             }
             "--command" => {
                 let v = floats(&value()?, 5)?;
@@ -694,7 +706,7 @@ fn run(args: &Args) -> Result<ExitCode, String> {
     if let Some((after, blend)) = args.hold_still {
         controller = Box::new(HoldStill::new(controller, &hello, after, blend)?);
     }
-    let mut gate = CommandGate::new(GateLimits::default());
+    let mut gate = CommandGate::new(args.gate);
     let mut sup = Supervisor::new(
         &hello,
         SafetyLimits {
