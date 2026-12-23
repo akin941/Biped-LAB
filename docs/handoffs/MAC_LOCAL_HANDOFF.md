@@ -3819,3 +3819,22 @@ follow-up (same mission, 3 seeds rerun with trunk x/y/yaw logged; position minus
 
 ---
 
+## MAC-76 — MAC-54 averaged with its mirror image (WP6-23)
+Status: `pending` · Deps: WP6-23 on main, MAC-54 policy
+
+MAC-54 swings 4-8 deg to the right when it starts to walk. The average with its mirror image should not. Seconds of
+work, no training; `<mac54>/runs/mac54/` is only read.
+```bash
+P=<mac54>/runs/mac54
+mkdir -p runs/mac76
+uv run python scripts/symmetrize_policy.py $P/policy.onnx --out runs/mac76/policy.onnx
+uv run python scripts/export_mlp.py runs/mac76/policy.onnx --out runs/mac76/policy.bpml \
+    --rust-bin runtime/target/release/mlp-eval
+```
+Then the MAC-54 evals (`--servo-dr`, with `--dr --robustness` and with `--obs-mode runtime`), the odometry gain as in
+MAC-58, the live doorway as in MAC-75 (client after 2 and 15 s), `nav_benchmark.py --seeds 0:40` and `--tour 3
+--tour-pause 4 --seeds 0:20` with `--hold-still 0.5:0.5`.
+
+**Acceptance (all, to replace MAC-54 as the reference):** 0 falls; vx >= 86 %; |wz| <= 0.08 at 0.15 / 0.25 / zero command;
+turn 0.8 -> at least 0.5; every joint <= 1.3 N.m; both live doorway runs < 3.2 m and passed; static 40 / 40; tours
+>= 18 / 20. Otherwise MAC-54 stays. Summary JSON under `docs/experiments/mac76/`. No hardware.
