@@ -335,6 +335,7 @@ def run_virtual_robot(
     bridge: rb.BridgeConfig | None = None,
     fan: RangeFan | None = None,
     stop: Callable[[], bool] = lambda: False,
+    watch: Callable[[float, Pose2D], None] = lambda t, pose: None,
 ) -> dict[str, Any]:
     """The simulated robot behind its command channel, for a client in another process.
 
@@ -352,7 +353,9 @@ def run_virtual_robot(
         t = float(d.time)
         set_moving_obstacles(m, d, course.obstacles, t)
         contacts.check(d)
-        track.add(t, pose_from_data(m, d), (0.0, 0.0), boxes_at(course.obstacles, t))
+        pose = pose_from_data(m, d)
+        track.add(t, pose, (0.0, 0.0), boxes_at(course.obstacles, t))
+        watch(t, pose)  # e.g. a simulated camera
         return stop()
 
     cfg = bridge or rb.BridgeConfig()
