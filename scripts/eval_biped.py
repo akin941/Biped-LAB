@@ -127,6 +127,7 @@ def run_case(
     joint_feedback: str = "measured",
     servo_dr: bool = False,
     supply_dr: bool = False,
+    substeps: int = 1,
 ) -> dict[str, Any]:
     if obs_mode not in OBS_MODES:
         raise ValueError(f"obs_mode must be one of {OBS_MODES}")
@@ -145,6 +146,7 @@ def run_case(
         torque_limit=torque_limit,
         motor_no_load_speed=motor_no_load_speed,
         rough_floor=rough_floor,
+        substeps=substeps,
     )
     if foot_friction is not None:
         if dr:
@@ -370,6 +372,10 @@ def main() -> None:
         "--supply-dr", action="store_true",
         help="every case with a per-reset supply sag on stall torque and speed (WP5-17)",
     )  # fmt: skip
+    parser.add_argument(
+        "--substeps", type=int, default=1,
+        help="physics steps per 5 ms: a gait must not depend on the step (WP8-03)",
+    )  # fmt: skip
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
     tl = args.torque_limit
@@ -381,6 +387,7 @@ def main() -> None:
         "joint_feedback": args.joint_feedback,
         "servo_dr": args.servo_dr,
         "supply_dr": args.supply_dr,
+        "substeps": args.substeps,
     }
     policy = BatchOnnxPolicy(args.policy)
     cases = []
@@ -399,6 +406,7 @@ def main() -> None:
         "joint_feedback": args.joint_feedback,
         "servo_dr": args.servo_dr,
         "supply_dr": args.supply_dr,
+        "substeps": args.substeps,
         "cases": cases,
         "sizing": sizing_summary(cases),
     }

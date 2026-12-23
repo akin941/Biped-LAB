@@ -104,3 +104,28 @@ def test_motors_do_not_sit_inside_each_other(model):
                 if gap < 0.003:
                     close[model.geom(a).name, model.geom(b).name, name] = round(gap * 1000)
     assert not close
+
+
+def test_limbs_trunk_and_floor_collide_but_a_standing_robot_only_touches_with_its_feet():
+    m = mujoco.MjModel.from_xml_string(biped_v3.to_mjcf())
+    d = mujoco.MjData(m)
+
+    def touching():
+        return {tuple(sorted(m.geom(int(g)).name for g in c.geom)) for c in d.contact[: d.ncon]}
+
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    for _ in range(200):
+        mujoco.mj_step(m, d)
+    assert touching() == {("floor", "left_foot"), ("floor", "right_foot")}
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    d.qpos[2] = 0.05
+    mujoco.mj_forward(m, d)
+    assert {("floor", "trunk"), ("floor", "left_shin"), ("floor", "right_knee_motor")} <= touching()
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    d.qpos[2] = 2.0
+    for side, inward in (("left", -0.18), ("right", 0.18)):
+        d.joint(f"{side}_hip_roll").qpos = inward
+        for j in ("hip_pitch", "knee", "ankle_pitch"):
+            d.joint(f"{side}_{j}").qpos = 0.0
+    mujoco.mj_forward(m, d)
+    assert ("left_shin", "right_shin") in touching()

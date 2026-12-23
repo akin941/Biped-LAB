@@ -338,6 +338,9 @@ class BipedVelocityEnv:
     # instead of one straight line for all.
     scale: Scale = field(default_factory=Scale)
     motors: Sequence[biped_v3.Motor] | None = None
+    # Physics steps per PHYSICS_DT. Walking comes out the same at 5, 2.5 and 1 ms; a flip
+    # does not (WP8-03).
+    substeps: int = 1
     model: mujoco.MjModel = field(init=False, repr=False)
     datas: list[mujoco.MjData] = field(init=False, repr=False)
 
@@ -364,6 +367,9 @@ class BipedVelocityEnv:
             m = mujoco.MjModel.from_xml_path(str(self.scene))
         if abs(m.opt.timestep - PHYSICS_DT) > 1e-12:
             raise ValueError(f"model timestep must be {PHYSICS_DT}")
+        if self.substeps < 1:
+            raise ValueError("substeps must be >= 1")
+        m.opt.timestep = PHYSICS_DT / self.substeps
         if m.nu != ACT_DIM:
             raise ValueError(f"model must have {ACT_DIM} actuators, has {m.nu}")
         if self.torque_limit is not None:
@@ -798,6 +804,22 @@ class BipedVelocityEnv:
         self.model.actuator_forcerange[:, 0] = lo
         self.model.actuator_forcerange[:, 1] = hi
 
+    # What another task on the same body changes (biped_flip_env.py).
+
+    def _base_targets(self) -> np.ndarray:
+        """Joint targets of a zero action."""
+        pose: np.ndarray = self.default_pose
+        return pose
+
+    def _advance(self, s: dict[str, np.ndarray]) -> None:
+        """Called once per step with the new state, before the rewards."""
+
+    def _fallen(self, s: dict[str, np.ndarray]) -> np.ndarray:
+        tilted = s["gravity"][:, 2] > -math.cos(math.radians(FALL_TILT_DEG))
+        low = s["height"] < FALL_HEIGHT_FRACTION * self.stand_height
+        fallen: np.ndarray = tilted | low
+        return fallen
+
     def step(self, actions: np.ndarray) -> BipedStepResult:
         actions = np.asarray(actions, dtype=np.float32)
         if actions.shape != (self.num_envs, ACT_DIM):
@@ -809,7 +831,7 @@ class BipedVelocityEnv:
             self.action_history = np.roll(self.action_history, 1, axis=0)
             self.action_history[0] = actions
             applied = self.action_history[self.delay, np.arange(self.num_envs)]
-        wanted = self.default_pose + ACTION_SCALE * applied
+        wanted = self._base_targets() + ACTION_SCALE * applied
         targets = wanted
         if self.target_slew is not None:
             step = np.clip(wanted - self.last_target, -self.target_slew, self.target_slew)
@@ -826,9 +848,9 @@ class BipedVelocityEnv:
             d.ctrl[:] = self._servo_ctrl(i, targets[i])
             self._apply_supply(i)
             if self.motor_no_load_speed is None and self.motors is None:
-                mujoco.mj_step(self.model, d, nstep=DECIMATION)
+                mujoco.mj_step(self.model, d, nstep=DECIMATION * self.substeps)
             else:
-                for _ in range(DECIMATION):
+                for _ in range(DECIMATION * self.substeps):
                     self._motor_limits(d)
                     mujoco.mj_step(self.model, d)
         self.episode_steps += 1
@@ -841,12 +863,11 @@ class BipedVelocityEnv:
                 value[~finite] = 0.0
         contact = s["contact"]
         self.air_time = np.where(contact, 0.0, self.air_time + STEP_DT)
+        self._advance(s)
         terms = self._rewards(s, actions, cut)
         self.contact = contact
 
-        tilted = s["gravity"][:, 2] > -math.cos(math.radians(FALL_TILT_DEG))
-        low = s["height"] < FALL_HEIGHT_FRACTION * self.stand_height
-        terminated = ~finite | tilted | low
+        terminated = ~finite | self._fallen(s)
         truncated = ~terminated & (self.episode_steps >= self.max_episode_steps)
         reward = np.sum(np.stack(list(terms.values())), axis=0).astype(np.float32)
         reward[~finite] = 0.0
