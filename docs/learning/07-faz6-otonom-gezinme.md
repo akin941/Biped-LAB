@@ -119,16 +119,16 @@ bu yüzden görev programı artık ayrı bir program. Robotu yalnızca robotun k
 gönderdikleriyle tanıyor: jiroskop, izin verilen hız ve üç mesafe sensörü. Aynı komut
 hem simülasyondaki hem de ileride gerçek robotu sürecek; yalnızca adres değişecek.
 
-İki terminal gerekiyor. Birincisi robotu oynuyor (politika dosyası yalnızca Mac'inde):
+İki terminal gerekiyor. Birincisi robotu oynuyor (politika dosyası yalnızca Mac'inde; nasıl üretildiği MAC-76'da):
 
 ```bash
-uv run python scripts/sim_robot.py simulation/courses/obstacle.json --port 9870 --controller policy:runs/mac54/policy.bpml -- --joint-feedback commanded --hold-still 0.5:0.5
+uv run python scripts/sim_robot.py simulation/courses/obstacle.json --port 9870 --controller policy:runs/mac76/policy.bpml -- --joint-feedback commanded --hold-still 0.5:0.5
 ```
 
 İkincisi görevi veriyor. Yazdığı adresi tarayıcıda açarsan robotu canlı izlersin:
 
 ```bash
-uv run python scripts/robot_mission.py 127.0.0.1:9870 --say "2 metre ileri git, eve dön" --odom-vx-gain 1.11 --dashboard
+uv run python scripts/robot_mission.py 127.0.0.1:9870 --say "2 metre ileri git, eve dön" --odom-vx-gain 1.07 --dashboard
 ```
 
 Bir şey ters giderse ne olur?
@@ -151,10 +151,9 @@ simülasyonda birinci terminal yazar; gerçek robotta bunu gözünle görmen ger
 saniyede 87° (bulut). Şimdi `--hold-still` ile açılıştan bir saniye sonra duruyor ve görev programı
 bağlanana kadar kıpırdamıyor. O ilk saniyede 3–8° dönüyor (bulut ve Mac).
 
-**Bilinen sorun:** Mac'te referans politikayla robot, kapıdan geçmek yerine üç denemenin üçünde de duvarın
-etrafından dolaştı. Görevi bitirdi, çarpmadı; ama bir denemede duvara 10 cm'den biraz fazla yaklaştı. Nedeni:
-robot yürümeye başlarken 4–8° sağa savruluyor ve duvarın sağını daha boş sanıyor. Denenen ayar kapıyı
-düzeltti ama hareketli kutulara fazla yaklaştırdı; o yüzden alınmadı (WP6-23).
+**Çözülen sorun:** Mac'te robot, kapıdan geçmek yerine üç denemenin üçünde de duvarın etrafından
+dolaşmıştı. Nedeni, yürümeye başlarken sağa savrulmasıydı. Politikanın kendi aynasıyla ortalaması alınınca
+savrulma bitti; robot iki canlı denemede de kapıdan geçti (MAC-76). **Hareketli kutular hâlâ zayıf nokta.**
 
 **Sonuç (bulut, WP4-43):** bulutta eğitilen yürüyen robotla kare, engel, kapı ve yazılı
 görevin dördü de geçti. Düşme, çarpma ve güvenlik uyarısı yok; konum hatası 5–19 cm.

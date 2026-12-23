@@ -20,7 +20,12 @@ için kanıt değildir. Hiçbir şey satın alınmadı.
   ve sessiz kalan Pi durumlarında servo sinyalini o kart kesiyor. Kod hazır, gerçek
   kartta hiç denenmedi.
 
-## Yürüme politikası: MAC-54
+## Yürüme politikası: MAC-76
+- 23 Aralık'tan beri referans bu: MAC-54'ün, kendi sağ-sol aynasıyla ortalaması. Yeni eğitim yok.
+- MAC-54 yürümeye başlarken 4–5° sağa savruluyordu; bu politika ~1° içinde kalıyor. Robot artık
+  kapıdan geçiyor, duvarın etrafından dolaşmıyor (Mac, MAC-76).
+- Aşağıdaki sınırlar MAC-54 ile ölçüldü; voltaj düşüşü ve engebe MAC-76 ile henüz denenmedi.
+
 - 0,15 ve 0,25 m/s'de istenen hızın en az %86'sı, hiç düşme yok (Mac).
 - Hiçbir eklem 1,08 N·m'yi aşmıyor; servonun sınırı 1,96 N·m.
 - %15'e varan voltaj düşüşünde, itmelerde, 20–60 ms gecikmede ve 5 mm engebede de

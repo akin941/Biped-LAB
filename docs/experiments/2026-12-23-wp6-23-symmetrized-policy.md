@@ -2,7 +2,7 @@
 
 ```
 env: cloud (4 vCPU, CPU only), 2026-12-23; simulation only
-source policy: WP4-43 (onnx 0edae5e8...); MAC-54 = MAC-76
+source policy: WP4-43 (onnx 0edae5e8...); for MAC-54 see MAC-76
 data: docs/experiments/wp6-23/summary.json
 ```
 
@@ -27,7 +27,8 @@ which foot happens to step first.
 | turn 0.8 rad/s gives at least 0.5 | 0.78-0.97 | 0.73-0.87: met |
 | live doorway through the gap (< 3.2 m), client after 2 / 6 / 15 s | 2.86 (old runtime) | 2.96 / 3.07 / 3.05 m: met |
 
-Highest joint torque 1.09 N.m (hip pitch).
+Highest joint torque 1.09 N.m (hip pitch). With a supply sag of up to 15 %: 0 falls on the flat, before and after. Uneven floor,
+of 8 runs: 5 mm 1 fall before, 0 after; 10 mm 7 and 8; 20 mm 8 and 8.
 
 ## What it does not improve
 
@@ -44,4 +45,5 @@ less drift does not show up as more passed courses.
 Cost: four times the weights, 0.35 ms per period instead of 0.09 ms here. The Pi Zero 2 W has not been measured.
 
 ## Status
-The reference policy is unchanged. The case this was made for, MAC-54 in the live doorway, is MAC-76.
+Applied to MAC-54 on the owner's Mac (MAC-76, mac-m5): every criterion met, the live doorway goes through the gap
+(2.82 / 2.90 m instead of 7.00 / 6.66 m). The result is the new reference policy.
