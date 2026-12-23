@@ -40,8 +40,9 @@ WEIGHTS = {
     "height": 1.0,
     "motion": 0.5,  # joints near the motion's until the top of the flight
     "stand": 1.5,  # joints near the stand pose after the landing
-    "still": 1.5,  # and no speed
-    "landed": 1.0,  # for every step on the feet after the landing
+    "still": 3.0,  # and no speed; wide enough to be felt while it still hops
+    "landed": 1.0,  # on a foot after the landing, twice that on both once it should stand
+    "hops": -1.0,  # speed (m/s) once it should stand
     "sideways": -1.0,
     "action_rate": -0.02,
     "effort": -0.05,  # (torque / peak)^2
@@ -236,13 +237,17 @@ class BipedFlipEnv(bve.BipedVelocityEnv):
         speed += 0.1 * np.sum(np.square(s["ang_vel_b"]), axis=1)
         side = np.square(s["gravity"][:, 1])
         side += 0.02 * (np.square(s["ang_vel_b"][:, 0]) + np.square(s["ang_vel_b"][:, 2]))
+        # Before it should be up, one foot is as good as two.
+        feet = np.where(up, s["contact"].sum(axis=1), s["contact"].any(axis=1)).astype(float)
+        feet = np.where(up & (feet < 2), 0.0, feet)
         values = {
             "turn": np.exp(-np.square(self.turn - self._wanted_turn()) / 0.25),
             "height": np.exp(-np.square(s["height"] - height) / 0.02) * (~landed | up),
             "motion": np.exp(-near / 0.1) * (k < top),
-            "stand": np.exp(-stand / 0.05) * landed,
-            "still": np.exp(-speed / 0.25) * landed,
-            "landed": (s["contact"].any(axis=1) & ~self.on_body & landed).astype(float),
+            "stand": np.exp(-stand / 0.1) * landed,
+            "still": np.exp(-speed / 1.0) * landed,
+            "landed": feet * (~self.on_body & landed),
+            "hops": np.minimum(np.linalg.norm(s["lin_vel_b"], axis=1), 2.0) * up,
             "sideways": side,
             "action_rate": np.sum(np.square(actions - self.last_action), axis=1),
             "effort": np.mean(np.square(s["torque"] / self.stall_torque), axis=1),
