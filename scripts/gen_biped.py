@@ -2,7 +2,8 @@
 
 Writes ``simulation/custom-biped/<name>.xml`` for every entry of
 ``bipedlab.design.biped.VARIANTS`` (biped_v1, the DS3218MG build biped_ds3218 and its
-buildable layout biped_ds3218b), and the 1.2 m simulation robot biped_v3 (WP8-01).
+buildable layout biped_ds3218b), and the 1.2 m simulation robot biped_v3 (WP8-01), with and
+without arms (WP8-04).
 
 Usage: uv run python scripts/gen_biped.py [--check]
 ``--check`` exits 1 if the committed file differs from the generator's output.
@@ -23,7 +24,7 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="compare instead of writing")
     args = parser.parse_args()
     texts = {name: biped.to_mjcf(params) for name, params in biped.VARIANTS.items()}
-    texts[biped_v3.V3.name] = biped_v3.to_mjcf()
+    texts |= {p.name: biped_v3.to_mjcf(p) for p in (biped_v3.V3, biped_v3.V3_ARMS)}
     for name, text in texts.items():
         out = OUT_DIR / f"{name}.xml"
         if args.check:

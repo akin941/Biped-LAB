@@ -13,6 +13,9 @@ The mirror y -> -y maps
   hip pitch, knee and ankle pitch (axis y) keep it
 - per-foot critic terms (foot height, air time, contact): swap left and right.
 
+The arms' joints (WP8-04) come after the legs': left and right swap, shoulder roll (axis x)
+changes sign. The functions tell from the width of ``x`` whether the body has arms.
+
 Each mirror is a fixed permutation plus sign flip, ``out = x[:, PERM] * SIGN``.
 """
 
@@ -22,7 +25,7 @@ from typing import Any
 
 import numpy as np
 
-from bipedlab.design import biped
+from bipedlab.design import biped, biped_v3
 from bipedlab.rl import biped_velocity_env as bve
 
 _N = len(biped.LEG_JOINTS)  # joints per leg
@@ -31,7 +34,17 @@ JOINT_PERM = np.concatenate([np.arange(_N, 2 * _N), np.arange(_N)])
 JOINT_SIGN = np.tile(_JOINT_SIGN, 2)
 
 
-def _build(blocks: list[tuple[str, int]]) -> tuple[np.ndarray, np.ndarray]:
+_ARM = len(biped_v3.ARM_JOINTS)
+_ARM_SIGN = np.array([-1.0 if j == "shoulder_roll" else 1.0 for j in biped_v3.ARM_JOINTS])
+ARMS_JOINT_PERM = np.r_[JOINT_PERM, 2 * _N + np.r_[np.arange(_ARM, 2 * _ARM), np.arange(_ARM)]]
+ARMS_JOINT_SIGN = np.r_[JOINT_SIGN, np.tile(_ARM_SIGN, 2)]
+
+
+def _build(
+    blocks: list[tuple[str, int]],
+    joint_perm: np.ndarray = JOINT_PERM,
+    joint_sign: np.ndarray = JOINT_SIGN,
+) -> tuple[np.ndarray, np.ndarray]:
     perm: list[np.ndarray] = []
     sign: list[np.ndarray] = []
     start = 0
@@ -44,7 +57,7 @@ def _build(blocks: list[tuple[str, int]]) -> tuple[np.ndarray, np.ndarray]:
         elif kind == "command":
             p, s = idx, np.array([1.0, -1.0, -1.0])
         elif kind == "joints":
-            p, s = start + JOINT_PERM, JOINT_SIGN
+            p, s = start + joint_perm, joint_sign
         elif kind == "pair":
             p, s = start + np.array([1, 0]), np.ones(2)
         else:  # pragma: no cover - programming error
@@ -55,10 +68,16 @@ def _build(blocks: list[tuple[str, int]]) -> tuple[np.ndarray, np.ndarray]:
     return np.concatenate(perm), np.concatenate(sign)
 
 
-_ACTOR = [("angvel", 3), ("vec", 3), ("joints", bve.ACT_DIM), ("joints", bve.ACT_DIM),
-          ("joints", bve.ACT_DIM), ("command", 3)]  # fmt: skip
-OBS_PERM, OBS_SIGN = _build(_ACTOR)
-CRITIC_PERM, CRITIC_SIGN = _build(_ACTOR + [("vec", 3), ("pair", 2), ("pair", 2), ("pair", 2)])
+def _actor(n: int) -> list[tuple[str, int]]:
+    return [("angvel", 3), ("vec", 3), *[("joints", n)] * 3, ("command", 3)]
+
+
+_FEET = [("vec", 3), ("pair", 2), ("pair", 2), ("pair", 2)]
+OBS_PERM, OBS_SIGN = _build(_actor(2 * _N))
+CRITIC_PERM, CRITIC_SIGN = _build(_actor(2 * _N) + _FEET)
+_with_arms = (ARMS_JOINT_PERM, ARMS_JOINT_SIGN)
+ARMS_OBS = _build(_actor(2 * (_N + _ARM)), *_with_arms)
+ARMS_CRITIC = _build(_actor(2 * (_N + _ARM)) + _FEET, *_with_arms)
 assert OBS_PERM.size == bve.OBS_DIM and CRITIC_PERM.size == bve.CRITIC_DIM
 
 
@@ -74,15 +93,17 @@ def mirror(x: Any, perm: np.ndarray, sign: np.ndarray) -> Any:
 
 
 def mirror_obs(x: Any) -> Any:
-    return mirror(x, OBS_PERM, OBS_SIGN)
+    return mirror(x, *(ARMS_OBS if x.shape[-1] == ARMS_OBS[0].size else (OBS_PERM, OBS_SIGN)))
 
 
 def mirror_critic(x: Any) -> Any:
-    return mirror(x, CRITIC_PERM, CRITIC_SIGN)
+    arms = x.shape[-1] == ARMS_CRITIC[0].size
+    return mirror(x, *(ARMS_CRITIC if arms else (CRITIC_PERM, CRITIC_SIGN)))
 
 
 def mirror_actions(x: Any) -> Any:
-    return mirror(x, JOINT_PERM, JOINT_SIGN)
+    arms = x.shape[-1] == ARMS_JOINT_PERM.size
+    return mirror(x, *(_with_arms if arms else (JOINT_PERM, JOINT_SIGN)))
 
 
 def data_augmentation(env: Any = None, obs: Any = None, actions: Any = None) -> tuple[Any, Any]:

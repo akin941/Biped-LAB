@@ -25,6 +25,9 @@ it is an RS04 now: $60 and 1 kg more in all, 35 N.m continuous.
 Motors 12.1, leg structure 5.8, trunk 2.8, battery 2.2, electronics 0.8, head 0.4. All but the motors are estimates. Open designs of
 this size, also calculated and not built: 26 kg at 1.11 m (fullyopenhml), 33.6 kg at 1.23 m (thenar-jx1); both have arms.
 
+**With arms (WP8-04, `biped_v3_arms.xml`): 28.2 kg.** Shoulder pitch, shoulder roll and elbow on each side, six RobStride 02
+(6 / 17 N.m rated / peak, 0.38 kg, $145 each) and 1.8 kg of estimated structure. The hand is a closed fist: it cannot grip.
+
 ## Cost, US dollars
 | Part | low | high |
 |---|---|---|
@@ -48,6 +51,9 @@ is above the 1,500 euro limit for personal parcels, so a customs broker would ha
 frame are not included; two spare motors would add about $480 before tax.
 
 Compare: fullyopenhml lists about $5,800 for 23 joints, mostly printed; thenar-jx1 about 712,000 Indian rupees landed.
+
+**Arms:** six motors $870, and roughly $100 to 250 more for structure, cables and bearings (a guess, not quoted): $970 to 1,120 in
+parts, **about $1,200 to 1,850 landed** with the same 25 to 65 % on top.
 
 ## Battery
 The search below draws up to 5.1 kW of mechanical power at take-off, roughly 130 A at 48 V with 80 % efficiency. An ordinary e-bike pack

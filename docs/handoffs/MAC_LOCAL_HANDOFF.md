@@ -3937,7 +3937,8 @@ one without "sanırım". Taught things are in `~/.local/share/bipedlab/things.js
 ---
 
 ## MAC-82 — v3 walks on the Mac (WP8-02, G8.2)
-Status: `pending` · Deps: this work on main; the owner puts the `policy.bpml` they were sent into `runs/v3/` (sha256 71ca728d...)
+Status: `pending` · Deps: this work on main; the owner puts the `policy.bpml` they were sent on 2026-12-29 into `runs/v3/`
+(sha256 3f4977c6..., WP8-04; it replaces 71ca728d...)
 ```bash
 cargo build --locked --release --manifest-path runtime/Cargo.toml
 uv run bipedlab robot list                      # v3 must show the policy's path
