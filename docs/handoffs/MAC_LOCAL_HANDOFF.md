@@ -3957,3 +3957,14 @@ uv run python scripts/eval_biped.py runs/mac76/policy.onnx ${=E} --substeps 1 --
 uv run python scripts/eval_biped.py runs/mac76/policy.onnx ${=E} --substeps 5 --out runs/mac83/1ms.json
 ```
 **Acceptance:** 0 falls in both; mean speeds within 0.03 m/s and 0.08 rad/s of each other. Simulation only, v1 is not changed.
+
+---
+
+## MAC-84 — v3's flips on the Mac (WP8-03, G8.3)
+Status: `pending` · Deps: this work on main; the owner puts the `back.onnx` and `front.onnx` they were sent into `runs/flip/`
+(sha256 486a60be..., 6fcfa720...)
+```bash
+uv run --extra policy python scripts/eval_flip.py runs/flip/back.onnx --flip back-flip --substeps 5
+uv run --extra policy python scripts/eval_flip.py runs/flip/front.onnx --flip front-flip --substeps 5
+```
+**Acceptance:** `landed_and_standing` at least 58 of 64 in both, `over_motor_curve_nm` 0. Simulation only.

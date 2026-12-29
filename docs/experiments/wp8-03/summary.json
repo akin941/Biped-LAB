@@ -1,11 +1,46 @@
 {
  "env": "cloud",
- "status": "new policies in training at a 2.5 ms physics step",
+ "trained_at_ms": 2.5,
+ "most_over_a_motor_curve_nm": 0.0,
+ "motion_alone": "0 of 64 each",
+ "at_0.25_ms_seed_99": {"back_flip": "63 of 64", "front_flip": "64 of 64"},
+ "rows": ["physics_step_ms", "randomised", "seed", "flips", "landed_and_standing", "not_fallen", "peak_power_w"],
+ "back_flip": {
+  "policy_sha256": "486a60be5c7b56cdd0ccb57b782eed901ab752d586f4bc4f7cc1b8df9b2a9938",
+  "data": [
+   [1.0, false, 99, 64, 64, 64, 4886],
+   [1.0, false, 100, 64, 63, 63, 4917],
+   [1.0, false, 101, 64, 64, 64, 4905],
+   [1.0, true, 99, 64, 60, 62, 5117],
+   [1.0, true, 100, 64, 63, 64, 5066],
+   [1.0, true, 101, 64, 63, 64, 4957],
+   [2.5, false, 99, 64, 63, 64, 4950],
+   [2.5, false, 100, 64, 62, 63, 4972],
+   [2.5, false, 101, 64, 63, 64, 4966],
+   [2.5, true, 99, 64, 64, 64, 5119],
+   [2.5, true, 100, 64, 60, 63, 4997],
+   [2.5, true, 101, 64, 63, 63, 5034]
+  ]
+ },
+ "front_flip": {
+  "policy_sha256": "6fcfa720fcd65d69095a23fe74059d943d3aa09f9852f6032ba827c5ed2eed2c",
+  "data": [
+   [1.0, false, 99, 64, 64, 64, 5064],
+   [1.0, false, 100, 64, 64, 64, 5334],
+   [1.0, false, 101, 64, 64, 64, 4749],
+   [1.0, true, 99, 64, 57, 60, 5419],
+   [1.0, true, 100, 64, 62, 63, 5451],
+   [1.0, true, 101, 64, 62, 63, 5451],
+   [2.5, false, 99, 64, 64, 64, 5346],
+   [2.5, false, 100, 64, 64, 64, 5370],
+   [2.5, false, 101, 64, 64, 64, 5286],
+   [2.5, true, 99, 64, 62, 63, 5447],
+   [2.5, true, 100, 64, 62, 62, 5569],
+   [2.5, true, 101, 64, 64, 64, 5526]
+  ]
+ },
  "withdrawn_5ms_policies": {
   "why": "they land only at the 5 ms physics step they were trained at",
-  "landed_and_standing_of_64_at_ms": {
-   "back_flip": {"5": 63, "2.5": 0, "1": 0},
-   "front_flip": {"5": 63, "2.5": 0, "1": 0}
-  }
+  "landed_and_standing_of_64_at_ms": {"back_flip": {"5": 63, "2.5": 0, "1": 0}, "front_flip": {"5": 63, "2.5": 0, "1": 0}}
  }
 }
