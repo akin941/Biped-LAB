@@ -168,6 +168,7 @@ POSE_STD_WALKING = np.tile([0.3, 0.1, 0.4, 0.4, 0.3], 2)
 # moved 10 deg at most after a shove: a swing that saves the robot was punished like a jitter.
 ARM_POSE_STD = np.tile([1.0, 0.7, 1.0], 2)
 ARM_ACTION_RATE = 0.2  # share of the legs' cost per joint
+ARM_SLEW = 0.01  # the same for targets the slew limit cuts: a swing may run at full speed
 SOFT_LIMIT_FACTOR = 0.9
 AIR_TIME_WINDOW = (0.10, 0.30)
 FOOT_TARGET_HEIGHT = 0.02
@@ -225,6 +226,19 @@ V3_SCALE = Scale(
 )
 V3_MOTORS = biped_v3.MOTOR_SETS["biped_v3"]
 V3_ARMS_MOTORS = biped_v3.MOTOR_SETS["biped_v3_arms"]
+
+
+def arm_swing(reflex: np.ndarray, obs: np.ndarray) -> np.ndarray:
+    """Arm actions (N, 6) that answer the body's turning and leaning (WP8-04).
+
+    ``reflex`` is 3 x 6 for the left arm's joints: an offset (rad), then the gains on the gyro
+    (rad per rad/s) and on gravity x and y (rad). The right arm does the mirror image.
+    """
+    signals = obs[:, :5]
+    left = reflex[:, 0] + signals @ reflex[:, 1:].T
+    right = reflex[:, 0] + (signals * [-1.0, 1.0, -1.0, 1.0, -1.0]) @ reflex[:, 1:].T
+    out = np.concatenate([left, right * [1.0, -1.0, 1.0]], axis=1) / ACTION_SCALE
+    return out.astype(np.float32)
 
 
 # Uneven floor (WP4-31/32): a periodic patch of square tiles at random heights. MAC-40
@@ -356,6 +370,8 @@ class BipedVelocityEnv:
     # them is worth from what their weight costs.
     hold_arms: bool = False
     arm_tolerance: float = 1.0  # times ARM_POSE_STD
+    # A swing of the arms that the policy's own arm actions are added to: see arm_swing().
+    arm_reflex: np.ndarray | None = None
     act_dim: int = field(init=False)
     model: mujoco.MjModel = field(init=False, repr=False)
     datas: list[mujoco.MjData] = field(init=False, repr=False)
@@ -391,12 +407,16 @@ class BipedVelocityEnv:
         nu = self.act_dim = int(m.nu)
         if self.hold_arms and nu == ACT_DIM:
             raise ValueError("hold_arms: this body has no arms")
+        if self.arm_reflex is not None and nu == ACT_DIM:
+            raise ValueError("arm_reflex: this body has no arms")
         arms = nu > ACT_DIM
         self._noise_half_width = np.repeat(NOISE_WIDTHS, [3, 3, nu, nu])
         self._pose_std_standing, self._pose_std_walking = POSE_STD_STANDING, POSE_STD_WALKING
         self._rate_share = np.ones(nu, dtype=np.float32)
+        self._slew_share = np.ones(nu, dtype=np.float32)
         if arms:
             self._rate_share[ACT_DIM:] = ARM_ACTION_RATE
+            self._slew_share[ACT_DIM:] = ARM_SLEW
             arm_std = self.arm_tolerance * ARM_POSE_STD
             self._pose_std_standing = np.r_[POSE_STD_STANDING, arm_std]
             self._pose_std_walking = np.r_[POSE_STD_WALKING, arm_std]
@@ -801,7 +821,7 @@ class BipedVelocityEnv:
             * active,
             "foot_slip": np.sum(np.square(foot_speed) * s["contact"], axis=1),
             "feet_collision": s["feet_touch"],
-            "action_slew": np.sum(np.square(cut), axis=1),
+            "action_slew": np.sum(self._slew_share * np.square(cut), axis=1),
         }
         if self.torque_soft is not None:
             excess = np.clip(s["torque"] - self.torque_soft, 0.0, None)
@@ -860,6 +880,10 @@ class BipedVelocityEnv:
         if self.hold_arms:
             actions = actions.copy()
             actions[:, ACT_DIM:] = 0.0
+        elif self.arm_reflex is not None:
+            # From here on, last_action included, as if the policy had asked for the sum.
+            actions = actions.copy()
+            actions[:, ACT_DIM:] += arm_swing(self.arm_reflex, self._obs)
         applied = actions
         if len(self.action_history) > 1:
             self.action_history = np.roll(self.action_history, 1, axis=0)

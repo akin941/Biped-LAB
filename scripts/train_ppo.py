@@ -45,6 +45,7 @@ STEPS_PER_ENV = 24
 # explores 0.25 rad per joint; 1.0 (Microduck's value at scale 1.0) made the
 # action-rate penalty of pure noise outweigh standing and the policy learned to jitter.
 BIPED_INIT_STD = 0.5
+WARM_START_LR = 5.0e-5  # after --critic-warmup; the KL schedule takes it from there
 # --robot biped_v1 --model: the committed scenes (G4.5 adds the DS3218MG build).
 BIPED_SCENES = {
     "biped_v1": bve.DEFAULT_SCENE,
@@ -189,6 +190,22 @@ def make_runner(
     return runner
 
 
+def warm_up_critic(runner: Any, iterations: int) -> None:
+    """Teach only the critic for a while, then start the policy with small steps (WP8-04).
+
+    On a changed body the resumed critic is wrong at first, and its wrong advantages, with
+    the full learning rate, undo a good policy within a few iterations.
+    """
+    alg = runner.alg
+    alg.actor.requires_grad_(False)
+    schedule, alg.schedule = alg.schedule, "fixed"
+    runner.learn(iterations)
+    alg.actor.requires_grad_(True)
+    alg.schedule, alg.learning_rate = schedule, WARM_START_LR
+    for group in alg.optimizer.param_groups:
+        group["lr"] = WARM_START_LR
+
+
 def symmetry_cfg(
     mode: str | None, mirror_loss_coeff: float = 1.0, act_dim: int = bve.ACT_DIM
 ) -> dict[str, Any] | None:
@@ -224,7 +241,41 @@ def save_checkpoint(
     (args.run_dir / f"history_from_{start}.json").write_text(json.dumps(rec.rows) + "\n")
 
 
-def export_onnx(runner: Any, path: Path) -> None:
+def with_arm_swing(normalizer: Any, mlp: torch.nn.Sequential, reflex: np.ndarray) -> Any:
+    """``mlp`` with bve.arm_swing() added to its arm outputs, as one plain network (WP8-04).
+
+    Five extra neurons per hidden layer carry the gyro and gravity x, y through: ELU leaves
+    numbers above 0 alone, so they are shifted up first and back down in the last layer.
+    """
+    per_unit = torch.tensor([0.1, 0.1, 0.1, 1.0, 1.0])  # keeps the shifted signals above 0
+    shift = torch.tensor([4.0, 4.0, 4.0, 2.0, 2.0])  # up to 40 rad/s
+    mean = normalizer._mean[0, :5].cpu()
+    std = normalizer._std[0, :5].cpu() + normalizer.eps
+    rest = bve.arm_swing(reflex, np.zeros((1, 5)))[0]
+    gain = torch.tensor((bve.arm_swing(reflex, np.eye(5)) - rest).T, dtype=torch.float32) / per_unit
+    layers = [m for m in mlp if isinstance(m, torch.nn.Linear)]
+    out = []
+    for k, old in enumerate(layers):
+        first, last = k == 0, k == len(layers) - 1
+        new = torch.nn.Linear(old.in_features + 5 * (not first), old.out_features + 5 * (not last))
+        with torch.no_grad():
+            new.weight.zero_()
+            new.bias.zero_()
+            new.weight[: old.out_features, : old.in_features] = old.weight.cpu()
+            new.bias[: old.out_features] = old.bias.cpu()
+            if first:
+                new.weight[-5:, :5] = torch.diag(per_unit * std)
+                new.bias[-5:] = per_unit * mean + shift
+            elif last:
+                new.weight[bve.ACT_DIM :, -5:] = gain
+                new.bias[bve.ACT_DIM :] += torch.tensor(rest) - gain @ shift
+            else:
+                new.weight[-5:, -5:] = torch.eye(5)
+        out += [new] if last else [new, torch.nn.ELU()]
+    return torch.nn.Sequential(*out)
+
+
+def export_onnx(runner: Any, path: Path, arm_reflex: Path | None = None) -> None:
     """Actor (with its observation normaliser) as ONNX (61 -> 14, or 39 -> 10 for biped_v1).
 
     Uses the TorchScript exporter at opset 17, as upstream microduck_rl does
@@ -233,6 +284,9 @@ def export_onnx(runner: Any, path: Path) -> None:
     """
     model = runner.alg.get_policy().as_onnx(verbose=False)
     model.to("cpu")
+    if arm_reflex:
+        reflex = np.array(json.loads(arm_reflex.read_text()))
+        model.mlp = with_arm_swing(model.obs_normalizer, model.mlp, reflex)
     model.eval()
     torch.onnx.export(
         model,
@@ -321,8 +375,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         raise SystemExit("--push-dv needs --model biped_v3 or biped_v3_arms and a value >= 0")
     if args.arm_std is not None and not (args.resume and args.model == "biped_v3_arms"):
         raise SystemExit("--arm-std needs --resume and --model biped_v3_arms")
-    if args.arm_tolerance != 1.0 and args.model != "biped_v3_arms":
-        raise SystemExit("--arm-tolerance needs --model biped_v3_arms")
+    if (args.arm_tolerance != 1.0 or args.arm_reflex) and args.model != "biped_v3_arms":
+        raise SystemExit("--arm-tolerance and --arm-reflex need --model biped_v3_arms")
     if args.hold_arms and args.model != "biped_v3_arms":
         raise SystemExit("--hold-arms needs --model biped_v3_arms")
     resume: dict[str, Any] | None = None
@@ -347,6 +401,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
             act_dim += len(bve.ARM_NAMES)
             kwargs["hold_arms"] = args.hold_arms
             kwargs["arm_tolerance"] = args.arm_tolerance
+            if args.arm_reflex:
+                kwargs["arm_reflex"] = np.array(json.loads(args.arm_reflex.read_text()))
         kwargs["joint_feedback"] = args.joint_feedback
         kwargs["servo_dr"] = args.servo_dr
         if args.model in V3_BODIES:  # WP8-02: its size and its motors come with the body
@@ -415,6 +471,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
             if args.arm_std is not None:
                 with torch.no_grad():
                     runner.alg.actor.distribution.std_param[bve.ACT_DIM :] = args.arm_std
+        if args.critic_warmup:
+            warm_up_critic(runner, args.critic_warmup)
         done = 0
         while done < args.iters:
             chunk = min(args.save_every or args.iters, args.iters - done)
@@ -425,7 +483,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
                 save_checkpoint(runner, args, total, common_step + done * STEPS_PER_ENV, rec)
         if args.run_dir:
             args.run_dir.mkdir(parents=True, exist_ok=True)  # also for --iters 0 exports
-            export_onnx(runner, args.run_dir / "policy.onnx")
+            export_onnx(runner, args.run_dir / "policy.onnx", args.arm_reflex)
     finally:
         if isinstance(env, ParallelBatchEnv):
             env.close()
@@ -466,6 +524,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "push_dv": args.push_dv,
         "hold_arms": args.hold_arms,
         "arm_tolerance": args.arm_tolerance,
+        "critic_warmup": args.critic_warmup,
+        "arm_reflex": json.loads(args.arm_reflex.read_text()) if args.arm_reflex else None,
         "symmetry": args.symmetry,
         "mirror_loss_coeff": args.mirror_loss_coeff if args.symmetry else None,
         "iterations": len(rec.rows),
@@ -573,6 +633,14 @@ def main() -> None:
         action="store_true",
         help="biped_v3_arms: the arms keep their stand pose (WP8-04 comparison)",
     )
+    parser.add_argument(
+        "--critic-warmup", type=int, default=0,
+        help="with --resume: iterations that teach only the critic before the policy goes on",
+    )  # fmt: skip
+    parser.add_argument(
+        "--arm-reflex", type=Path, default=None,
+        help="biped_v3_arms: JSON, 3 x 6, a swing the policy's arm actions are added to",
+    )  # fmt: skip
     parser.add_argument(
         "--arm-tolerance", type=float, default=1.0,
         help="biped_v3_arms: how far the arms may leave the stand pose, times the usual spread",

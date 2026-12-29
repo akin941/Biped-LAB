@@ -121,6 +121,53 @@ def test_the_mirrored_robot_does_the_mirrored_thing():
     np.testing.assert_allclose(y.critic_obs, sym.mirror_critic(x.critic_obs), atol=2e-3)
 
 
+REFLEX = np.array([[-1.4, 0.4, -0.2, 0.4, 1.8, -0.7], [-0.5, 0.5, 0, 0.1, -4.4, 0.5],
+                   [-0.4, 0.2, 0.1, 0.1, -2.1, 2.6]])  # fmt: skip
+
+
+def test_the_arm_swing_is_symmetric_and_counts_as_the_policys_own_action():
+    rng = np.random.default_rng(0)
+    obs = rng.normal(size=(5, 57))
+    both = np.concatenate([np.zeros((5, 10)), bve.arm_swing(REFLEX, obs)], axis=1)
+    other = bve.arm_swing(REFLEX, sym.mirror_obs(obs))
+    np.testing.assert_allclose(sym.mirror_actions(both)[:, 10:], other, atol=1e-6)
+
+    a = bve.BipedVelocityEnv(num_envs=1, seed=3, arm_reflex=REFLEX, **ARMS)
+    b = bve.BipedVelocityEnv(num_envs=1, seed=3, **ARMS)
+    for _ in range(5):
+        action = rng.uniform(-0.2, 0.2, (1, N)).astype(np.float32)
+        total = action.copy()
+        total[:, 10:] += bve.arm_swing(REFLEX, b.obs)
+        x, y = a.step(action), b.step(total)
+    np.testing.assert_array_equal(x.obs, y.obs)
+    np.testing.assert_array_equal(x.reward, y.reward)
+    with pytest.raises(ValueError, match="no arms"):
+        bve.BipedVelocityEnv(scene=bve.V3_SCENE, arm_reflex=REFLEX)
+
+
+def test_the_exported_network_contains_the_arm_swing():
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("rsl_rl")
+    import importlib.util
+    from types import SimpleNamespace
+
+    spec = importlib.util.spec_from_file_location("train", REPO_ROOT / "scripts/train_ppo.py")
+    train = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(train)
+    norm = SimpleNamespace(_mean=torch.randn(1, 57), _std=torch.rand(1, 57) + 0.1, eps=0.01)
+    sizes = [(57, 32), (32, 24), (24, 16), (16, N)]
+    layers = [m for i, o in sizes for m in (torch.nn.Linear(i, o), torch.nn.ELU())][:-1]
+    mlp = torch.nn.Sequential(*layers)
+    obs = torch.randn(64, 57)
+    obs[:, :3] *= 8.0  # rad/s, a fall
+    obs[:, 3:6] = torch.nn.functional.normalize(obs[:, 3:6], dim=1)  # gravity: length 1
+    x = (obs - norm._mean) / (norm._std + norm.eps)
+    want = mlp(x).detach().numpy()
+    want[:, 10:] += bve.arm_swing(REFLEX, obs.numpy())
+    got = train.with_arm_swing(norm, mlp, REFLEX)(x).detach().numpy()
+    np.testing.assert_allclose(got, want, atol=2e-4)
+
+
 def test_a_grown_policy_moves_the_legs_as_before_and_rests_the_arms():
     torch = pytest.importorskip("torch")
     import importlib.util
