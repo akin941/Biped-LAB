@@ -14,7 +14,7 @@ name = "RobStride 03 and 04"
 motors = "biped_v3"  # a torque-speed curve per joint (src/bipedlab/design/biped_v3.py)
 
 [runtime]
-# 0.4 m/s: the fastest straight walk in which the supervisor cuts no joint command.
+# 0.4 m/s: set for the first walker (WP8-02). This one is cut nowhere up to 0.8 m/s, not raised yet.
 # No --hold-still: a fixed pose does not balance a robot this tall, it fell while waiting.
 args = ["--max-command", "0.4:0.2:1.0"]
 
@@ -24,7 +24,7 @@ camera = false
 microphone = false
 
 [policy.walk]
-task = "WP8-02"
-sha256 = "71ca728d353e12296ff6df01720408c82c106ab07276d26508c1a5337200ca5e"  # policy.bpml, not in git
+task = "WP8-04"
+sha256 = "3f4977c6ec6564eb84b08a398a3f7b52c298e3a2f13ed8adb4c37161f6f142bb"  # policy.bpml, not in git
 search = ["runs/v3/policy.bpml"]
-odom_vx_gain = 0.97  # walked / commanded speed
+odom_vx_gain = 0.92  # walked / commanded speed

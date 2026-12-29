@@ -119,16 +119,34 @@ Bu paket gerçek bir Pi'de henüz denenmedi. Motorlara ilk kez güç vermek seni
 - **Yapılsaydı maliyeti:** kargo ve vergiyle yaklaşık 250.000–430.000 TL. Vergi kısmı kaba tahmin; satın alma planlanmıyor.
 
 ## v3 yürüyor
-Önce sana gönderilen `policy.bpml` dosyasını `runs/v3/` klasörüne koy (büyük dosyalar GitHub'a yüklenmiyor). Sonra:
+Önce sana 29 Aralık'ta gönderilen `policy.bpml` dosyasını `runs/v3/` klasörüne koy; eskisinin yerine geçer (büyük dosyalar
+GitHub'a yüklenmiyor). Sonra:
 
 ```bash
 uv run bipedlab robot sim v3
 ```
 
-- **Hızı:** saniyede 40 santim. Eğitim ortamında 71 santime çıkıyor, ama o hızda dizleri güvenlik sınırına dayanıyor.
-- **Dengesi:** itildiği ve sensörlerinin hata yaptığı 96 denemede hiç düşmedi.
-- **Olduğu yerde dönüyor ve duruyor.** Beklerken dengesini korumak için yerinde küçük adımlar atıyor. Yana yürümesi hâlâ yavaş: istenenin yarısı.
+- **Hızı:** saniyede 40 santim. Eğitim ortamında 72 santime çıkıyor; robot programında bu sınır henüz yükseltilmedi.
+- **Dengesi:** saniyede 1,4–2,6 metrelik ani itmelerin 1536'sından 1315'inde ayakta kalıyor. Önceki yürüyüşü 258'inde kalıyordu.
+- **Olduğu yerde dönüyor ve duruyor.** Beklerken dengesini korumak için yerinde küçük adımlar atıyor ve dakikada
+  yaklaşık 70 santim kayıyor. Yana yürümesi hâlâ yavaş: istenenin yarısı.
 - **Henüz yok:** engellerden kaçma, ses, kamera. Bunlar küçük robota göre ayarlı.
+
+*Ortam: bulut, simülasyon.*
+
+## v3'ün neden kolu yok?
+Kollu bir gövde de yapıp eğittik: her kolda omuzda iki, dirsekte bir motor. Aynı itmelerde, 1536 denemede ayakta kalan:
+
+| Gövde | Ayakta kalan |
+|---|---|
+| Kolsuz | 1333 |
+| Kollu, kollar sabit | 1344 |
+| Kollu, kollar sallanıyor | 1338 |
+
+- **Kollar dengeye ölçülebilir bir katkı yapmadı.** Aradaki fark, aynı gövdenin iki eğitimi arasındaki farktan çok küçük.
+  Robotu ayakta tutan şey doğru yere hızla adım atması; bunu sert itmelerle eğitince öğrendi.
+- Kollar 4 kilo ve yaklaşık 1.200–1.850 dolar ekliyor. Bu yüzden v3 kolsuz kalıyor; kollu gövde projede hazır duruyor.
+- **Denenmedi:** robotu döndüren itmeler, kollarla takla, eşya taşıma. Kollar orada işe yarayabilir.
 
 *Ortam: bulut, simülasyon.*
 
