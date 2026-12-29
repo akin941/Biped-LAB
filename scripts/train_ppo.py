@@ -319,6 +319,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         raise SystemExit("--set-std needs --resume and a value in (0, 1]")
     if args.push_dv is not None and (args.model not in V3_BODIES or args.push_dv < 0):
         raise SystemExit("--push-dv needs --model biped_v3 or biped_v3_arms and a value >= 0")
+    if args.arm_std is not None and not (args.resume and args.model == "biped_v3_arms"):
+        raise SystemExit("--arm-std needs --resume and --model biped_v3_arms")
     if args.hold_arms and args.model != "biped_v3_arms":
         raise SystemExit("--hold-arms needs --model biped_v3_arms")
     resume: dict[str, Any] | None = None
@@ -407,6 +409,9 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
             if args.set_std is not None:
                 with torch.no_grad():
                     runner.alg.actor.distribution.std_param.fill_(args.set_std)
+            if args.arm_std is not None:
+                with torch.no_grad():
+                    runner.alg.actor.distribution.std_param[bve.ACT_DIM :] = args.arm_std
         done = 0
         while done < args.iters:
             chunk = min(args.save_every or args.iters, args.iters - done)
@@ -454,6 +459,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "desired_kl": args.desired_kl,
         "entropy_coef": args.entropy_coef,
         "set_std": args.set_std,
+        "arm_std": args.arm_std,
         "push_dv": args.push_dv,
         "hold_arms": args.hold_arms,
         "symmetry": args.symmetry,
@@ -549,6 +555,10 @@ def main() -> None:
     parser.add_argument(
         "--task", choices=("walk", *flip.MOTIONS), default="walk",
         help="with --model biped_v3: walk, or a flip (WP8-03)",
+    )  # fmt: skip
+    parser.add_argument(
+        "--arm-std", type=float, default=None,
+        help="biped_v3_arms with --resume: action noise of the arms alone (WP8-04)",
     )  # fmt: skip
     parser.add_argument(
         "--push-dv", type=float, default=None,

@@ -164,9 +164,10 @@ TRACK_ANG_STD2 = 0.5
 UPRIGHT_STD2 = 0.05
 POSE_STD_STANDING = np.tile([0.1, 0.05, 0.15, 0.15, 0.1], 2)
 POSE_STD_WALKING = np.tile([0.3, 0.1, 0.4, 0.4, 0.3], 2)
-# Shoulder pitch, shoulder roll, elbow: loose, since swinging them is what they are for.
-ARM_POSE_STD_STANDING = np.tile([0.3, 0.2, 0.3], 2)
-ARM_POSE_STD_WALKING = np.tile([0.5, 0.3, 0.5], 2)
+# Shoulder pitch, shoulder roll, elbow. With the legs' tolerance and action-rate cost the arms
+# moved 10 deg at most after a shove: a swing that saves the robot was punished like a jitter.
+ARM_POSE_STD = np.tile([1.0, 0.7, 1.0], 2)
+ARM_ACTION_RATE = 0.2  # share of the legs' cost per joint
 SOFT_LIMIT_FACTOR = 0.9
 AIR_TIME_WINDOW = (0.10, 0.30)
 FOOT_TARGET_HEIGHT = 0.02
@@ -392,9 +393,11 @@ class BipedVelocityEnv:
         arms = nu > ACT_DIM
         self._noise_half_width = np.repeat(NOISE_WIDTHS, [3, 3, nu, nu])
         self._pose_std_standing, self._pose_std_walking = POSE_STD_STANDING, POSE_STD_WALKING
+        self._rate_share = np.ones(nu, dtype=np.float32)
         if arms:
-            self._pose_std_standing = np.r_[POSE_STD_STANDING, ARM_POSE_STD_STANDING]
-            self._pose_std_walking = np.r_[POSE_STD_WALKING, ARM_POSE_STD_WALKING]
+            self._rate_share[ACT_DIM:] = ARM_ACTION_RATE
+            self._pose_std_standing = np.r_[POSE_STD_STANDING, ARM_POSE_STD]
+            self._pose_std_walking = np.r_[POSE_STD_WALKING, ARM_POSE_STD]
         if self.torque_limit is not None:
             if self.torque_limit <= 0:
                 raise ValueError("torque_limit must be > 0")
@@ -785,7 +788,9 @@ class BipedVelocityEnv:
             "pose": np.exp(-np.mean(np.square(q - self.default_pose) / np.square(std), axis=1)),
             "body_ang_vel": np.sum(np.square(s["ang_vel_w"][:, :2]), axis=1),
             "dof_pos_limits": np.sum(out, axis=1),
-            "action_rate_l2": np.sum(np.square(actions - self.last_action), axis=1),
+            "action_rate_l2": np.sum(
+                self._rate_share * np.square(actions - self.last_action), axis=1
+            ),
             # Single-support time only: both feet in the air is not a step.
             "air_time": np.sum(air, axis=1) * s["contact"].any(axis=1) * active,
             "foot_clearance": np.sum(
