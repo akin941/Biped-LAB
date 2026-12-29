@@ -7,7 +7,10 @@ and the policy format carry over; only the numbers change. Unlike v1 every joint
 
 Motors are products with a published price. Their masses, torques and speeds are the maker's; the
 **reflected inertia is an estimate** (not published), and so are the masses of the structure.
-Original primitive geometry only (ADR-0004)."""
+Original primitive geometry only (ADR-0004).
+
+``V3_ARMS`` is the same body with two arms (WP8-04): shoulder pitch, shoulder roll, elbow. Their
+joints come after the legs', so the first ten joints are the same in both bodies."""
 
 from __future__ import annotations
 
@@ -60,6 +63,40 @@ RS04 = Motor("RobStride 04", 1.420, 35, 120, 200 * RPM, (0.120, 0.056), 255, 0.0
     (95, 120), (110, 109), (130, 95), (150, 78), (170, 52.5), (180, 45), (186, 35.5), (190, 11)))  # fmt: skip
 RS06 = Motor("RobStride 06", 0.621, 11, 36, 480 * RPM, (0.088, 0.049), 210, 0.012)
 MOTORS = {"RS02": RS02, "RS03": RS03, "RS04": RS04, "RS06": RS06}
+
+
+ARM_JOINTS = ("shoulder_pitch", "shoulder_roll", "elbow")
+
+
+@dataclass(frozen=True)
+class ArmParams:
+    """One arm; lengths in the proportions of a person of this height, masses estimated."""
+
+    motor: Motor = RS02
+    shoulder_z: float = 0.13  # above the trunk centre
+    shoulder_y: float = 0.235  # the arm hangs clear of the hip motors
+    upper: float = 0.21
+    forearm: float = 0.23  # with the hand, a closed fist
+    shoulder_mass: float = 0.15
+    upper_mass: float = 0.35
+    forearm_mass: float = 0.25
+    hand_mass: float = 0.15
+    hand_radius: float = 0.035
+    width: float = 0.045
+    # Pitch and elbow: negative is forwards. Roll: outwards, for the left arm.
+    ranges: Mapping[str, tuple[float, float]] = field(
+        default_factory=lambda: {
+            "shoulder_pitch": (-2.8, 1.2),
+            "shoulder_roll": (0.0, 1.7),
+            "elbow": (-2.2, 0.05),
+        }
+    )
+    stand: Mapping[str, float] = field(
+        default_factory=lambda: {"shoulder_pitch": 0.15, "shoulder_roll": 0.1, "elbow": -0.5}
+    )
+    stiffness: Mapping[str, float] = field(
+        default_factory=lambda: {"shoulder_pitch": 40.0, "shoulder_roll": 40.0, "elbow": 25.0}
+    )
 
 
 @dataclass(frozen=True)
@@ -122,9 +159,16 @@ class V3Params:
     )
     damping_per_stiffness: float = 0.03  # s
     timestep: float = 0.005  # the training environment's
+    arms: ArmParams | None = None
 
 
 V3 = V3Params()
+# 4 kg more and a higher centre of mass: with 120 or 150 at the ankles it tips over.
+V3_ARMS = V3Params(
+    name="biped_v3_arms",
+    arms=ArmParams(),
+    stiffness={**V3.stiffness, "ankle_pitch": 180.0},
+)
 
 
 def stand_height(p: V3Params = V3, knee: float | None = None) -> float:
@@ -149,6 +193,10 @@ def mass_budget(p: V3Params = V3) -> dict[str, float]:
         "leg structure": 2
         * (p.yaw_bracket_mass + p.roll_bracket_mass + p.thigh_mass + p.shin_mass + p.foot_mass),
     }
+    if p.arms is not None:
+        a = p.arms
+        rows["arm motors (6)"] = 6 * a.motor.mass
+        rows["arm structure"] = 2 * (a.shoulder_mass + a.upper_mass + a.forearm_mass + a.hand_mass)
     rows["total"] = sum(rows.values())
     return rows
 
@@ -211,6 +259,74 @@ def _leg(p: V3Params, side: str) -> str:
       </body>"""
 
 
+def _arm(p: V3Params, a: ArmParams, side: str) -> str:
+    s = 1.0 if side == "left" else -1.0
+    m, w = a.motor, a.width
+
+    def joint(j: str, axis: str) -> str:
+        lo, hi = a.ranges[j]
+        if side == "right" and j == "shoulder_roll":
+            lo, hi = -hi, -lo
+        return f'<joint name="{side}_{j}" axis="{axis}" range="{_n(lo, hi)}" armature="{m.armature:.6g}"/>'
+
+    # The roll motor lies behind the arm, the elbow motor beside the elbow, outside.
+    back = -(w / 2 + m.size[1] / 2)
+    out = s * (w / 2 + m.size[1] / 2)
+    return f"""
+      <body name="{side}_shoulder" pos="{_n(0, s * a.shoulder_y, a.shoulder_z)}">
+        {joint("shoulder_pitch", "0 1 0")}
+        {_box(f"{side}_shoulder", (w, w, w), (0, 0, 0), a.shoulder_mass)}
+        {_motor(f"{side}_shoulder_roll_motor", m, "x", (back, 0, 0))}
+        <body name="{side}_upper_arm" pos="0 0 0">
+          {joint("shoulder_roll", "1 0 0")}
+          {_box(f"{side}_upper_arm", (w, w, a.upper), (0, 0, -a.upper / 2), a.upper_mass, "frame")}
+          {_motor(f"{side}_elbow_motor", m, "y", (0, out, -a.upper))}
+          <body name="{side}_forearm" pos="{_n(0, 0, -a.upper)}">
+            {joint("elbow", "0 1 0")}
+            {_box(f"{side}_forearm", (w * 0.85, w * 0.85, a.forearm - a.hand_radius), (0, 0, -(a.forearm - a.hand_radius) / 2), a.forearm_mass, "frame")}
+            <geom name="{side}_hand" type="sphere" class="frame" size="{a.hand_radius:.6g}" pos="{_n(0, 0, -a.forearm + a.hand_radius)}" mass="{a.hand_mass:.6g}"/>
+          </body>
+        </body>
+      </body>"""
+
+
+def joint_names(p: V3Params = V3) -> list[str]:
+    """In actuator order: both legs, then both arms."""
+    arms = ARM_JOINTS if p.arms is not None else ()
+    return [f"{s}_{j}" for joints in (LEG_JOINTS, arms) for s in SIDES for j in joints]
+
+
+def joint_motors(p: V3Params = V3) -> tuple[Motor, ...]:
+    legs = [p.motors[j] for _ in SIDES for j in LEG_JOINTS]
+    return (*legs, *([p.arms.motor] * 2 * len(ARM_JOINTS) if p.arms is not None else []))
+
+
+def _arm_parts(p: V3Params) -> tuple[str, str, str, list[float]]:
+    """Shoulder motors, bodies, actuators and stand pose of the arms; empty without arms."""
+    a = p.arms
+    if a is None:
+        return "", "", "", []
+    y = p.trunk_size[1] / 2 + a.motor.size[1] / 2
+    motors = "".join(
+        "\n      " + _motor(f"{side}_shoulder_pitch_motor", a.motor, "y", (0, s * y, a.shoulder_z))
+        for side, s in (("left", 1), ("right", -1))
+    )
+    bodies = "".join("\n" + _arm(p, a, side) for side in SIDES)
+    kv = {j: a.stiffness[j] * p.damping_per_stiffness for j in ARM_JOINTS}
+    actuators = "".join(
+        f'\n    <position name="{side}_{j}" joint="{side}_{j}" kp="{a.stiffness[j]:.6g}" '
+        f'kv="{kv[j]:.6g}" forcerange="{_n(-a.motor.peak_torque, a.motor.peak_torque)}"/>'
+        for side in SIDES
+        for j in ARM_JOINTS
+    )
+    pose = [
+        (-1.0 if side == "right" and j == "shoulder_roll" else 1.0) * a.stand[j]
+        for side in SIDES
+        for j in ARM_JOINTS
+    ]
+    return motors, bodies, actuators, pose
+
+
 def to_mjcf(p: V3Params = V3) -> str:
     """MJCF text; the same names, sensors and STAND keyframe as v1's.
 
@@ -221,7 +337,8 @@ def to_mjcf(p: V3Params = V3) -> str:
     tx, ty, tz = p.trunk_size
     z0 = stand_height(p) + 0.002
     pose = crouch_pose(p.stand_knee)
-    q = [pose[j] for j in LEG_JOINTS] * 2
+    arm_motors, arm_bodies, arm_actuators, arm_pose = _arm_parts(p)
+    q = [pose[j] for j in LEG_JOINTS] * 2 + arm_pose
     yaw_z = -p.trunk_to_hip + p.motors["hip_yaw"].size[1] / 2 + 0.005
     actuators = "\n".join(
         f'    <position name="{side}_{j}" joint="{side}_{j}" kp="{p.stiffness[j]:.6g}" '
@@ -236,8 +353,11 @@ def to_mjcf(p: V3Params = V3) -> str:
         for side, s in (("left", 1), ("right", -1))
     )  # fmt: skip
     parts = ", ".join(f"{j} {p.motors[j].name}" for j in LEG_JOINTS)
+    if p.arms is not None:
+        parts += f", arms {p.arms.motor.name}"
+    task = "WP8-01" if p.arms is None else "WP8-04"
     return f"""<!--
-  {p.name}: our own {total_height(p):.2f} m biped, generated by bipedlab.design.biped_v3 (WP8-01).
+  {p.name}: our own {total_height(p):.2f} m biped, generated by bipedlab.design.biped_v3 ({task}).
   Do not edit by hand: change V3Params and run `uv run python scripts/gen_biped.py`.
   Original primitive geometry only (ADR-0004). License: Apache-2.0 (this repository).
   Motors: {parts}.
@@ -270,15 +390,15 @@ def to_mjcf(p: V3Params = V3) -> str:
       {_box("electronics", (tx * 0.6, ty * 0.7, 0.06), (0, 0, tz * 0.3), p.electronics_mass)}
       {_box("battery", (0.09, 0.16, 0.10), (0, 0, -0.02), p.battery_mass)}
       <geom name="head" type="sphere" class="frame" size="{p.head_radius:.6g}" pos="0 0 {tz / 2 + p.head_radius + 0.02:.6g}" mass="{p.head_mass:.6g}"/>
-{yaw}
+{yaw}{arm_motors}
       <site name="imu" pos="0 0 0"/>
 {_leg(p, "left")}
-{_leg(p, "right")}
+{_leg(p, "right")}{arm_bodies}
     </body>
   </worldbody>
 
   <actuator>
-{actuators}
+{actuators}{arm_actuators}
   </actuator>
 
   <sensor>
@@ -319,4 +439,4 @@ class MotorLimits:
 
 
 # In actuator order; what a robot package may name as its motors.
-MOTOR_SETS = {"biped_v3": tuple(V3.motors[j] for _ in SIDES for j in LEG_JOINTS)}
+MOTOR_SETS = {p.name: joint_motors(p) for p in (V3, V3_ARMS)}

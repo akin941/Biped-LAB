@@ -25,6 +25,7 @@ import hashlib
 import json
 import subprocess
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -51,7 +52,9 @@ BIPED_SCENES = {
     "biped_ds3218b": bve.DS3218B_SCENE,
     "biped_ds3218b_heavy": bve.DS3218B_HEAVY_SCENE,
     "biped_v3": bve.V3_SCENE,
+    "biped_v3_arms": bve.V3_ARMS_SCENE,
 }
+V3_BODIES = {"biped_v3": bve.V3_MOTORS, "biped_v3_arms": bve.V3_ARMS_MOTORS}
 
 
 class Recorder:
@@ -200,7 +203,7 @@ def symmetry_cfg(
         return None
     from bipedlab.rl import biped_symmetry, microduck_symmetry
 
-    sym = biped_symmetry if act_dim == bve.ACT_DIM else microduck_symmetry
+    sym = microduck_symmetry if act_dim == mp.ACT_DIM else biped_symmetry
     return {
         "use_data_augmentation": mode in ("aug", "both"),
         "use_mirror_loss": mode in ("loss", "both"),
@@ -314,6 +317,10 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         raise SystemExit("--torque-limit must be > 0")
     if args.set_std is not None and not (args.resume and 0.0 < args.set_std <= 1.0):
         raise SystemExit("--set-std needs --resume and a value in (0, 1]")
+    if args.push_dv is not None and (args.model not in V3_BODIES or args.push_dv < 0):
+        raise SystemExit("--push-dv needs --model biped_v3 or biped_v3_arms and a value >= 0")
+    if args.hold_arms and args.model != "biped_v3_arms":
+        raise SystemExit("--hold-arms needs --model biped_v3_arms")
     resume: dict[str, Any] | None = None
     if args.resume:
         resume = torch.load(args.resume, map_location="cpu", weights_only=False)
@@ -332,10 +339,16 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         kwargs["motion_file"] = str(flip.MOTIONS[args.task])
     elif biped_v1:
         scene, env_cls, act_dim = BIPED_SCENES[args.model], bve.BipedVelocityEnv, bve.ACT_DIM
+        if args.model == "biped_v3_arms":
+            act_dim += len(bve.ARM_NAMES)
+            kwargs["hold_arms"] = args.hold_arms
         kwargs["joint_feedback"] = args.joint_feedback
         kwargs["servo_dr"] = args.servo_dr
-        if args.model == "biped_v3":  # WP8-02: its size and its motors come with the body
-            kwargs.update(scale=bve.V3_SCALE, motors=bve.V3_MOTORS)
+        if args.model in V3_BODIES:  # WP8-02: its size and its motors come with the body
+            scale = bve.V3_SCALE
+            if args.push_dv is not None:
+                scale = replace(scale, push_dv=args.push_dv)
+            kwargs.update(scale=scale, motors=V3_BODIES[args.model])
         if args.torque_soft is not None:
             kwargs["torque_soft"] = args.torque_soft
         kwargs["supply_dr"] = args.supply_dr
@@ -441,6 +454,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "desired_kl": args.desired_kl,
         "entropy_coef": args.entropy_coef,
         "set_std": args.set_std,
+        "push_dv": args.push_dv,
+        "hold_arms": args.hold_arms,
         "symmetry": args.symmetry,
         "mirror_loss_coeff": args.mirror_loss_coeff if args.symmetry else None,
         "iterations": len(rec.rows),
@@ -535,6 +550,15 @@ def main() -> None:
         "--task", choices=("walk", *flip.MOTIONS), default="walk",
         help="with --model biped_v3: walk, or a flip (WP8-03)",
     )  # fmt: skip
+    parser.add_argument(
+        "--push-dv", type=float, default=None,
+        help="biped_v3 with --dr: random shoves up to this many m/s per axis (default 0.4; WP8-04)",
+    )  # fmt: skip
+    parser.add_argument(
+        "--hold-arms",
+        action="store_true",
+        help="biped_v3_arms: the arms keep their stand pose (WP8-04 comparison)",
+    )
     parser.add_argument(
         "--joint-feedback", choices=bve.JOINT_FEEDBACK, default="measured",
         help="biped_v1 actor joint terms: measured, or commanded targets for PWM servos (G4.5)",

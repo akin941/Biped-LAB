@@ -57,6 +57,9 @@ holds) and a stiffness scale (``SERVO_KP_SCALE``, since the DS3218MG's gain is a
 guess until the bench measures it). It has its own random stream, so the other DR
 draws are unchanged, and works with or without ``dr``. Gear backlash is not modelled.
 
+Arms (WP8-04): a body may have the six joints of ``biped_v3.ARM_JOINTS`` after the legs' ten.
+Every joint block of the observation and the action then has 16 entries; the layout is the same.
+
 Each step also reports ``joint_torque``: the absolute actuator force per joint at the
 end of the step, so a training or evaluation run can re-check the knee torque
 requirement of WP4-01 with a learned gait.
@@ -85,6 +88,7 @@ DS3218B_SCENE = REPO_ROOT / "simulation/custom-biped/biped_ds3218b.xml"
 DS3218B_HEAVY_SCENE = REPO_ROOT / "simulation/custom-biped/biped_ds3218b_heavy.xml"
 # WP8-01: v3, 1.22 m, to be used with V3_SCALE and V3_MOTORS.
 V3_SCENE = REPO_ROOT / "simulation/custom-biped/biped_v3.xml"
+V3_ARMS_SCENE = REPO_ROOT / "simulation/custom-biped/biped_v3_arms.xml"  # WP8-04
 JOINT_FEEDBACK = ("measured", "commanded")
 
 PHYSICS_DT = 0.005
@@ -106,6 +110,7 @@ OBS_SLICES = {
 ACTION_SCALE = 0.5  # rad per unit action; Microduck uses 1.0 with stiffer servos
 JOINT_INDEX = {f"{s}_{j}": k for k, (s, j) in
                enumerate((s, j) for s in biped.SIDES for j in biped.LEG_JOINTS)}  # fmt: skip
+ARM_NAMES = [f"{s}_{j}" for s in biped.SIDES for j in biped_v3.ARM_JOINTS]
 KNEES = np.array([JOINT_INDEX["left_knee"], JOINT_INDEX["right_knee"]])
 
 # Reset: stand keyframe, random yaw and position, small joint noise.
@@ -116,7 +121,8 @@ FALL_TILT_DEG = 60.0
 FALL_HEIGHT_FRACTION = 0.5  # trunk below this fraction of the stand height = fallen
 
 # Actor observation corruption (WP3-02 values) and lag.
-NOISE_HALF_WIDTH = np.repeat([0.03, 0.01, 0.001, 0.25], [3, 3, ACT_DIM, ACT_DIM])
+NOISE_WIDTHS = [0.03, 0.01, 0.001, 0.25]  # gyro, gravity, joint position, joint velocity
+NOISE_HALF_WIDTH = np.repeat(NOISE_WIDTHS, [3, 3, ACT_DIM, ACT_DIM])
 LAG_RESAMPLE_STEPS = 64
 
 # Commands, scaled from Microduck's ranges to a 0.13 m leg.
@@ -158,6 +164,9 @@ TRACK_ANG_STD2 = 0.5
 UPRIGHT_STD2 = 0.05
 POSE_STD_STANDING = np.tile([0.1, 0.05, 0.15, 0.15, 0.1], 2)
 POSE_STD_WALKING = np.tile([0.3, 0.1, 0.4, 0.4, 0.3], 2)
+# Shoulder pitch, shoulder roll, elbow: loose, since swinging them is what they are for.
+ARM_POSE_STD_STANDING = np.tile([0.3, 0.2, 0.3], 2)
+ARM_POSE_STD_WALKING = np.tile([0.5, 0.3, 0.5], 2)
 SOFT_LIMIT_FACTOR = 0.9
 AIR_TIME_WINDOW = (0.10, 0.30)
 FOOT_TARGET_HEIGHT = 0.02
@@ -214,6 +223,7 @@ V3_SCALE = Scale(
     slew_weight=-20.0,  # with -1 the knees asked for up to 17 rad/s, the supervisor allows 10
 )
 V3_MOTORS = biped_v3.MOTOR_SETS["biped_v3"]
+V3_ARMS_MOTORS = biped_v3.MOTOR_SETS["biped_v3_arms"]
 
 
 # Uneven floor (WP4-31/32): a periodic patch of square tiles at random heights. MAC-40
@@ -267,8 +277,8 @@ def rough_floor_model(
 
 @dataclass
 class BipedStepResult:
-    obs: np.ndarray  # (N, 39) float32, after auto-reset
-    critic_obs: np.ndarray  # (N, 48) float32, after auto-reset
+    obs: np.ndarray  # (N, 39) float32 (57 with arms), after auto-reset
+    critic_obs: np.ndarray  # (N, 48) float32 (66 with arms), after auto-reset
     reward: np.ndarray  # (N,) float32
     terminated: np.ndarray  # (N,) bool: fell or non-finite
     truncated: np.ndarray  # (N,) bool: reached the time limit
@@ -341,6 +351,10 @@ class BipedVelocityEnv:
     # Physics steps per PHYSICS_DT. Walking comes out the same at 5, 2.5 and 1 ms; a flip
     # does not (WP8-03).
     substeps: int = 1
+    # WP8-04: keep the arms in their stand pose whatever the action says, to tell what moving
+    # them is worth from what their weight costs.
+    hold_arms: bool = False
+    act_dim: int = field(init=False)
     model: mujoco.MjModel = field(init=False, repr=False)
     datas: list[mujoco.MjData] = field(init=False, repr=False)
 
@@ -370,8 +384,17 @@ class BipedVelocityEnv:
         if self.substeps < 1:
             raise ValueError("substeps must be >= 1")
         m.opt.timestep = PHYSICS_DT / self.substeps
-        if m.nu != ACT_DIM:
-            raise ValueError(f"model must have {ACT_DIM} actuators, has {m.nu}")
+        if m.nu not in (ACT_DIM, ACT_DIM + len(ARM_NAMES)):
+            raise ValueError(f"model must have {ACT_DIM} actuators, or arms as well; has {m.nu}")
+        nu = self.act_dim = int(m.nu)
+        if self.hold_arms and nu == ACT_DIM:
+            raise ValueError("hold_arms: this body has no arms")
+        arms = nu > ACT_DIM
+        self._noise_half_width = np.repeat(NOISE_WIDTHS, [3, 3, nu, nu])
+        self._pose_std_standing, self._pose_std_walking = POSE_STD_STANDING, POSE_STD_WALKING
+        if arms:
+            self._pose_std_standing = np.r_[POSE_STD_STANDING, ARM_POSE_STD_STANDING]
+            self._pose_std_walking = np.r_[POSE_STD_WALKING, ARM_POSE_STD_WALKING]
         if self.torque_limit is not None:
             if self.torque_limit <= 0:
                 raise ValueError("torque_limit must be > 0")
@@ -380,16 +403,16 @@ class BipedVelocityEnv:
         if self.motor_no_load_speed is not None and self.motor_no_load_speed <= 0:
             raise ValueError("motor_no_load_speed must be > 0")
         if self.motors is not None:
-            if len(self.motors) != ACT_DIM or self.motor_no_load_speed or self.torque_limit:
-                raise ValueError(f"motors: {ACT_DIM} of them, and no other motor limits")
+            if len(self.motors) != nu or self.motor_no_load_speed or self.torque_limit:
+                raise ValueError(f"motors: {nu} of them, and no other motor limits")
             self._limits = biped_v3.MotorLimits(self.motors)
         self.model = m
         self.stall_torque = m.actuator_forcerange[:, 1].copy()
         self._kp0 = m.actuator_gainprm[:, 0].copy()
-        self.servo_offset = np.zeros((n, ACT_DIM))
-        self.servo_deadband = np.zeros((n, ACT_DIM))
-        self.servo_kp_scale = np.ones((n, ACT_DIM))
-        self.servo_held = np.zeros((n, ACT_DIM))
+        self.servo_offset = np.zeros((n, self.act_dim))
+        self.servo_deadband = np.zeros((n, self.act_dim))
+        self.servo_kp_scale = np.ones((n, self.act_dim))
+        self.servo_held = np.zeros((n, self.act_dim))
         self.supply_scale = np.ones(n)
         self._supply_rngs = [
             np.random.default_rng([self.seed, self.first_env + i, 6]) for i in range(n)
@@ -414,12 +437,12 @@ class BipedVelocityEnv:
             self._init_dr()
         z = np.zeros
         self.episode_steps = z(n, dtype=np.int64)
-        self.last_action = z((n, ACT_DIM), dtype=np.float32)
+        self.last_action = z((n, self.act_dim), dtype=np.float32)
         self.last_target = np.tile(self.default_pose, (n, 1))
-        self.target_rate = z((n, ACT_DIM))  # (target - previous target) / STEP_DT
+        self.target_rate = z((n, self.act_dim))  # (target - previous target) / STEP_DT
         max_delay = self.action_delay + (self.dr_delay_max if self.dr else 0)
         # history[k] = the action produced k periods ago (0 = this period).
-        self.action_history = z((max_delay + 1, n, ACT_DIM), dtype=np.float32)
+        self.action_history = z((max_delay + 1, n, self.act_dim), dtype=np.float32)
         self.delay = np.full(n, self.action_delay, dtype=np.int64)
         self._delay_rngs = [
             np.random.default_rng([self.seed, self.first_env + i, 2]) for i in range(n)
@@ -431,11 +454,11 @@ class BipedVelocityEnv:
         self.lag_left = z(n, dtype=np.int64)
         self.prev_gyro = z((n, 3))
         self.prev_gravity = z((n, 3))
-        self.prev_joint_vel = z((n, ACT_DIM))
+        self.prev_joint_vel = z((n, self.act_dim))
         self.air_time = z((n, 2))
         self.contact = z((n, 2), dtype=bool)
-        self._obs = z((n, OBS_DIM), dtype=np.float32)
-        self._critic = z((n, CRITIC_DIM), dtype=np.float32)
+        self._obs = z((n, OBS_DIM + 3 * (nu - ACT_DIM)), dtype=np.float32)
+        self._critic = z((n, CRITIC_DIM + 3 * (nu - ACT_DIM)), dtype=np.float32)
         for i in range(n):
             self._reset_env(i)
         self._observe_into(np.arange(n))
@@ -477,8 +500,9 @@ class BipedVelocityEnv:
         B, G, S = mujoco.mjtObj.mjOBJ_BODY, mujoco.mjtObj.mjOBJ_GEOM, mujoco.mjtObj.mjOBJ_SITE
         joints = m.actuator_trnid[:, 0]
         names = [m.joint(int(j)).name for j in joints]
-        if names != list(JOINT_INDEX):
-            raise ValueError(f"actuator order {names} differs from {list(JOINT_INDEX)}")
+        wanted = [*JOINT_INDEX, *ARM_NAMES][: self.act_dim]
+        if names != wanted:
+            raise ValueError(f"actuator order {names} differs from {wanted}")
         self.qpos_idx = m.jnt_qposadr[joints].astype(int)
         self.qvel_idx = m.jnt_dofadr[joints].astype(int)
         lo, hi = m.jnt_range[joints, 0], m.jnt_range[joints, 1]
@@ -509,7 +533,7 @@ class BipedVelocityEnv:
         self._default_inertia = m.body_inertia[t].copy()
         self._default_armature = m.dof_armature[self.hinge_dofs].copy()
         self.foot_friction = np.zeros(n)
-        self.encoder_bias = np.zeros((n, ACT_DIM))
+        self.encoder_bias = np.zeros((n, self.act_dim))
         self.mass_scale = np.zeros(n)
         self.imu_rot = np.zeros((n, 3, 3))
         self.trunk_com = np.zeros((n, 3))
@@ -517,7 +541,7 @@ class BipedVelocityEnv:
         self.push_left = np.zeros(n)
         for i, rng in enumerate(self._dr_rngs):
             self.foot_friction[i] = rng.uniform(*self.dr_foot_friction)
-            self.encoder_bias[i] = rng.uniform(-ENCODER_BIAS, ENCODER_BIAS, ACT_DIM)
+            self.encoder_bias[i] = rng.uniform(-ENCODER_BIAS, ENCODER_BIAS, self.act_dim)
             self.mass_scale[i] = rng.uniform(*MASS_SCALE)
             axis = rng.normal(size=3)
             axis /= np.linalg.norm(axis) + 1e-8
@@ -543,9 +567,9 @@ class BipedVelocityEnv:
 
     def _sample_servo(self, i: int) -> None:
         rng = self._servo_rngs[i]
-        self.servo_offset[i] = rng.uniform(-SERVO_OFFSET, SERVO_OFFSET, ACT_DIM)
-        self.servo_deadband[i] = rng.uniform(*SERVO_DEADBAND, ACT_DIM)
-        self.servo_kp_scale[i] = rng.uniform(*SERVO_KP_SCALE, ACT_DIM)
+        self.servo_offset[i] = rng.uniform(-SERVO_OFFSET, SERVO_OFFSET, self.act_dim)
+        self.servo_deadband[i] = rng.uniform(*SERVO_DEADBAND, self.act_dim)
+        self.servo_kp_scale[i] = rng.uniform(*SERVO_KP_SCALE, self.act_dim)
 
     def _servo_ctrl(self, i: int, target: np.ndarray) -> np.ndarray:
         """What env ``i``'s servos hold for this target (offset, deadband), and their gain."""
@@ -627,7 +651,7 @@ class BipedVelocityEnv:
         yaw = rng.uniform(-math.pi, math.pi)
         d.qpos[0:3] = [x, y, self.stand_height + rng.uniform(*RESET_Z_LIFT)]
         d.qpos[3:7] = [math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)]
-        d.qpos[self.qpos_idx] += rng.uniform(-RESET_JOINT_NOISE, RESET_JOINT_NOISE, ACT_DIM)
+        d.qpos[self.qpos_idx] += rng.uniform(-RESET_JOINT_NOISE, RESET_JOINT_NOISE, self.act_dim)
         d.qvel[:] = 0.0
         if self.servo_dr:
             self._sample_servo(i)
@@ -722,7 +746,7 @@ class BipedVelocityEnv:
             [gyro, gravity, actor_joint, joint_vel, self.last_action[envs], cmd], axis=1
         )
         if self.noise:
-            half = NOISE_HALF_WIDTH
+            half = self._noise_half_width
             actor[:, : half.size] += np.stack([self._rngs[i].uniform(-half, half) for i in envs])
         extra = [s["lin_vel_b"], s["foot_height"], self.air_time[envs], s["contact"].astype(float)]
         self._obs[envs] = actor.astype(np.float32)
@@ -746,7 +770,7 @@ class BipedVelocityEnv:
         yaw_err = np.square(twist[:, 2] - ang[:, 2])
         tilt_rate = np.sum(np.square(ang[:, :2]), axis=1)
         q = s["joint_pos"]
-        std = np.where(active[:, None], POSE_STD_WALKING, POSE_STD_STANDING)
+        std = np.where(active[:, None], self._pose_std_walking, self._pose_std_standing)
         out = np.clip(self.soft_lo - q, 0, None) + np.clip(q - self.soft_hi, 0, None)
         shortest, longest = self.scale.air_time_window
         air = (self.air_time > shortest) & (self.air_time < longest)
@@ -822,10 +846,13 @@ class BipedVelocityEnv:
 
     def step(self, actions: np.ndarray) -> BipedStepResult:
         actions = np.asarray(actions, dtype=np.float32)
-        if actions.shape != (self.num_envs, ACT_DIM):
-            raise ValueError(f"actions must have shape {(self.num_envs, ACT_DIM)}")
+        if actions.shape != (self.num_envs, self.act_dim):
+            raise ValueError(f"actions must have shape {(self.num_envs, self.act_dim)}")
         if not np.all(np.isfinite(actions)):
             raise ValueError("actions must be finite")
+        if self.hold_arms:
+            actions = actions.copy()
+            actions[:, ACT_DIM:] = 0.0
         applied = actions
         if len(self.action_history) > 1:
             self.action_history = np.roll(self.action_history, 1, axis=0)

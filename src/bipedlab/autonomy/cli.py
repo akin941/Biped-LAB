@@ -23,6 +23,7 @@ MODELS = {
     "biped_ds3218b": bve.DS3218B_SCENE,
     "biped_ds3218b_heavy": bve.DS3218B_HEAVY_SCENE,
     "biped_v3": bve.V3_SCENE,
+    "biped_v3_arms": bve.V3_ARMS_SCENE,
 }
 SENSORS: dict[str, Callable[[], RangeFan]] = {
     "fan31": RangeFan.default,  # 31 beams over +-75 deg, 2 m (idealised scanner)
