@@ -355,6 +355,7 @@ class BipedVelocityEnv:
     # WP8-04: keep the arms in their stand pose whatever the action says, to tell what moving
     # them is worth from what their weight costs.
     hold_arms: bool = False
+    arm_tolerance: float = 1.0  # times ARM_POSE_STD
     act_dim: int = field(init=False)
     model: mujoco.MjModel = field(init=False, repr=False)
     datas: list[mujoco.MjData] = field(init=False, repr=False)
@@ -396,8 +397,9 @@ class BipedVelocityEnv:
         self._rate_share = np.ones(nu, dtype=np.float32)
         if arms:
             self._rate_share[ACT_DIM:] = ARM_ACTION_RATE
-            self._pose_std_standing = np.r_[POSE_STD_STANDING, ARM_POSE_STD]
-            self._pose_std_walking = np.r_[POSE_STD_WALKING, ARM_POSE_STD]
+            arm_std = self.arm_tolerance * ARM_POSE_STD
+            self._pose_std_standing = np.r_[POSE_STD_STANDING, arm_std]
+            self._pose_std_walking = np.r_[POSE_STD_WALKING, arm_std]
         if self.torque_limit is not None:
             if self.torque_limit <= 0:
                 raise ValueError("torque_limit must be > 0")

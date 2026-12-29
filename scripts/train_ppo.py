@@ -321,6 +321,8 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         raise SystemExit("--push-dv needs --model biped_v3 or biped_v3_arms and a value >= 0")
     if args.arm_std is not None and not (args.resume and args.model == "biped_v3_arms"):
         raise SystemExit("--arm-std needs --resume and --model biped_v3_arms")
+    if args.arm_tolerance != 1.0 and args.model != "biped_v3_arms":
+        raise SystemExit("--arm-tolerance needs --model biped_v3_arms")
     if args.hold_arms and args.model != "biped_v3_arms":
         raise SystemExit("--hold-arms needs --model biped_v3_arms")
     resume: dict[str, Any] | None = None
@@ -344,6 +346,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         if args.model == "biped_v3_arms":
             act_dim += len(bve.ARM_NAMES)
             kwargs["hold_arms"] = args.hold_arms
+            kwargs["arm_tolerance"] = args.arm_tolerance
         kwargs["joint_feedback"] = args.joint_feedback
         kwargs["servo_dr"] = args.servo_dr
         if args.model in V3_BODIES:  # WP8-02: its size and its motors come with the body
@@ -462,6 +465,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "arm_std": args.arm_std,
         "push_dv": args.push_dv,
         "hold_arms": args.hold_arms,
+        "arm_tolerance": args.arm_tolerance,
         "symmetry": args.symmetry,
         "mirror_loss_coeff": args.mirror_loss_coeff if args.symmetry else None,
         "iterations": len(rec.rows),
@@ -569,6 +573,10 @@ def main() -> None:
         action="store_true",
         help="biped_v3_arms: the arms keep their stand pose (WP8-04 comparison)",
     )
+    parser.add_argument(
+        "--arm-tolerance", type=float, default=1.0,
+        help="biped_v3_arms: how far the arms may leave the stand pose, times the usual spread",
+    )  # fmt: skip
     parser.add_argument(
         "--joint-feedback", choices=bve.JOINT_FEEDBACK, default="measured",
         help="biped_v1 actor joint terms: measured, or commanded targets for PWM servos (G4.5)",
